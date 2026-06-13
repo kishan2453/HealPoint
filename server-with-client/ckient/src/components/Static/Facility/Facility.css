@@ -1,0 +1,127 @@
+.facilityHeadig{
+    text-align: center;
+    padding-top: 58px;
+    margin-bottom: 8px;
+    font-weight: 800;
+    color: var(--color-ink);
+}
+
+.facility-container{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 18px;
+    align-items: center;
+    width: min(var(--page-max, 1240px), calc(100% - var(--page-gutter, 32px)));
+    margin: 0 auto 52px;
+    padding: 26px;
+    border: 1px solid rgba(219, 229, 236, 0.85);
+    border-radius: 8px;
+    background:
+        radial-gradient(circle at 12% 0%, rgba(15, 118, 110, 0.18), transparent 18rem),
+        linear-gradient(135deg, rgba(238, 247, 246, 0.96), rgba(219, 234, 254, 0.72));
+    box-shadow: var(--shadow-sm);
+    backdrop-filter: blur(14px);
+}
+
+.facility-container .card{
+    min-height: 170px;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    margin: 0;
+    border: 1px solid rgba(219, 229, 236, 0.95);
+    background-color: color-mix(in srgb, var(--color-surface) 88%, transparent);
+    text-align: center;
+    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+body.site-dark .facility-container {
+    border-color: var(--color-border);
+    background:
+        radial-gradient(circle at 12% 0%, rgba(45, 212, 191, 0.16), transparent 18rem),
+        linear-gradient(135deg, rgba(16, 27, 45, 0.92), rgba(18, 52, 59, 0.72));
+}
+
+.facility-container i{
+    width: 68px;
+    height: 68px;
+    margin-bottom: 12px;
+    border-radius: 50%;
+    background-color: #eef7f6;
+    color: var(--color-primary);
+    font-size: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.facility-container .card:hover{
+    cursor: pointer;
+    transform: translateY(-5px);
+    border-color: rgba(15, 118, 110, 0.35);
+    box-shadow: var(--shadow-md);
+}
+
+.facility-container .card:hover i {
+    background-color: var(--color-primary);
+    color: white;
+}
+
+.facility-container .card-title {
+    margin: 0;
+    font-weight: 800;
+}
+
+@media (max-width: 576px) {
+    .facility-container {
+        padding: 16px;
+    }
+}
+
+/* Facility cards polish */
+.facilityHeadig {
+    padding-top: clamp(52px, 7vw, 82px);
+    margin-bottom: 18px;
+    font-size: clamp(1.8rem, 3vw, 2.35rem);
+    font-weight: 850;
+    letter-spacing: -0.015em;
+}
+
+.facility-container {
+    gap: 14px;
+    margin-bottom: 58px;
+    padding: 20px;
+    border-radius: 20px !important;
+    background: #FFFFFF !important;
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.06) !important;
+}
+
+.facility-container .card {
+    min-height: 152px;
+    border-radius: 16px !important;
+    box-shadow: none !important;
+}
+
+.facility-container i {
+    width: 58px;
+    height: 58px;
+    background: #EFF8F7;
+    color: #0B6F6A;
+    font-size: 26px;
+}
+
+.facility-container .card:hover {
+    transform: translateY(-4px);
+}
+
+body.site-dark .facility-container,
+body.site-dark .facility-container .card {
+    border-color: var(--color-border) !important;
+    color: var(--color-ink) !important;
+    background: var(--color-surface) !important;
+}
+
+body.site-dark .facilityHeadig,
+body.site-dark .facility-container .card-title {
+    color: var(--color-ink) !important;
+}

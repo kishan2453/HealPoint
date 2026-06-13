@@ -1,0 +1,390 @@
+import doctorModel from "../models/doctorModel.js";
+import { createNotification } from "../utils/createNotification.js";
+
+const specialityAliases = {
+  cardiology: "Cardiologist",
+  cardiologist: "Cardiologist",
+  dermatology: "Dermatologist",
+  dermatologist: "Dermatologist",
+  dental: "Dentist",
+  dentistry: "Dentist",
+  dentist: "Dentist",
+  ent: "ENT Specialist",
+  "ent specialist": "ENT Specialist",
+  eye: "Eye Specialist",
+  "eye specialist": "Eye Specialist",
+  neurology: "Neurologist",
+  neurologist: "Neurologist",
+  orthopedics: "Orthopedic",
+  orthopedic: "Orthopedic",
+  paediatrics: "Pediatrician",
+  pediatrics: "Pediatrician",
+  pediatrician: "Pediatrician",
+  psychiatry: "Psychiatrist",
+  psychiatrist: "Psychiatrist",
+  "general physician": "General Physician",
+  surgeon: "Surgeon",
+  "emergency specialist": "Emergency Specialist",
+};
+
+const normalizeSpeciality = (speciality = "") => {
+  const trimmed = speciality.trim();
+  return specialityAliases[trimmed.toLowerCase()] || trimmed;
+};
+
+const doctorUpdateFields = [
+  "name",
+  "email",
+  "degree",
+  "about",
+  "gender",
+  "phone",
+  "address",
+  "speciality",
+  "onlineStatus",
+  "availabilitySchedule",
+  "leaveDates",
+];
+
+const getUploadedImage = (req, fieldName) =>
+  req.files?.[fieldName]?.[0]?.buffer?.toString("base64") ||
+  (fieldName === "image" ? req.file?.buffer?.toString("base64") : "");
+
+//add doctor
+export const addDoctor = async (req, res) => {
+  try {
+    const {
+      name,
+      email,
+      degree,
+      fees,
+      about,
+      gender,
+      phone,
+      address,
+      speciality,
+      experience,
+      onlineStatus,
+      availabilitySchedule,
+    } = req.body;
+
+    // field validation
+    if (
+      !name ||
+      !email ||
+      !degree ||
+      !fees ||
+      !about ||
+      !gender ||
+      !phone ||
+      !address ||
+      !speciality ||
+      !experience ||
+      !getUploadedImage(req, "image")
+    ) {
+      return res.status(500).send({
+        success: false,
+        message: "Please Provide All Fields",
+      });
+    }
+
+    // ADD THIS HERE
+    if (isNaN(fees) || isNaN(experience)) {
+      return res.status(400).send({
+        success: false,
+        message: "Fees and Experience must be numbers",
+      });
+    }
+
+    const photoBase64 = getUploadedImage(req, "image");
+    const signatureBase64 = getUploadedImage(req, "signatureImage");
+
+    const doctorData = {
+      name,
+      email,
+      degree,
+      fees: Number(fees),
+      about,
+      gender,
+      phone,
+      address,
+      image: photoBase64,
+      signatureImage: signatureBase64 || undefined,
+      speciality: normalizeSpeciality(speciality),
+      experience: Number(experience),
+      onlineStatus: onlineStatus || "offline",
+      availabilitySchedule:
+        availabilitySchedule || "Mon - Sat, 09:00 AM - 05:00 PM",
+    };
+
+    const doctor = new doctorModel(doctorData);
+
+    await doctor.save();
+
+    await createNotification({
+      type: "doctor_added",
+      title: "New doctor added",
+      message: `Dr. ${doctor.name} was added to ${doctor.speciality}.`,
+      priority: "normal",
+      link: `/doctor-details/${doctor._id}`,
+      actorName: doctor.name,
+      refModel: "doctor",
+      refId: doctor._id,
+    });
+
+    res.status(201).send({
+      success: true,
+      message: "Doctor Created",
+      doctor,
+    });
+  } catch (error) {
+    console.log(error);
+
+    res.status(500).send({
+      success: false,
+      message: "Error In add Doctor API",
+      error,
+    });
+  }
+};
+//Get All Doc
+export const getAllDoctor = async (req, res) => {
+  try {
+    const doctors = await doctorModel.find({});
+    res.status(200).send({
+      success: true,
+      message: "All Doctors List",
+      totalCount: doctors.length,
+      doctors,
+    });
+  } catch (error) {
+    console.log(error);
+    res.status(500).send({
+      success: false,
+      message: "Error In get all DOctor API",
+      error,
+    });
+  }
+};
+
+//get doc details
+export const getDoctorDetails = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!id) {
+      return res.status(404).send({
+        success: false,
+        message: "Pleae add doctor id",
+      });
+    }
+    //find doc
+    const doctor = await doctorModel.findById(id);
+    if (!doctor) {
+      return res.status(404).send({
+        success: false,
+        message: "No Doctor Found With This ID",
+      });
+    }
+    res.status(200).send({
+      success: true,
+      message: "Details Fetched Successfully",
+      doctor,
+    });
+  } catch (error) {
+    console.log(error);
+    res.status(500).send({
+      success: false,
+      message: "Error In get  DOctor details api API",
+      error,
+    });
+  }
+};
+
+//update doctor
+export const updateDoctor = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!id) {
+      return res.status(404).send({
+        success: false,
+        message: "Pleae add doctor id",
+      });
+    }
+    const data = {};
+    doctorUpdateFields.forEach((field) => {
+      if (req.body[field] !== undefined) {
+        data[field] =
+          field === "speciality" ? normalizeSpeciality(req.body[field]) : req.body[field];
+      }
+    });
+
+    if (req.body.fees !== undefined) {
+      const fees = Number(req.body.fees);
+      if (Number.isNaN(fees)) {
+        return res.status(400).send({
+          success: false,
+          message: "Fees must be a number",
+        });
+      }
+      data.fees = fees;
+    }
+
+    if (req.body.experience !== undefined) {
+      const experience = Number(req.body.experience);
+      if (Number.isNaN(experience)) {
+        return res.status(400).send({
+          success: false,
+          message: "Experience must be a number",
+        });
+      }
+      data.experience = experience;
+    }
+
+    const photoBase64 = getUploadedImage(req, "image");
+    if (photoBase64) {
+      data.image = photoBase64;
+    }
+    const signatureBase64 = getUploadedImage(req, "signatureImage");
+    if (signatureBase64) {
+      data.signatureImage = signatureBase64;
+    }
+    const doctor = await doctorModel.findByIdAndUpdate(
+      id,
+      { $set: data },
+      { new: true, runValidators: true }
+    );
+
+    if (!doctor) {
+      return res.status(404).send({
+        success: false,
+        message: "No Doctor Found With This ID",
+      });
+    }
+
+    await createNotification({
+      type: "doctor_updated",
+      title: "Doctor profile updated",
+      message: `Dr. ${doctor.name} profile was updated.`,
+      link: `/doctor-details/${doctor._id}`,
+      actorName: doctor.name,
+      refModel: "doctor",
+      refId: doctor._id,
+    });
+
+    res.status(200).send({
+      success: true,
+      message: "Doctor Details Updated",
+      doctor,
+    });
+  } catch (error) {
+    console.log(error);
+    if (error.name === "ValidationError") {
+      const message = Object.values(error.errors)
+        .map((item) => item.message)
+        .join(", ");
+      return res.status(400).send({
+        success: false,
+        message,
+        error,
+      });
+    }
+
+    res.status(500).send({
+      success: false,
+      message: "Error In update  DOctor  API",
+      error,
+    });
+  }
+};
+
+//delete doctor
+export const deleteDoctor = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!id) {
+      return res.status(404).send({
+        success: false,
+        message: "Pleae add doctor id",
+      });
+    }
+    const doctor = await doctorModel.findByIdAndDelete(id);
+    if (doctor) {
+      await createNotification({
+        type: "doctor_deleted",
+        title: "Doctor removed",
+        message: `Dr. ${doctor.name} was removed from the doctor directory.`,
+        priority: "high",
+        link: "/all-doctors",
+        actorName: doctor.name,
+        refModel: "doctor",
+        refId: doctor._id,
+      });
+    }
+    res.status(200).send({
+      success: true,
+      message: "Doctor Has been Deleted",
+    });
+  } catch (error) {
+    console.log(error);
+    res.status(500).send({
+      success: false,
+      message: "Error In delete  DOctor  API",
+      error,
+    });
+  }
+};
+
+//update avaialble sattus
+export const updateAvailableStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!id) {
+      return res.status(404).send({
+        success: false,
+        message: "Pleae add doctor id",
+      });
+    }
+    const { availableStatus } = req.body;
+    if (typeof availableStatus !== "boolean") {
+      return res.status(404).send({
+        success: false,
+        message: "please provide available status",
+      });
+    }
+    const doctor = await doctorModel.findByIdAndUpdate(
+      id,
+      { $set: { available: availableStatus } },
+      { new: true }
+    );
+
+    if (!doctor) {
+      return res.status(404).send({
+        success: false,
+        message: "No Doctor Found With This ID",
+      });
+    }
+
+    await createNotification({
+      type: "doctor_updated",
+      title: "Doctor availability updated",
+      message: `Dr. ${doctor.name} is now ${doctor.available ? "available" : "unavailable"} for appointments.`,
+      link: `/doctor-details/${doctor._id}`,
+      actorName: doctor.name,
+      refModel: "doctor",
+      refId: doctor._id,
+    });
+
+    res.status(200).send({
+      success: true,
+      message: "Doctor Available Status Has been Updated",
+      doctor,
+    });
+  } catch (error) {
+    console.log(error);
+    res.status(500).send({
+      success: false,
+      message: "Error In update avaialble  DOctor  API",
+      error,
+    });
+  }
+};

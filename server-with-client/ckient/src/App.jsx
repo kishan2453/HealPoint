@@ -1,0 +1,139 @@
+import "./App.css";
+import Footer from "./components/Layout/Footer/Footer";
+import Navbar from "./components/Layout/Navbar/Navbar";
+import About from "./pages/About";
+import Register from "./pages/Auth/Register";
+import Contact from "./pages/Contact";
+import GalleryPage from "./pages/Gallaery/GalleryPage";
+import Home from "./pages/Home";
+import { Routes, Route, useLocation, useNavigate } from "react-router";
+import { Toaster } from "react-hot-toast";
+import Login from "./pages/Auth/Login";
+import AllDoctors from "./pages/Doctors/AllDoctors";
+import Appointments from "./pages/Doctors/Appointments";
+import UserProfile from "./pages/User/UserProfile";
+import PatientDashboard from "./pages/User/PatientDashboard";
+import MyAppointments from "./pages/User/MyAppointments";
+import { useDispatch } from "react-redux";
+import { useEffect, useState } from "react";
+import { reset } from "./redux/slice/authSlice";
+import { getLoginUserDetails } from "./redux/actions/authActions";
+import AppointmentDetails from "./pages/User/AppointmentDetails";
+import ResetPassword from "./pages/User/ResetPassword";
+import Preloader from "./components/AIExperience/Preloader";
+import FloatingAIAssistant from "./components/AIExperience/FloatingAIAssistant";
+import PremiumCursor from "./components/AIExperience/PremiumCursor";
+import AIAmbientLight from "./components/AIExperience/AIAmbientLight";
+import AIScrollProgress from "./components/AIExperience/AIScrollProgress";
+import Reviews from "./pages/Reviews";
+import "./GlobalTheme.css";
+import { LuArrowLeft } from "react-icons/lu";
+
+function App() {
+  const dispatch = useDispatch();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [loadingExperience, setLoadingExperience] = useState(true);
+  const userInnerPrefixes = [
+    "/about",
+    "/contact",
+    "/reviews",
+    "/gallery",
+    "/doctors",
+    "/user",
+  ];
+  const showBackButton =
+    !["/", "/login", "/register"].includes(location.pathname) &&
+    location.pathname !== "/doctors" &&
+    userInnerPrefixes.some((path) => location.pathname === path || location.pathname.startsWith(`${path}/`));
+
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+      return;
+    }
+    navigate(location.pathname.startsWith("/user") ? "/user/dashboard" : "/");
+  };
+
+  useEffect(() => {
+    dispatch(reset());
+    const appData = JSON.parse(localStorage.getItem("appData") || "null");
+    if (appData?.token && appData?.user?._id) {
+      const id = appData.user._id;
+      dispatch(getLoginUserDetails(id));
+    }
+  }, [dispatch]);
+
+  useEffect(() => {
+    const savedTheme = localStorage.getItem("siteTheme") || "light";
+    document.body.classList.toggle("site-dark", savedTheme === "dark");
+    document.body.dataset.theme = savedTheme;
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setLoadingExperience(false), 1450);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <>
+      <Preloader show={loadingExperience} />
+      <AIScrollProgress />
+      <AIAmbientLight />
+      <Navbar />
+      <Toaster 
+        position="top-right"
+        toastOptions={{
+          className: "premium-toast",
+          style: {
+            borderRadius: "12px",
+            background: "var(--bg-card, #ffffff)",
+            color: "var(--text-primary, #1e293b)",
+            boxShadow: "0 10px 25px rgba(0,0,0,0.1)",
+            padding: "16px",
+            fontWeight: "500"
+          },
+          success: {
+            iconTheme: { primary: "#10b981", secondary: "#fff" },
+          },
+          error: {
+            iconTheme: { primary: "#ef4444", secondary: "#fff" },
+          }
+        }} 
+      />
+      <main className="cinematic-page" key="main-content">
+        {showBackButton && (
+          <div className="site-back-row" aria-label="Page navigation">
+            <button
+              className="site-back-button"
+              type="button"
+              onClick={handleBack}
+              aria-label="Go back"
+            >
+              <span><LuArrowLeft /></span> Back
+            </button>
+          </div>
+        )}
+        <Routes key={location.pathname}>
+          <Route path="/" element={<Home />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/reviews" element={<Reviews />} />
+          <Route path="/gallery" element={<GalleryPage />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/doctors" element={<AllDoctors />} />
+          <Route path="/doctors/:id" element={<Appointments />} />
+          <Route path="/user/dashboard" element={<PatientDashboard />} />
+          <Route path="/user/profile" element={<UserProfile />} />
+          <Route path="/user/appointments" element={<MyAppointments />} />
+          <Route path="/user/appointments/:id" element={<AppointmentDetails />} />
+          <Route path="/user/reset-password/:id" element={<ResetPassword />} />
+        </Routes>
+      </main>
+      <Footer />
+    </>
+  );
+}
+
+export default App;
