@@ -15,6 +15,7 @@ import {
   FaTimes,
   FaUserMd,
 } from "react-icons/fa";
+import PremiumEmptyState from "../../components/common/PremiumEmptyState";
 
 const formatMoney = (value) => `Rs ${Number(value || 0).toLocaleString("en-IN")}`;
 const statusLabels = {
@@ -234,12 +235,13 @@ const MyAppointments = () => {
         </div>
 
         {!filteredAppointments.length && (
-          <div className="my-appointments-empty">
-            <FaCalendarAlt />
-            <h3>No appointments found</h3>
-            <p>Try a different search or book a new doctor appointment.</p>
-            <Link className="btn btn-primary" to="/doctors">Find Doctors</Link>
-          </div>
+          <PremiumEmptyState
+            icon={FaCalendarAlt}
+            title="No appointments found"
+            description="Try a different search or book a new doctor appointment to get started."
+            actionText="Find Doctors"
+            actionLink="/doctors"
+          />
         )}
       </section>
     </main>

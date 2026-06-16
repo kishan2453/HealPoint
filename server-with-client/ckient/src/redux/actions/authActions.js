@@ -295,12 +295,15 @@ export const submitReview = createAsyncThunk(
 );
 export const uploadMedicalReport = createAsyncThunk(
   "appointment/uploadMedicalReport",
-  async ({ id, name, url, type }, thunkApi) => {
+  async ({ id, name, url, type, filename, mimeType, size }, thunkApi) => {
     try {
       const res = await API.post(`/appointment/upload-report/${id}`, {
         name,
         url,
         type,
+        filename,
+        mimeType,
+        size,
       });
       return res.data;
     } catch (error) {

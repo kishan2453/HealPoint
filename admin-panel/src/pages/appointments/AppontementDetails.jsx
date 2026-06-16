@@ -58,6 +58,7 @@ const AppontementDetails = () => {
 
   const bookingStatus = appointment?.bookingStatus || "pending";
   const paymentStatus = appointment?.paymentStatus || "NA";
+  const medicalReports = Array.isArray(appointment?.medicalReports) ? appointment.medicalReports : [];
   const isRefundAvailable =
     appointment?.paymentMethod === "online" &&
     appointment?.paymentStatus === "paid";
@@ -348,20 +349,63 @@ const AppontementDetails = () => {
             </div>
           </div>
           <div className="p-3">
-            {appointment?.medicalReports && appointment.medicalReports.length > 0 ? (
-              <div className="d-flex flex-wrap gap-2">
-                {appointment.medicalReports.map((report, idx) => (
-                  <a 
-                    key={idx} 
-                    href={report.url} 
-                    download={report.name} 
-                    target="_blank" 
-                    rel="noopener noreferrer" 
-                    className="btn btn-outline-primary btn-sm d-flex align-items-center gap-2"
-                  >
-                    📄 {report.name} <small className="text-muted">({new Date(report.uploadedAt).toLocaleDateString()})</small>
-                  </a>
-                ))}
+            {medicalReports.length > 0 ? (
+              <div className="d-flex flex-column gap-3">
+                {medicalReports.map((report, idx) => {
+                  const reportUrl = typeof report?.url === "string" ? report.url : "";
+                  const reportName = report?.name || report?.filename || "Medical report";
+                  const uploadedAt = report?.uploadedAt ? new Date(report.uploadedAt) : null;
+                  const uploadDate = uploadedAt && !Number.isNaN(uploadedAt.getTime())
+                    ? uploadedAt.toLocaleString()
+                    : "Upload date not available";
+                  const isImage =
+                    reportUrl.startsWith("data:image/") ||
+                    /\.(jpeg|jpg|png)$/i.test(reportUrl);
+                  return (
+                    <div key={idx} className="border rounded p-3 d-flex align-items-start gap-3 bg-light">
+                      {isImage ? (
+                        <div style={{ width: "100px", height: "100px", flexShrink: 0, overflow: "hidden", borderRadius: "8px", border: "1px solid #ddd" }}>
+                          <img src={reportUrl} alt={reportName} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                        </div>
+                      ) : (
+                        <div style={{ width: "100px", height: "100px", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "#e9ecef", borderRadius: "8px", fontSize: "2rem", color: "#6c757d" }}>
+                          📄
+                        </div>
+                      )}
+                      <div className="flex-grow-1">
+                        <h5 className="mb-1">{reportName}</h5>
+                        <p className="text-muted mb-2 small">
+                          Patient: {appointment?.clientName || "Patient not available"}
+                        </p>
+                        <p className="text-muted mb-2 small">
+                          Uploaded on: {uploadDate}
+                        </p>
+                        <p className="text-muted mb-2 small">
+                          Type: <span className="badge bg-secondary">{report?.type || "report"}</span>
+                        </p>
+                        <div className="d-flex gap-2">
+                          <a
+                            href={reportUrl}
+                            download={reportName}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`btn btn-outline-primary btn-sm ${reportUrl ? "" : "disabled"}`}
+                          >
+                            Download
+                          </a>
+                          <a
+                            href={reportUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`btn btn-outline-secondary btn-sm ${reportUrl ? "" : "disabled"}`}
+                          >
+                            View
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             ) : (
               <p className="text-muted mb-0">No medical reports uploaded by patient.</p>

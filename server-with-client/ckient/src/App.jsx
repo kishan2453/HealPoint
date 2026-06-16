@@ -28,6 +28,9 @@ import AIScrollProgress from "./components/AIExperience/AIScrollProgress";
 import Reviews from "./pages/Reviews";
 import "./GlobalTheme.css";
 import { LuArrowLeft } from "react-icons/lu";
+import { AnimatePresence } from "framer-motion";
+import PageTransition from "./components/AIExperience/PageTransition";
+
 
 function App() {
   const dispatch = useDispatch();
@@ -114,22 +117,24 @@ function App() {
             </button>
           </div>
         )}
-        <Routes key={location.pathname}>
-          <Route path="/" element={<Home />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/reviews" element={<Reviews />} />
-          <Route path="/gallery" element={<GalleryPage />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/doctors" element={<AllDoctors />} />
-          <Route path="/doctors/:id" element={<Appointments />} />
-          <Route path="/user/dashboard" element={<PatientDashboard />} />
-          <Route path="/user/profile" element={<UserProfile />} />
-          <Route path="/user/appointments" element={<MyAppointments />} />
-          <Route path="/user/appointments/:id" element={<AppointmentDetails />} />
-          <Route path="/user/reset-password/:id" element={<ResetPassword />} />
-        </Routes>
+        <AnimatePresence mode="wait">
+          <Routes location={location} key={location.pathname}>
+            <Route path="/" element={<PageTransition><Home /></PageTransition>} />
+            <Route path="/about" element={<PageTransition><About /></PageTransition>} />
+            <Route path="/contact" element={<PageTransition><Contact /></PageTransition>} />
+            <Route path="/reviews" element={<PageTransition><Reviews /></PageTransition>} />
+            <Route path="/gallery" element={<PageTransition><GalleryPage /></PageTransition>} />
+            <Route path="/register" element={<PageTransition><Register /></PageTransition>} />
+            <Route path="/login" element={<PageTransition><Login /></PageTransition>} />
+            <Route path="/doctors" element={<PageTransition><AllDoctors /></PageTransition>} />
+            <Route path="/doctors/:id" element={<PageTransition><Appointments /></PageTransition>} />
+            <Route path="/user/dashboard" element={<PageTransition><PatientDashboard /></PageTransition>} />
+            <Route path="/user/profile" element={<PageTransition><UserProfile /></PageTransition>} />
+            <Route path="/user/appointments" element={<PageTransition><MyAppointments /></PageTransition>} />
+            <Route path="/user/appointments/:id" element={<PageTransition><AppointmentDetails /></PageTransition>} />
+            <Route path="/user/reset-password/:id" element={<PageTransition><ResetPassword /></PageTransition>} />
+          </Routes>
+        </AnimatePresence>
       </main>
       <Footer />
     </>

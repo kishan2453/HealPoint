@@ -93,6 +93,9 @@ const appointmentSchema = new mongoose.Schema(
         name: { type: String, required: true },
         url: { type: String, required: true },
         type: { type: String, default: "report" },
+        filename: { type: String },
+        mimeType: { type: String },
+        size: { type: Number },
         uploadedAt: { type: Date, default: Date.now },
       }
     ],

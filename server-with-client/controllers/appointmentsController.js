@@ -39,6 +39,44 @@ const razorpayRequest = async (path, options = {}) => {
   return data;
 };
 
+const ALLOWED_REPORT_MIME_TYPES = new Set([
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+]);
+
+const ALLOWED_REPORT_EXTENSIONS = new Set(["pdf", "jpg", "jpeg", "png"]);
+
+const cleanReportValue = (value) => (typeof value === "string" ? value.trim() : "");
+
+const getReportMimeType = (url) => {
+  const dataUrlMatch = cleanReportValue(url).match(/^data:([^;,]+)[;,]/i);
+  return dataUrlMatch?.[1]?.toLowerCase() || "";
+};
+
+const getReportExtension = (filename = "") => {
+  const cleanName = cleanReportValue(filename).split("?")[0].split("#")[0];
+  const lastDotIndex = cleanName.lastIndexOf(".");
+  return lastDotIndex >= 0 ? cleanName.slice(lastDotIndex + 1).toLowerCase() : "";
+};
+
+const isSupportedReportFile = ({ url, filename, mimeType }) => {
+  const normalizedMimeType = cleanReportValue(mimeType || getReportMimeType(url)).toLowerCase();
+  const extension = getReportExtension(filename || url);
+
+  if (normalizedMimeType && ALLOWED_REPORT_MIME_TYPES.has(normalizedMimeType)) return true;
+  return Boolean(extension && ALLOWED_REPORT_EXTENSIONS.has(extension));
+};
+
+const getDataUrlSize = (url) => {
+  const cleanUrl = cleanReportValue(url);
+  const commaIndex = cleanUrl.indexOf(",");
+  if (!cleanUrl.startsWith("data:") || commaIndex < 0) return 0;
+
+  const base64Payload = cleanUrl.slice(commaIndex + 1);
+  return Math.ceil((base64Payload.length * 3) / 4);
+};
+
 const buildPaymentDetails = (appointment) => ({
   payment: appointment?.payment,
   paymentMethod: appointment?.paymentMethod,
@@ -1058,12 +1096,39 @@ export const refundAppointmentPayment = async (req, res) => {
 export const uploadMedicalReport = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, url, type } = req.body;
+    const {
+      name: rawName,
+      url: rawUrl,
+      type: rawType,
+      filename: rawFilename,
+      mimeType: rawMimeType,
+      size: rawSize,
+    } = req.body || {};
+    const name = cleanReportValue(rawName);
+    const url = cleanReportValue(rawUrl);
+    const type = cleanReportValue(rawType) || "report";
+    const filename = cleanReportValue(rawFilename) || name;
+    const mimeType = cleanReportValue(rawMimeType || getReportMimeType(url));
     
     if (!name || !url) {
       return res.status(400).send({
         success: false,
         message: "Report name and file URL are required",
+      });
+    }
+
+    if (!isSupportedReportFile({ url, filename, mimeType })) {
+      return res.status(400).send({
+        success: false,
+        message: "Only PDF, JPG, JPEG, and PNG reports are allowed",
+      });
+    }
+
+    const reportSize = Number(rawSize) || getDataUrlSize(url);
+    if (reportSize > 5 * 1024 * 1024) {
+      return res.status(400).send({
+        success: false,
+        message: "File size should not exceed 5MB",
       });
     }
 
@@ -1075,7 +1140,27 @@ export const uploadMedicalReport = async (req, res) => {
       });
     }
 
-    if (appointment.userId.toString() !== req.user._id.toString() && !req.user.isAdmin) {
+    const userId = req.user?.id || req.user?._id || req.user?.userId;
+
+    if (!userId) {
+      return res.status(401).send({
+        success: false,
+        message: "Unauthorized: User ID is missing",
+      });
+    }
+
+    if (!appointment.userId) {
+      return res.status(400).send({
+        success: false,
+        message: "Invalid appointment: User reference is missing",
+      });
+    }
+
+    const authUser = await userModel.findById(userId).select("isAdmin");
+    const isOwner = String(appointment.userId) === String(userId);
+    const isAdminUser = Boolean(req.user?.isAdmin || authUser?.isAdmin);
+
+    if (!isOwner && !isAdminUser) {
       return res.status(403).send({
         success: false,
         message: "Unauthorized to upload reports for this appointment",
@@ -1085,7 +1170,10 @@ export const uploadMedicalReport = async (req, res) => {
     appointment.medicalReports.push({
       name,
       url,
-      type: type || "report",
+      type,
+      filename,
+      mimeType,
+      size: reportSize || undefined,
       uploadedAt: new Date()
     });
 

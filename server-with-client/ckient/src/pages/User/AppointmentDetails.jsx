@@ -29,6 +29,19 @@ import {
 
 const timeSlots = ["09:30 AM", "10:30 AM", "11:30 AM", "02:00 PM", "04:00 PM", "06:00 PM"];
 
+const ALLOWED_REPORT_MIME_TYPES = ["application/pdf", "image/jpeg", "image/png"];
+const ALLOWED_REPORT_EXTENSIONS = ["pdf", "jpg", "jpeg", "png"];
+
+const getFileExtension = (filename = "") => {
+  const lastDotIndex = filename.lastIndexOf(".");
+  return lastDotIndex >= 0 ? filename.slice(lastDotIndex + 1).toLowerCase() : "";
+};
+
+const getFileBaseName = (filename = "") => {
+  const lastDotIndex = filename.lastIndexOf(".");
+  return lastDotIndex > 0 ? filename.slice(0, lastDotIndex) : filename;
+};
+
 const prettyText = (value, fallback = "Not available") =>
   value === "cancel"
     ? "Cancelled"
@@ -98,6 +111,7 @@ const AppointmentDetails = () => {
   const [rescheduleReason, setRescheduleReason] = useState("");
   
   const [reportFile, setReportFile] = useState(null);
+  const [reportFileMeta, setReportFileMeta] = useState(null);
   const [reportName, setReportName] = useState("");
   const [reportType, setReportType] = useState("report");
   const [isUploading, setIsUploading] = useState(false);
@@ -114,36 +128,69 @@ const AppointmentDetails = () => {
   }, [appointment?.bookingDate, appointment?.bookingTime]);
 
   const handleFileUpload = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error("File size should not exceed 5MB");
-        return;
-      }
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = () => {
-        setReportFile(reader.result);
-        if (!reportName) setReportName(file.name.split('.')[0]);
-      };
-      reader.onerror = (error) => {
-        toast.error("Error reading file");
-        console.error(error);
-      };
+    const file = e.target.files?.[0];
+    setReportFile(null);
+    setReportFileMeta(null);
+
+    if (!file) {
+      toast.error("Please select a report file");
+      return;
     }
+
+    const extension = getFileExtension(file.name);
+    const isAllowedType =
+      ALLOWED_REPORT_MIME_TYPES.includes(file.type) ||
+      ALLOWED_REPORT_EXTENSIONS.includes(extension);
+
+    if (!isAllowedType) {
+      toast.error("Only PDF, JPG, JPEG, and PNG files are allowed");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("File size should not exceed 5MB");
+      e.target.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = () => {
+      setReportFile(reader.result);
+      setReportFileMeta({
+        filename: file.name,
+        mimeType: file.type,
+        size: file.size,
+      });
+      if (!reportName) setReportName(getFileBaseName(file.name));
+    };
+    reader.onerror = (error) => {
+      toast.error("Error reading file");
+      console.error(error);
+      setReportFile(null);
+      setReportFileMeta(null);
+    };
   };
 
   const submitReportUpload = async () => {
-    if (!reportFile || !reportName) {
+    if (!reportFile || !reportName.trim()) {
       toast.error("Please provide both file and report name");
       return;
     }
     
     setIsUploading(true);
     try {
-      await dispatch(uploadMedicalReport({ id, name: reportName, url: reportFile, type: reportType })).unwrap();
+      await dispatch(uploadMedicalReport({
+        id,
+        name: reportName.trim(),
+        url: reportFile,
+        type: reportType,
+        ...reportFileMeta,
+      })).unwrap();
       toast.success("Medical report uploaded successfully");
       setReportFile(null);
+      setReportFileMeta(null);
       setReportName("");
       dispatch(getAppointmentDetails(id));
     } catch (err) {
@@ -155,6 +202,7 @@ const AppointmentDetails = () => {
 
   const bookingStatus = appointment?.bookingStatus || "pending";
   const paymentStatus = appointment?.paymentStatus || "cash_pending";
+  const medicalReports = Array.isArray(appointment?.medicalReports) ? appointment.medicalReports : [];
   const paymentMethod =
     appointment?.paymentMethod === "online" ? "Online payment" : "Cash at appointment";
   const receiptNumber = appointment?.appointmentId
@@ -382,24 +430,33 @@ const AppointmentDetails = () => {
             
             <div className="medical-reports-container mb-4">
               <div className="medical-reports-list mb-3">
-                {appointment?.medicalReports && appointment.medicalReports.length > 0 ? (
-                  appointment.medicalReports.map((report, idx) => (
-                    <div key={idx} className="medical-report-item d-flex align-items-center justify-content-between p-3 border rounded mb-2">
-                      <div className="d-flex align-items-center gap-3">
-                        {report.type === 'prescription' ? <FaFileAlt className="text-primary" size={24} /> : 
-                         report.type === 'lab_report' ? <FaFilePdf className="text-danger" size={24} /> :
-                         report.type === 'xray' ? <FaFileImage className="text-success" size={24} /> :
-                         <FaFileAlt className="text-secondary" size={24} />}
-                        <div>
-                          <strong className="d-block">{report.name}</strong>
-                          <small className="text-muted">{new Date(report.uploadedAt).toLocaleDateString()}</small>
+                {medicalReports.length > 0 ? (
+                  medicalReports.map((report, idx) => {
+                    const reportUrl = typeof report?.url === "string" ? report.url : "";
+                    const reportName = report?.name || report?.filename || "Medical report";
+                    const uploadedAt = report?.uploadedAt ? new Date(report.uploadedAt) : null;
+                    const uploadDate = uploadedAt && !Number.isNaN(uploadedAt.getTime())
+                      ? uploadedAt.toLocaleDateString()
+                      : "Date not available";
+
+                    return (
+                      <div key={idx} className="medical-report-item d-flex align-items-center justify-content-between p-3 border rounded mb-2">
+                        <div className="d-flex align-items-center gap-3">
+                          {report?.type === 'prescription' ? <FaFileAlt className="text-primary" size={24} /> :
+                           report?.type === 'lab_report' ? <FaFilePdf className="text-danger" size={24} /> :
+                           report?.type === 'xray' ? <FaFileImage className="text-success" size={24} /> :
+                           <FaFileAlt className="text-secondary" size={24} />}
+                          <div>
+                            <strong className="d-block">{reportName}</strong>
+                            <small className="text-muted">{uploadDate}</small>
+                          </div>
                         </div>
+                        <a href={reportUrl} download={reportName} target="_blank" rel="noopener noreferrer" className={`btn btn-sm btn-outline-primary ${reportUrl ? "" : "disabled"}`}>
+                          <FaDownload /> View
+                        </a>
                       </div>
-                      <a href={report.url} download={report.name} target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-outline-primary">
-                        <FaDownload /> View
-                      </a>
-                    </div>
-                  ))
+                    );
+                  })
                 ) : (
                   <div className="text-muted p-3 text-center border rounded bg-light">No medical reports uploaded yet.</div>
                 )}

@@ -155,6 +155,25 @@ const AllDoctors = () => {
     slider.scrollBy({ left: direction * (cardWidth + 28), behavior: "smooth" });
   };
 
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("reveal-active");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.1, rootMargin: "0px 0px -20px 0px" }
+    );
+
+    const cards = document.querySelectorAll(".doctor-slider-track .doctor-card-premium");
+    cards.forEach((card) => observer.observe(card));
+
+    return () => observer.disconnect();
+  }, [visibleDoctors]);
+
   return (
     <div className="container doc-container premium-doctor-page">
       <section className="doctor-list-hero premium-hero-section">
@@ -221,7 +240,9 @@ const AllDoctors = () => {
         ))}
       </div>
 
-      <section className="doctor-marketplace-shell">
+      <section className="doctor-marketplace-shell premium-marketplace">
+        <div className="premium-blur-circle circle-top-left"></div>
+        <div className="premium-blur-circle circle-bottom-right"></div>
         <div className="doctor-marketplace-main">
           <div className="doctor-results-head">
             <div>
@@ -248,7 +269,7 @@ const AllDoctors = () => {
                 const speciality = normalizeSpeciality(doctor.speciality);
 
                 return (
-                  <div className="card m-4 doctor-card-premium premium-hover-card" key={doctor._id}>
+                  <div className="card m-4 doctor-card-premium premium-hover-card" key={doctor._id} style={{ "--reveal-delay": `${(index % 5) * 0.2}s` }}>
                     <button
                       className="view-profile-trigger"
                       type="button"

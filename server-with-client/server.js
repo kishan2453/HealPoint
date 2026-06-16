@@ -22,7 +22,7 @@ connectDB();
 const app = express();
 
 //middlewares
-app.use(express.json({ limit: "2mb" }));
+app.use(express.json({ limit: "8mb" }));
 app.use(cors());
 app.use(morgan("dev"));
 
