@@ -49,6 +49,7 @@ const AppontementDetails = () => {
   const [prescription, setPrescription] = useState("");
   const [medicalNotes, setMedicalNotes] = useState("");
   const [followUpAdvice, setFollowUpAdvice] = useState("");
+  const [activeTab, setActiveTab] = useState("details");
 
   useEffect(() => {
     dispatch(getAppointmentDetails(id));
@@ -163,6 +164,59 @@ const AppontementDetails = () => {
           </div>
         </div>
 
+        {/* Navigation Tabs */}
+        <div style={{ display: 'flex', gap: '8px', marginBottom: '24px', overflowX: 'auto', paddingBottom: '8px', borderBottom: '2px solid #f1f5f9', marginTop: '24px' }}>
+          <button 
+            onClick={() => setActiveTab('details')}
+            style={{ 
+              padding: '12px 24px', 
+              borderRadius: '12px 12px 0 0', 
+              border: 'none', 
+              backgroundColor: activeTab === 'details' ? '#0f766e' : 'transparent', 
+              color: activeTab === 'details' ? '#fff' : '#64748b', 
+              fontWeight: '600',
+              transition: 'all 0.2s',
+              whiteSpace: 'nowrap',
+              borderBottom: activeTab === 'details' ? 'none' : '2px solid transparent'
+            }}
+          >
+            Appointment Details
+          </button>
+          <button 
+            onClick={() => setActiveTab('management')}
+            style={{ 
+              padding: '12px 24px', 
+              borderRadius: '12px 12px 0 0', 
+              border: 'none', 
+              backgroundColor: activeTab === 'management' ? '#0f766e' : 'transparent', 
+              color: activeTab === 'management' ? '#fff' : '#64748b', 
+              fontWeight: '600',
+              transition: 'all 0.2s',
+              whiteSpace: 'nowrap',
+              borderBottom: activeTab === 'management' ? 'none' : '2px solid transparent'
+            }}
+          >
+            Appointment Management
+          </button>
+          <button 
+            onClick={() => setActiveTab('medical')}
+            style={{ 
+              padding: '12px 24px', 
+              borderRadius: '12px 12px 0 0', 
+              border: 'none', 
+              backgroundColor: activeTab === 'medical' ? '#0f766e' : 'transparent', 
+              color: activeTab === 'medical' ? '#fff' : '#64748b', 
+              fontWeight: '600',
+              transition: 'all 0.2s',
+              whiteSpace: 'nowrap',
+              borderBottom: activeTab === 'medical' ? 'none' : '2px solid transparent'
+            }}
+          >
+            Medical Center
+          </button>
+        </div>
+
+        {activeTab === 'details' && (
         <div className="appointment-details-shell">
           <div className="appointment-details-main">
             <section className="appointment-detail-card">
@@ -175,11 +229,10 @@ const AppontementDetails = () => {
               <div className="appointment-detail-grid">
                 <DetailItem label="Patient Name" value={appointment?.clientName} />
                 <DetailItem label="Patient Phone" value={appointment?.clientPhone} />
-                <DetailItem
-                  label="Patient Email"
-                  value={appointment?.clientEmail}
-                  wide
-                />
+                <div className="appointment-detail-item is-wide">
+                  <span>Patient Email</span>
+                  <strong style={{ wordBreak: 'break-all' }}>{valueOrNA(appointment?.clientEmail)}</strong>
+                </div>
               </div>
             </section>
 
@@ -193,11 +246,10 @@ const AppontementDetails = () => {
               <div className="appointment-detail-grid">
                 <DetailItem label="Doctor Name" value={appointment?.doctorName} />
                 <DetailItem label="Doctor Phone" value={appointment?.doctorPhone} />
-                <DetailItem
-                  label="Doctor Email"
-                  value={appointment?.doctorEmail}
-                  wide
-                />
+                <div className="appointment-detail-item is-wide">
+                  <span>Doctor Email</span>
+                  <strong style={{ wordBreak: 'break-all' }}>{valueOrNA(appointment?.doctorEmail)}</strong>
+                </div>
               </div>
             </section>
 
@@ -217,21 +269,23 @@ const AppontementDetails = () => {
                   label="Payment Status"
                   value={formatPaymentStatus(appointment?.paymentStatus)}
                 />
-                <DetailItem
-                  label="Razorpay Payment ID"
-                  value={appointment?.razorpayPaymentId}
-                  wide
-                />
-                <DetailItem
-                  label="Razorpay Refund ID"
-                  value={appointment?.razorpayRefundId}
-                  wide
-                />
+                <div className="appointment-detail-item is-wide">
+                  <span>Razorpay Payment ID</span>
+                  <strong style={{ wordBreak: 'break-all' }}>{valueOrNA(appointment?.razorpayPaymentId)}</strong>
+                </div>
+                <div className="appointment-detail-item is-wide">
+                  <span>Razorpay Refund ID</span>
+                  <strong style={{ wordBreak: 'break-all' }}>{valueOrNA(appointment?.razorpayRefundId)}</strong>
+                </div>
               </div>
             </section>
           </div>
+        </div>
+        )}
 
-          <aside className="appointment-control-panel">
+        {activeTab === 'management' && (
+        <div className="appointment-details-shell">
+          <aside className="appointment-control-panel w-100" style={{ maxWidth: '100%' }}>
             <div className="appointment-timeline-card">
               <h3>Booking Timeline</h3>
               <div className="appointment-timeline-item">
@@ -340,7 +394,10 @@ const AppontementDetails = () => {
             </div>
           </aside>
         </div>
+        )}
 
+        {activeTab === 'medical' && (
+        <>
         <section className="appointment-detail-card">
           <div className="appointment-detail-card-head">
             <div>
@@ -494,6 +551,8 @@ const AppontementDetails = () => {
             />
           </div>
         </section>
+        </>
+        )}
       </section>
     </Layout>
   );
