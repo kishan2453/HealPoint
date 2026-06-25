@@ -39,6 +39,9 @@ const authSlice = createSlice({
       state.success = false;
     },
     logout: (state) => {
+      if (state.user && state.user._id) {
+        localStorage.removeItem(`recentlyViewed_${state.user._id}`);
+      }
       state.user = null;
       state.token = null;
       state.success = false;

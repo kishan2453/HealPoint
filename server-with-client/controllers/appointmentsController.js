@@ -90,7 +90,7 @@ const buildPaymentDetails = (appointment) => ({
 
 const slotDateRegex = /^\d{2}-\d{2}-\d{4}$/;
 const slotTimeRegex = /^(0?[1-9]|1[0-2]):[0-5][0-9]\s?(AM|PM)$/i;
-const phoneRegex = /^\d{10}$/;
+const phoneRegex = /^[6-9]\d{9}$/;
 const activeSlotStatuses = ["pending", "confirmed", "completed", "rescheduled"];
 
 const statusLabels = {
@@ -247,7 +247,7 @@ export const bookAppointment = async (req, res) => {
     if (!phoneRegex.test(normalizedPhone)) {
       return res.status(400).send({
         success: false,
-        message: "Please provide a valid 10-digit phone number.",
+        message: "Please provide a valid 10-digit Indian phone number starting with 6, 7, 8, or 9.",
       });
     }
 
@@ -438,6 +438,7 @@ export const getAppointmentDetails = async (req, res) => {
       message: "Appointment Details Fetched Successfully",
       appointmentDetails: {
         appointmentId: appointment?._id,
+        userId: user?._id,
         clientName: user?.name,
         clientPhone: appointment?.patientPhone || user?.phone,
         clientEmail: user?.email,

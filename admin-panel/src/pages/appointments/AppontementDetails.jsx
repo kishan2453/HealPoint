@@ -132,6 +132,14 @@ const AppontementDetails = () => {
             >
               Back
             </button>
+            {appointment?.userId && (
+              <button
+                className="btn btn-primary"
+                onClick={() => navigate(`/patient-profile/${appointment.userId}`)}
+              >
+                👤 View Patient Profile
+              </button>
+            )}
             {isRefundAvailable && (
               <button className="btn btn-danger" onClick={handleRefund}>
                 Refund Payment

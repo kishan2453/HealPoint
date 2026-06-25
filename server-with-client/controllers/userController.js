@@ -381,7 +381,7 @@ export const getUserDetails = async (req, res) => {
         message: "please provide user id",
       });
     }
-    const user = await userModel.findById(id);
+    const user = await userModel.findById(id).select("-password");
     if (!user) {
       return res.status(404).send({
         success: false,
@@ -389,12 +389,42 @@ export const getUserDetails = async (req, res) => {
       });
     }
     //find appoinmtent
-    const appoinmtents = await appointmentModel.find({ userId: user?._id });
+    const appointments = await appointmentModel
+      .find({ userId: user?._id })
+      .populate("doctorId", "name speciality")
+      .sort({ createdAt: -1 });
+
+    const reviews = await reviewModel
+      .find({ patientId: user?._id })
+      .populate("doctorId", "name speciality")
+      .sort({ createdAt: -1 });
+
+    const appointmentStats = {
+      total: appointments.length,
+      upcoming: appointments.filter(
+        (a) => a.status === "pending" || a.status === "confirmed"
+      ).length,
+      completed: appointments.filter((a) => a.status === "completed").length,
+      cancelled: appointments.filter((a) => a.status === "cancel").length,
+    };
+
+    const paymentHistory = appointments
+      .filter((a) => a.paymentStatus === "paid")
+      .map((a) => ({
+        id: a._id,
+        amount: a.amount,
+        date: a.paidAt || a.createdAt,
+        method: a.paymentMethod,
+      }));
+
     res.status(200).send({
       success: true,
       message: "Details Fetched Successfully",
       user,
-      appoinmtents,
+      appointments,
+      reviews,
+      appointmentStats,
+      paymentHistory,
     });
   } catch (error) {
     console.log(error);

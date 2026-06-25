@@ -78,6 +78,7 @@ const AllDoctors = () => {
   const [search, setSearch] = useState(searchParams.get("q") || "");
   const [profileDoctor, setProfileDoctor] = useState(null);
   const [recentlyViewed, setRecentlyViewed] = useState([]);
+  const { user } = useSelector((state) => state.auth);
   const sliderRef = useRef(null);
 
   useEffect(() => {
@@ -86,15 +87,21 @@ const AllDoctors = () => {
   }, [dispatch]);
 
   useEffect(() => {
-    const saved = localStorage.getItem("recentlyViewedDoctors");
-    if (saved) {
-      try {
-        setRecentlyViewed(JSON.parse(saved));
-      } catch (e) {
+    if (user) {
+      const saved = localStorage.getItem(`recentlyViewed_${user._id}`);
+      if (saved) {
+        try {
+          setRecentlyViewed(JSON.parse(saved));
+        } catch (e) {
+          setRecentlyViewed([]);
+        }
+      } else {
         setRecentlyViewed([]);
       }
+    } else {
+      setRecentlyViewed([]);
     }
-  }, []);
+  }, [user]);
 
   const handleViewDoctor = (doctor) => {
     setProfileDoctor(doctor);
@@ -107,8 +114,10 @@ const AllDoctors = () => {
   };
 
   const saveToRecentlyViewed = (doctor) => {
-    const currentList = JSON.parse(localStorage.getItem("recentlyViewedDoctors") || "[]");
-    const filteredList = currentList.filter(d => d._id !== doctor._id);
+    if (!user) return;
+    const key = `recentlyViewed_${user._id}`;
+    const currentList = JSON.parse(localStorage.getItem(key) || "[]");
+    const filteredList = currentList.filter((d) => d._id !== doctor._id);
     // Keep only essential data for local storage
     const compactDoctor = {
       _id: doctor._id,
@@ -118,10 +127,10 @@ const AllDoctors = () => {
       rating: doctor.rating,
       fees: doctor.fees,
       image: doctor.image,
-      available: doctor.available
+      available: doctor.available,
     };
     const updatedList = [compactDoctor, ...filteredList].slice(0, 5); // Keep last 5
-    localStorage.setItem("recentlyViewedDoctors", JSON.stringify(updatedList));
+    localStorage.setItem(key, JSON.stringify(updatedList));
     setRecentlyViewed(updatedList);
   };
 
