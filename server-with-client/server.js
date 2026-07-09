@@ -41,6 +41,17 @@ app.get("/", (req, res) => {
   res.send("<h1> Node Server Running </h1>");
 });
 
+app.use((err, req, res, next) => {
+  if (res.headersSent) {
+    return next(err);
+  }
+
+  res.status(err.status || err.statusCode || 400).send({
+    success: false,
+    message: err.message || "Request failed",
+  });
+});
+
 //port
 const PORT = process.env.PORT || 8080;
 

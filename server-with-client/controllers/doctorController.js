@@ -50,6 +50,11 @@ const getUploadedImage = (req, fieldName) =>
   req.files?.[fieldName]?.[0]?.buffer?.toString("base64") ||
   (fieldName === "image" ? req.file?.buffer?.toString("base64") : "");
 
+const validationMessage = (error) =>
+  Object.values(error.errors || {})
+    .map((item) => item.message)
+    .join(", ");
+
 //add doctor
 export const addDoctor = async (req, res) => {
   try {
@@ -67,54 +72,83 @@ export const addDoctor = async (req, res) => {
       onlineStatus,
       availabilitySchedule,
     } = req.body;
+    const photoBase64 = getUploadedImage(req, "image");
+    const requiredFields = {
+      name,
+      email,
+      degree,
+      fees,
+      about,
+      gender,
+      phone,
+      address,
+      speciality,
+      experience,
+    };
+    const missingFields = Object.entries(requiredFields)
+      .filter(([, value]) => value === undefined || String(value).trim() === "")
+      .map(([field]) => field);
 
     // field validation
-    if (
-      !name ||
-      !email ||
-      !degree ||
-      !fees ||
-      !about ||
-      !gender ||
-      !phone ||
-      !address ||
-      !speciality ||
-      !experience ||
-      !getUploadedImage(req, "image")
-    ) {
-      return res.status(500).send({
+    if (missingFields.length || !photoBase64) {
+      return res.status(400).send({
         success: false,
-        message: "Please Provide All Fields",
+        message: `Please provide ${[
+          ...missingFields,
+          ...(!photoBase64 ? ["image"] : []),
+        ].join(", ")}`,
       });
     }
 
-    // ADD THIS HERE
-    if (isNaN(fees) || isNaN(experience)) {
+    const numericFees = Number(fees);
+    const numericExperience = Number(experience);
+
+    if (Number.isNaN(numericFees) || Number.isNaN(numericExperience)) {
       return res.status(400).send({
         success: false,
         message: "Fees and Experience must be numbers",
       });
     }
 
-    const photoBase64 = getUploadedImage(req, "image");
+    if (numericFees < 100) {
+      return res.status(400).send({
+        success: false,
+        message: "Fees must be at least 100",
+      });
+    }
+
+    if (numericExperience < 1 || numericExperience > 60) {
+      return res.status(400).send({
+        success: false,
+        message: "Experience must be between 1 and 60 years",
+      });
+    }
+
+    if (String(about).trim().length < 10) {
+      return res.status(400).send({
+        success: false,
+        message: "About doctor must be at least 10 characters",
+      });
+    }
+
     const signatureBase64 = getUploadedImage(req, "signatureImage");
 
     const doctorData = {
-      name,
-      email,
-      degree,
-      fees: Number(fees),
-      about,
+      name: name.trim(),
+      email: email.trim(),
+      degree: degree.trim(),
+      fees: numericFees,
+      about: about.trim(),
       gender,
-      phone,
-      address,
+      phone: phone.trim(),
+      address: address.trim(),
       image: photoBase64,
       signatureImage: signatureBase64 || undefined,
       speciality: normalizeSpeciality(speciality),
-      experience: Number(experience),
+      experience: numericExperience,
       onlineStatus: onlineStatus || "offline",
       availabilitySchedule:
-        availabilitySchedule || "Mon - Sat, 09:00 AM - 05:00 PM",
+        availabilitySchedule?.trim() || "Mon - Sat, 09:00 AM - 05:00 PM",
     };
 
     const doctor = new doctorModel(doctorData);
@@ -138,7 +172,21 @@ export const addDoctor = async (req, res) => {
       doctor,
     });
   } catch (error) {
-    console.log(error);
+    if (error.name === "ValidationError") {
+      return res.status(400).send({
+        success: false,
+        message: validationMessage(error) || "Doctor validation failed",
+        error,
+      });
+    }
+
+    if (error.code === 11000) {
+      return res.status(409).send({
+        success: false,
+        message: "A doctor with this email already exists",
+        error,
+      });
+    }
 
     res.status(500).send({
       success: false,
