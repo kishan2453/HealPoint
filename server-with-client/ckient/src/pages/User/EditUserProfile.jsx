@@ -130,6 +130,7 @@ const EditUserProfile = ({ isOpen, onClose }) => {
                     height={208}
                     loading="eager"
                     decoding="async"
+                    className="hd-profile-image"
                     onError={() => setImageFailed(true)}
                   />
                 ) : (

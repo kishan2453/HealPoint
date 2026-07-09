@@ -38,7 +38,9 @@ export const createReview = async (req, res) => {
     const doctor = await doctorModel.findById(doctorId).select("name speciality");
     const resolvedName = name || patient?.name;
     const resolvedEmail = email || patient?.email;
-    const resolvedAvatar = typeof avatar === "string" && avatar.length < 50000 ? avatar : "";
+    const resolvedAvatar =
+      patient?.image ||
+      (typeof avatar === "string" && avatar.length < 2_500_000 ? avatar : "");
 
     if (!resolvedName || !rating || !comment || !doctor) {
       return res.status(400).send({

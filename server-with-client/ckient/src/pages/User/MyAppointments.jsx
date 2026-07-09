@@ -16,6 +16,7 @@ import {
   FaUserMd,
 } from "react-icons/fa";
 import PremiumEmptyState from "../../components/common/PremiumEmptyState";
+import { getAppointmentDisplayId } from "../../utils/appointmentDisplayId";
 
 const formatMoney = (value) => `Rs ${Number(value || 0).toLocaleString("en-IN")}`;
 const statusLabels = {
@@ -75,6 +76,7 @@ const MyAppointments = () => {
         !query ||
         [
           appointment?.doctorName,
+          getAppointmentDisplayId(appointment),
           appointment?.doctorId?.name,
           appointment?.doctorEmail,
           appointment?.doctorPhone,
@@ -211,7 +213,7 @@ const MyAppointments = () => {
               <div className="my-appointment-main">
                 <div>
                   <h3>{getDoctorName(appointment)}</h3>
-                  <p>{getDoctorContact(appointment)}</p>
+                  <p>{getAppointmentDisplayId(appointment)} | {getDoctorContact(appointment)}</p>
                 </div>
                 <div className="my-appointment-badges">
                   <span className={`booking-status-badge ${appointment?.status}`}>

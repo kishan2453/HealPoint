@@ -5,6 +5,7 @@ import reviewModel from "../models/reviewModel.js";
 import crypto from "crypto";
 import { createNotification } from "../utils/createNotification.js";
 import { notifyPaymentSms } from "../utils/sendSms.js";
+import { buildAppointmentDisplayId } from "../utils/appointmentDisplayId.js";
 
 const getAmountInPaise = (amount) => Math.round(Number(amount) * 100);
 
@@ -87,6 +88,9 @@ const buildPaymentDetails = (appointment) => ({
   paidAt: appointment?.paidAt,
   refundedAt: appointment?.refundedAt,
 });
+
+const getDisplayAppointmentId = (appointment) =>
+  appointment?.appointmentId || appointment?.displayAppointmentId || buildAppointmentDisplayId(appointment);
 
 const slotDateRegex = /^\d{2}-\d{2}-\d{4}$/;
 const slotTimeRegex = /^(0?[1-9]|1[0-2]):[0-5][0-9]\s?(AM|PM)$/i;
@@ -185,6 +189,7 @@ const buildPatientHistory = async (userId, currentAppointmentId) => {
   return {
     previousAppointments: appointments.map((item) => ({
       appointmentId: item._id,
+      displayAppointmentId: getDisplayAppointmentId(item),
       doctorName: item.doctorId?.name || "Doctor",
       doctorSpeciality: item.doctorId?.speciality || item.doctorId?.department,
       bookingDate: item.slotDate,
@@ -218,7 +223,6 @@ export const bookAppointment = async (req, res) => {
       doctorId,
       slotDate,
       slotTime,
-      phone,
       paymentMethod = "cash",
       consultationType = "clinic",
     } = req.body;
@@ -236,11 +240,19 @@ export const bookAppointment = async (req, res) => {
       });
     }
 
-    const normalizedPhone = String(phone || "").replace(/\D/g, "");
+    const patient = await userModel.findById(userId).select("name email phone");
+    if (!patient) {
+      return res.status(404).send({
+        success: false,
+        message: "Patient not found",
+      });
+    }
+
+    const normalizedPhone = String(patient.phone || "").replace(/\D/g, "");
     if (!normalizedPhone) {
       return res.status(400).send({
         success: false,
-        message: "Phone number is required to book an appointment.",
+        message: "Please add a phone number to your profile before booking an appointment.",
       });
     }
 
@@ -354,9 +366,8 @@ export const bookAppointment = async (req, res) => {
       await appointment.save();
     }
 
-    const patient = await userModel.findById(userId).select("name email phone");
     await userModel.findByIdAndUpdate(userId, {
-      $set: { lastActivityAt: new Date(), phone: normalizedPhone },
+      $set: { lastActivityAt: new Date() },
       $inc: { "appointmentStats.totalBookings": 1 },
     });
     await createNotification({
@@ -394,7 +405,7 @@ export const getAllAppointments = async (req, res) => {
     const appointments = await appointmentModel
       .find({})
       .populate("userId", "name email phone")
-      .populate("doctorId", "name email phone")
+      .populate("doctorId", "name email phone speciality department")
       .sort({ createdAt: -1 });
     res.status(200).send({
       success: true,
@@ -437,7 +448,9 @@ export const getAppointmentDetails = async (req, res) => {
       success: true,
       message: "Appointment Details Fetched Successfully",
       appointmentDetails: {
-        appointmentId: appointment?._id,
+        _id: appointment?._id,
+        appointmentId: getDisplayAppointmentId(appointment),
+        mongoAppointmentId: appointment?._id,
         userId: user?._id,
         clientName: user?.name,
         clientPhone: appointment?.patientPhone || user?.phone,
@@ -694,7 +707,9 @@ export const getUserAppointmentDetails = async (req, res) => {
       success: true,
       message: "Appointment Details Fetched Successfully",
       appointmentDetails: {
-        appointmentId: appointment?._id,
+        _id: appointment?._id,
+        appointmentId: getDisplayAppointmentId(appointment),
+        mongoAppointmentId: appointment?._id,
         doctorName: doctor?.name,
         doctorPhone: doctor?.phone,
         doctorEmail: doctor?.email,
@@ -1070,7 +1085,7 @@ export const refundAppointmentPayment = async (req, res) => {
     await createNotification({
       type: "admin_action",
       title: "Payment refunded",
-      message: `Admin refunded Rs ${appointment.amount} for appointment ${appointment._id}.`,
+      message: `Admin refunded Rs ${appointment.amount} for appointment ${getDisplayAppointmentId(appointment)}.`,
       priority: "high",
       link: `/appointment-details/${appointment._id}`,
       actorName: "Admin",

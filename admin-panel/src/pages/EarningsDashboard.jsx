@@ -12,9 +12,11 @@ import {
   FaFire,
   FaReceipt,
   FaRupeeSign,
+  FaStar,
   FaStethoscope,
   FaSyncAlt,
   FaTimesCircle,
+  FaTrophy,
   FaUndo,
   FaUserPlus,
 } from "react-icons/fa";
@@ -35,6 +37,12 @@ const rangeMap = {
 };
 
 const parseMetricValue = (value) => Number(String(value || 0).replace(/[^\d.-]/g, "")) || 0;
+
+const getImageSrc = (image) => {
+  if (!image) return "";
+  if (/^(https?:|data:|blob:)/i.test(image)) return image;
+  return `data:image/jpeg;base64,${image}`;
+};
 
 const CountUpValue = ({ value, formatter = (item) => item }) => {
   const [displayValue, setDisplayValue] = useState(0);
@@ -200,18 +208,22 @@ const EarningsDashboard = () => {
     { label: "Dental Care", value: 15000, percent: 41 },
   ];
 
-  const heatmap = Array.from({ length: 28 }, (_, index) => ({
-    label: `${index + 1}`,
-    value: (index * 17 + 34) % 100,
-  }));
-
   const topDoctors = analytics?.doctorPerformance?.length
     ? analytics.doctorPerformance.slice(0, 5)
-    : [
-        { label: "Dr. Meera Shah", appointments: 42, revenue: 42000 },
-        { label: "Dr. Arjun Patel", appointments: 36, revenue: 36800 },
-        { label: "Dr. Nisha Rao", appointments: 31, revenue: 28400 },
-      ];
+    : [];
+  const maxDoctorRevenue = Math.max(
+    ...topDoctors.map((doctor) => Number(doctor.revenue || 0)),
+    1
+  );
+  const topBookedDoctors = analytics?.doctorPerformance?.length
+    ? [...analytics.doctorPerformance]
+        .sort((a, b) => Number(b.appointments || 0) - Number(a.appointments || 0))
+        .slice(0, 5)
+    : [];
+  const maxBookedAppointments = Math.max(
+    ...topBookedDoctors.map((doctor) => Number(doctor.appointments || 0)),
+    1
+  );
 
   const transactions = [
     { label: "Payment received", meta: "Appointment #A1024", amount: 900, tone: "success" },
@@ -336,39 +348,87 @@ const EarningsDashboard = () => {
               />
             </article>
 
-            <article className="panel-card performance-panel">
+            <article className="panel-card performance-panel revenue-doctor-panel">
               <div className="panel-heading">
-                <h3>Doctor Performance</h3>
-                <span>Revenue ranked</span>
+                <h3><FaTrophy /> Top Revenue Generating Doctors</h3>
+                <span>Real MongoDB data</span>
               </div>
-              <div className="performance-list">
-                {topDoctors.map((doctor, index) => (
-                  <div className="performance-row premium-performance-row" key={doctor.label}>
-                    <span>{String(index + 1).padStart(2, "0")}</span>
-                    <div>
-                      <strong>{doctor.label}</strong>
-                      <small>{doctor.appointments} appointments</small>
-                    </div>
-                    <em>{currency(doctor.revenue)}</em>
-                  </div>
-                ))}
+              <div className="revenue-doctor-list">
+                {topDoctors.length ? (
+                  topDoctors.map((doctor, index) => {
+                    const revenue = Number(doctor.revenue || 0);
+                    const progress = Math.max((revenue / maxDoctorRevenue) * 100, revenue ? 8 : 0);
+                    const image = getImageSrc(doctor.image);
+                    return (
+                      <div className="revenue-doctor-row" key={doctor._id || doctor.label}>
+                        <div className="revenue-doctor-rank">
+                          {index === 0 ? <FaTrophy /> : String(index + 1).padStart(2, "0")}
+                        </div>
+                        <div className="revenue-doctor-avatar">
+                          {image ? (
+                            <img src={image} alt={doctor.name || doctor.label} width={54} height={54} loading="lazy" decoding="async" />
+                          ) : (
+                            <FaStethoscope />
+                          )}
+                        </div>
+                        <div className="revenue-doctor-main">
+                          <div className="revenue-doctor-title">
+                            <div>
+                              <strong>{doctor.name || doctor.label}</strong>
+                              <small>{doctor.speciality || "Specialist"}</small>
+                            </div>
+                            <em>{currency(revenue)}</em>
+                          </div>
+                          <i className="revenue-doctor-progress" aria-hidden="true">
+                            <b style={{ width: `${progress}%` }} />
+                          </i>
+                          <div className="revenue-doctor-metrics">
+                            <span>{Number(doctor.totalAppointments || doctor.appointments || 0).toLocaleString("en-IN")} appts</span>
+                            <span>{Number(doctor.completionRate || 0).toFixed(1)}% complete</span>
+                            <span><FaStar /> {Number(doctor.rating || 0).toFixed(1)}</span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className="empty-state">No Data Available</div>
+                )}
               </div>
             </article>
 
-            <article className="panel-card wide premium-chart-card">
+            <article className="panel-card wide premium-chart-card top-booked-panel">
               <div className="panel-heading">
-                <h3>Appointment Revenue Heatmap</h3>
-                <span>Daily intensity</span>
+                <h3>Top 5 Most Booked Doctors</h3>
+                <span>Real appointment volume</span>
               </div>
-              <div className="revenue-heatmap">
-                {heatmap.map((day) => (
-                  <span
-                    key={day.label}
-                    title={`Day ${day.label}: ${day.value}% activity`}
-                    style={{ "--heat": `${Math.max(day.value, 12)}%` }}
-                  />
-                ))}
-              </div>
+              {topBookedDoctors.length ? (
+                <div className="top-booked-doctors">
+                  {topBookedDoctors.map((doctor, index) => {
+                    const appointments = Number(doctor.appointments || 0);
+                    const percent = Math.max((appointments / maxBookedAppointments) * 100, 6);
+                    return (
+                      <div className="top-booked-row" key={`${doctor.label}-${index}`}>
+                        <span className="top-booked-rank">
+                          {index === 0 ? <FaTrophy /> : String(index + 1).padStart(2, "0")}
+                        </span>
+                        <div className="top-booked-info">
+                          <div>
+                            <strong>{doctor.label}</strong>
+                            <small>{currency(doctor.revenue)} revenue</small>
+                          </div>
+                          <i aria-hidden="true">
+                            <b style={{ width: `${percent}%` }} />
+                          </i>
+                        </div>
+                        <em>{appointments.toLocaleString("en-IN")} bookings</em>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="empty-state top-booked-empty">No Data Available</div>
+              )}
             </article>
           </div>
 

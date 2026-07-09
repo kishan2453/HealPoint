@@ -6724,5 +6724,112 @@ body.site-dark[data-theme] .site-back-button {
   color: #0f172a;
   background: #fff;
 }
-`n/* Custom AI Scrollbar */`n::-webkit-scrollbar { width: 8px; height: 8px; }`n::-webkit-scrollbar-track { background: var(--color-surface, #f8fafc); }`n::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #14b8a6, #0f766e); border-radius: 10px; border: 2px solid var(--color-surface, #f8fafc); }`n::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #2dd4bf, #0f766e); }`n`n/* Custom AI Text Selection */`n::selection { background-color: rgba(20, 184, 166, 0.3); color: #0f766e; text-shadow: 0 0 5px rgba(20, 184, 166, 0.4); }
-`n/* Magnetic Button Base Styles */`n.magnetic-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 28px; font-weight: 700; font-size: 15px; letter-spacing: 0.5px; border-radius: 99px; border: none; cursor: pointer; transition: background 0.3s ease, box-shadow 0.3s ease; }`n.magnetic-btn-primary { background: linear-gradient(135deg, #0f766e 0%, #14b8a6 100%); color: white; box-shadow: 0 4px 15px rgba(20, 184, 166, 0.3); }`n.magnetic-btn-primary:hover { box-shadow: 0 8px 25px rgba(20, 184, 166, 0.5); }
+/* Custom AI Scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--color-surface, #f8fafc); }
+::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #14b8a6, #0f766e); border-radius: 10px; border: 2px solid var(--color-surface, #f8fafc); }
+::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #2dd4bf, #0f766e); }
+
+/* Custom AI Text Selection */
+::selection { background-color: rgba(20, 184, 166, 0.3); color: #0f766e; text-shadow: 0 0 5px rgba(20, 184, 166, 0.4); }
+
+/* Magnetic Button Base Styles */
+.magnetic-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 28px; font-weight: 700; font-size: 15px; letter-spacing: 0.5px; border-radius: 99px; border: none; cursor: pointer; transition: background 0.3s ease, box-shadow 0.3s ease; }
+.magnetic-btn-primary { background: linear-gradient(135deg, #0f766e 0%, #14b8a6 100%); color: white; box-shadow: 0 4px 15px rgba(20, 184, 166, 0.3); }
+.magnetic-btn-primary:hover { box-shadow: 0 8px 25px rgba(20, 184, 166, 0.5); }
+
+/* Premium shared back button */
+.site-back-row {
+  position: relative;
+  z-index: 70;
+}
+
+.site-back-button {
+  position: fixed !important;
+  top: clamp(82px, 9vw, 106px) !important;
+  left: clamp(14px, 3vw, 28px) !important;
+  z-index: 70 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  min-height: 44px !important;
+  padding: 10px 16px 10px 12px !important;
+  border: 1px solid rgba(37, 99, 235, 0.22) !important;
+  border-radius: 12px !important;
+  color: #0f172a !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14) !important;
+  backdrop-filter: blur(16px) saturate(1.15) !important;
+  font-size: 0.94rem !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, color 0.22s ease, background-color 0.22s ease, border-color 0.22s ease !important;
+}
+
+.site-back-button span {
+  display: inline-grid !important;
+  width: 28px !important;
+  height: 28px !important;
+  place-items: center !important;
+  border-radius: 8px !important;
+  color: #ffffff !important;
+  background: linear-gradient(135deg, #2563eb, #0f766e) !important;
+  box-shadow: 0 10px 20px rgba(37, 99, 235, 0.18) !important;
+}
+
+.site-back-button svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.4;
+}
+
+.site-back-button:hover,
+.site-back-button:focus-visible {
+  color: #ffffff !important;
+  border-color: #2563eb !important;
+  background: linear-gradient(135deg, #2563eb, #0f766e) !important;
+  box-shadow: 0 20px 44px rgba(37, 99, 235, 0.22) !important;
+  transform: translateY(-2px) !important;
+  outline: 0 !important;
+}
+
+.site-back-button:hover span,
+.site-back-button:focus-visible span {
+  color: #2563eb !important;
+  background: #ffffff !important;
+}
+
+body.site-dark .site-back-button {
+  color: #eff6ff !important;
+  border-color: rgba(125, 211, 252, 0.28) !important;
+  background: rgba(15, 23, 42, 0.84) !important;
+}
+
+@media (max-width: 640px) {
+  .site-back-button {
+    top: 74px !important;
+    left: 10px !important;
+    min-height: 40px !important;
+    padding: 8px 12px 8px 9px !important;
+    font-size: 0.86rem !important;
+  }
+
+  .site-back-button span {
+    width: 26px !important;
+    height: 26px !important;
+  }
+}
+.hd-profile-image,
+.profile-avatar-frame img,
+.edit-profile-photo img,
+.doctor-profile-panel img,
+.doctor-profile-modal-image img,
+.doctor-card-media img,
+.review-profile img {
+  object-fit: cover;
+  object-position: center;
+  image-rendering: auto;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}

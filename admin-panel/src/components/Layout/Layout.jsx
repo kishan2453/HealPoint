@@ -17,15 +17,14 @@ import {
   FaChevronDown,
   FaCog,
   FaEnvelope,
+  FaImages,
   FaMoneyBillWave,
   FaShieldAlt,
   FaSignOutAlt,
   FaStar,
   FaStethoscope,
   FaUserCircle,
-  FaUserPlus,
-  FaMoon,
-  FaSun
+  FaUserPlus
 } from "react-icons/fa";
 import { logout } from "../../redux/slice/authSlice";
 import toast from "../../utils/notify";
@@ -39,17 +38,8 @@ const Layout = ({ children }) => {
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
-  const [theme, setTheme] = useState(localStorage.getItem("adminTheme") || "light");
   const { user } = useSelector((state) => state.auth);
   const { notifications, unreadCount } = useSelector((state) => state.notifications);
-
-  const toggleTheme = () => {
-    const nextTheme = theme === "dark" ? "light" : "dark";
-    setTheme(nextTheme);
-    document.body.classList.toggle("admin-dark", nextTheme === "dark");
-    document.body.dataset.theme = nextTheme;
-    localStorage.setItem("adminTheme", nextTheme);
-  };
 
   const notificationIcons = {
     appointment_new: <FaBell />,
@@ -64,6 +54,12 @@ const Layout = ({ children }) => {
     message_received: <FaEnvelope />,
     admin_action: <FaShieldAlt />,
   };
+
+  useEffect(() => {
+    document.body.classList.remove("admin-dark");
+    document.body.dataset.theme = "light";
+    localStorage.removeItem("adminTheme");
+  }, []);
 
   const confirmLogout = async () => {
     try {
@@ -114,6 +110,7 @@ const Layout = ({ children }) => {
       "/earnings": "Earnings Dashboard",
       "/notifications": "Notifications",
       "/messages": "Messages",
+      "/gallery-management": "Gallery Management",
       "/reviews": "Reviews",
       "/all-users": "Patient List",
       "/all-doctors": "Doctor List",
@@ -146,15 +143,6 @@ const Layout = ({ children }) => {
             </div>
           </div>
           <div className="admin-topbar-actions">
-            <AdminActionButton
-              className="theme-btn"
-              icon={theme === "dark" ? <FaSun /> : <FaMoon />}
-              title="Toggle Theme"
-              onClick={toggleTheme}
-              variant="secondary"
-            >
-              {theme === "dark" ? "Day" : "Night"}
-            </AdminActionButton>
             <div className={`admin-notification-menu ${notificationsOpen ? "open" : ""}`}>
               <AdminActionButton
                 className="notify-btn"
@@ -268,6 +256,16 @@ const Layout = ({ children }) => {
                   variant="primary"
                 >
                   Manage Account
+                </AdminActionButton>
+                <AdminActionButton
+                  icon={<FaImages />}
+                  onClick={() => {
+                    setProfileOpen(false);
+                    navigate("/gallery-management");
+                  }}
+                  variant="primary"
+                >
+                  Gallery Management
                 </AdminActionButton>
                 <AdminActionButton
                   icon={<FaSignOutAlt />}

@@ -16,6 +16,7 @@ import MessagesPage from "./pages/MessagesPage";
 import ReviewsManagement from "./pages/ReviewsManagement";
 import NotificationsPage from "./pages/NotificationsPage";
 import AdminAccount from "./pages/AdminAccount";
+import GalleryManagement from "./pages/GalleryManagement";
 import { Navigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import AdminPreloader from "./components/AIExperience/AdminPreloader";
@@ -33,9 +34,9 @@ function App() {
   const [loadingExperience, setLoadingExperience] = useState(true);
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem("adminTheme") || "light";
-    document.body.classList.toggle("admin-dark", savedTheme === "dark");
-    document.body.dataset.theme = savedTheme;
+    document.body.classList.remove("admin-dark");
+    document.body.dataset.theme = "light";
+    localStorage.removeItem("adminTheme");
   }, []);
 
   useEffect(() => {
@@ -77,9 +78,11 @@ function App() {
         <Route path="/settings" element={<ProtectedRoute><AdminAccount defaultTab="settings" /></ProtectedRoute>} />
         <Route path="/manage-account" element={<ProtectedRoute><AdminAccount defaultTab="security" /></ProtectedRoute>} />
         <Route path="/admin-management" element={<ProtectedRoute><AdminAccount defaultTab="admins" /></ProtectedRoute>} />
+        <Route path="/gallery-management" element={<ProtectedRoute><GalleryManagement /></ProtectedRoute>} />
         <Route path="/reviews" element={<ProtectedRoute><ReviewsManagement /></ProtectedRoute>} />
         <Route path="/all-users" element={<ProtectedRoute><Allusers /></ProtectedRoute>} />
         <Route path="/user-details/:id" element={<ProtectedRoute><UserDetails /></ProtectedRoute>} />
+        <Route path="/patient-profile/:id" element={<ProtectedRoute><UserDetails /></ProtectedRoute>} />
         <Route path="/all-doctors" element={<ProtectedRoute><AllDoctors /></ProtectedRoute>} />
         <Route path="/add-doctor" element={<ProtectedRoute><AddDoctor /></ProtectedRoute>} />
         <Route path="/doctor-details/:id" element={<ProtectedRoute><DoctorDetails /></ProtectedRoute>} />

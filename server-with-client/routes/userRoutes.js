@@ -19,8 +19,11 @@ import {
   userLogout,
   userRegister,
   forgotPassword,
+  resetAdminPasswordWithOTP,
   verifyOTP,
-  resetPassword
+  resetPassword,
+  sendAdminPasswordOTP,
+  verifyAdminPasswordOTP
 } from "../controllers/userController.js";
 import { isAdmin, userAuth } from "../middlewares/authMiddlewares.js";
 import upload from "../middlewares/multer.js";
@@ -41,6 +44,11 @@ router.post("/verify-otp", verifyOTP);
 
 //RESET PASSWORD || POST
 router.post("/reset-password", resetPassword);
+
+//ADMIN FORGOT PASSWORD WITH MOBILE OTP || POST
+router.post("/admin/forgot-password/send-otp", sendAdminPasswordOTP);
+router.post("/admin/forgot-password/verify-otp", verifyAdminPasswordOTP);
+router.post("/admin/forgot-password/reset", resetAdminPasswordWithOTP);
 
 //LOGOUT || POST
 router.post("/logout", userAuth, userLogout);

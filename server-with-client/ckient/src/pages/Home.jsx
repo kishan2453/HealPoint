@@ -233,7 +233,7 @@ const Home = () => {
         <div className="doctor-clean-grid">
           {featuredDoctors.map((doctor) => (
             <Link className="doctor-clean-card" to="/doctors" key={doctor.name}>
-              <img src={doctor.image} alt={doctor.name} />
+              <img src={doctor.image} alt={doctor.name} width={320} height={320} loading="lazy" decoding="async" className="hd-profile-image" />
               <div>
                 <h3>{doctor.name}</h3>
                 <p>{doctor.meta}</p>

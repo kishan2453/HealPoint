@@ -133,12 +133,13 @@ const UserProfile = () => {
                 <img
                   src={avatarSrc}
                   alt={user?.name || "Patient"}
-                  width={240}
-                  height={240}
-                  loading="eager"
-                  decoding="async"
-                  onError={() => setImageFailed(true)}
-                />
+                    width={240}
+                    height={240}
+                    loading="eager"
+                    decoding="async"
+                    className="hd-profile-image"
+                    onError={() => setImageFailed(true)}
+                  />
               ) : (
                 <div className="profile-avatar-fallback">{getInitials(user?.name)}</div>
               )}

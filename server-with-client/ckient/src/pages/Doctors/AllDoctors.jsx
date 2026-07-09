@@ -220,6 +220,10 @@ const AllDoctors = () => {
                       src={getDoctorPortrait(doctor, index)} 
                       alt={doctor.name} 
                       className="rounded-circle object-fit-cover"
+                      width={60}
+                      height={60}
+                      loading="lazy"
+                      decoding="async"
                       style={{ width: "60px", height: "60px", border: "2px solid var(--border-color)" }}
                     />
                     <div>
@@ -298,7 +302,7 @@ const AllDoctors = () => {
                           alt={doctor.name}
                           width={320}
                           height={320}
-                          className="card-image-top zoom-image"
+                          className="card-image-top zoom-image hd-profile-image"
                           loading="lazy"
                           decoding="async"
                         />
@@ -365,6 +369,7 @@ const AllDoctors = () => {
                   alt={profileDoctor.name}
                   loading="eager"
                   decoding="async"
+                  className="hd-profile-image"
                 />
               </div>
               <div>

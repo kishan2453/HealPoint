@@ -82,7 +82,7 @@ const userSlice = createSlice({
         state.loading = false;
         state.success = true;
         state.user = action.payload.user;
-        state.appoinmtents = action.payload.appoinmtents;
+        state.appoinmtents = action.payload.appointments || action.payload.appoinmtents || [];
       })
       .addCase(getUserDetails.rejected, (state, action) => {
         state.loading = false;

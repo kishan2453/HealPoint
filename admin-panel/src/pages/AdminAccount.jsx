@@ -317,7 +317,7 @@ const AdminAccount = ({ defaultTab = "profile" }) => {
           {activeTab === "profile" && (
             <form onSubmit={saveProfile} className="admin-account-grid">
               <div className="admin-profile-photo">
-                {getImageSrc(profile.image) ? <img src={getImageSrc(profile.image)} alt="Admin" /> : <FaUserCircle />}
+                {getImageSrc(profile.image) ? <img src={getImageSrc(profile.image)} alt="Admin" width={180} height={180} loading="eager" decoding="async" className="hd-profile-image" /> : <FaUserCircle />}
                 <input
                   type="file"
                   accept="image/*"

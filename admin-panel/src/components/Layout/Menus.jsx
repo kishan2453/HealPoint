@@ -6,6 +6,7 @@ import {
   FaChartLine,
   FaComments,
   FaHome,
+  FaImages,
   FaStar,
   FaSignOutAlt,
   FaStethoscope,
@@ -30,13 +31,8 @@ const Menus = ({ onLogoutRequest }) => {
           </NavLink>
         </li>
         <li className="nav-item">
-          <NavLink className="nav-link" to={"/earnings"}>
-            <FaChartLine /> Earnings
-          </NavLink>
-        </li>
-        <li className="nav-item">
-          <NavLink className="nav-link" to={"/all-users"}>
-            <FaUserInjured /> Patients
+          <NavLink className="nav-link" to={"/all-appointments"}>
+            <FaCalendarCheck /> Appointments
           </NavLink>
         </li>
         <li className="nav-item">
@@ -45,8 +41,18 @@ const Menus = ({ onLogoutRequest }) => {
           </NavLink>
         </li>
         <li className="nav-item">
-          <NavLink className="nav-link" to={"/all-appointments"}>
-            <FaCalendarCheck /> Appointments
+          <NavLink className="nav-link" to={"/earnings"}>
+            <FaChartLine /> Earnings
+          </NavLink>
+        </li>
+        <li className="nav-item">
+          <NavLink className="nav-link" to={"/gallery-management"}>
+            <FaImages /> Gallery
+          </NavLink>
+        </li>
+        <li className="nav-item">
+          <NavLink className="nav-link" to={"/messages"}>
+            <FaComments /> Messages
           </NavLink>
         </li>
         <li className="nav-item">
@@ -55,8 +61,8 @@ const Menus = ({ onLogoutRequest }) => {
           </NavLink>
         </li>
         <li className="nav-item">
-          <NavLink className="nav-link" to={"/messages"}>
-            <FaComments /> Messages
+          <NavLink className="nav-link" to={"/all-users"}>
+            <FaUserInjured /> Patients
           </NavLink>
         </li>
         <li className="nav-item">

@@ -6,6 +6,7 @@ import { getAllAppointments } from "../../redux/actions/appointmentAction";
 import { FaDownload, FaFilePdf, FaSearch, FaTimes } from "react-icons/fa";
 import { matchesSearchText } from "../../utils/searchUtils";
 import PremiumSelect from "../../components/common/PremiumSelect";
+import { getAppointmentDisplayId } from "../../utils/appointmentDisplayId";
 
 const statusLabels = {
   all: "All Status",
@@ -74,12 +75,20 @@ const AllAppointments = () => {
       const matchesSearch = matchesSearchText(
         [
           appointment?._id,
+          getAppointmentDisplayId(appointment),
+          appointment?.userId?._id,
           appointment?.userId?.name,
           appointment?.userId?.email,
           appointment?.userId?.phone,
+          appointment?.patientPhone,
           appointment?.doctorId?.name,
+          appointment?.doctorId?.email,
+          appointment?.doctorId?.phone,
+          appointment?.doctorId?.speciality,
+          appointment?.doctorId?.department,
           appointment?.doctorId?.specialization,
           appointment?.slotDate,
+          appointment?.slotTime,
           appointment?.amount,
           appointment?.status,
           appointment?.paymentStatus,
@@ -134,7 +143,7 @@ const AllAppointments = () => {
     ["SNO", "Appointment ID", "Patient", "Email", "Doctor", "Date", "Amount", "Status", "Payment Method", "Payment Status"],
     ...filteredAppointments.map((a, index) => [
       index + 1,
-      a?._id,
+      getAppointmentDisplayId(a),
       a?.userId?.name,
       a?.userId?.email,
       a?.doctorId?.name,
@@ -223,7 +232,7 @@ const AllAppointments = () => {
         <div className="admin-search grow">
           <FaSearch />
           <input
-            placeholder="Search patient, doctor, appointment ID"
+            placeholder="Search email, patient, phone, appointment ID, patient ID, doctor"
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -314,7 +323,7 @@ const AllAppointments = () => {
             {paginatedAppointments?.map((a, i) => (
               <tr key={a?._id || i + 1}>
                 <td>{(page - 1) * perPage + i + 1}</td>
-                <td>{a?._id}</td>
+                <td>{getAppointmentDisplayId(a)}</td>
                 <td>
                   {a?.userId?.name || "NA"}
                   <br />
@@ -335,7 +344,7 @@ const AllAppointments = () => {
           </tbody>
         </table>
       </div>
-      {!filteredAppointments.length && <div className="empty-state">No appointments found.</div>}
+      {!filteredAppointments.length && <div className="empty-state">No Results Found</div>}
       <div className="pagination-row">
         <button className="btn btn-light" disabled={page === 1} onClick={() => setPage(page - 1)}>
           Previous

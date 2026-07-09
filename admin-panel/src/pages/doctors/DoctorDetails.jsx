@@ -211,10 +211,15 @@ const DoctorDetails = () => {
         <div className="doctor-details-shell">
           <aside className="doctor-profile-panel">
             <div className="doctor-image-wrap">
-              <img
-                src={previewImage || "https://placehold.co/250x250?text=Doctor"}
-                alt={name ? `${name} profile` : "Doctor profile"}
-              />
+                <img
+                  src={previewImage || "https://placehold.co/250x250?text=Doctor"}
+                  alt={name ? `${name} profile` : "Doctor profile"}
+                  width={250}
+                  height={250}
+                  loading="eager"
+                  decoding="async"
+                  className="hd-profile-image"
+                />
               <span
                 className={`doctor-status-dot ${
                   onlineStatus === "online" ? "online" : "offline"
@@ -263,7 +268,7 @@ const DoctorDetails = () => {
               <label>Doctor Signature</label>
               <div className="doctor-signature-preview">
                 {previewSignature ? (
-                  <img src={previewSignature} alt={`${name || "Doctor"} signature`} />
+                    <img src={previewSignature} alt={`${name || "Doctor"} signature`} loading="lazy" decoding="async" />
                 ) : (
                   <span>Digital signature not uploaded</span>
                 )}

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { RowsPhotoAlbum } from "react-photo-album";
 import "react-photo-album/rows.css";
 import { Lightbox } from "yet-another-react-lightbox";
@@ -6,16 +6,53 @@ import "yet-another-react-lightbox/styles.css";
 import { motion, AnimatePresence } from "framer-motion";
 import { photos } from "./GalleryData";
 import { FaCameraRetro } from "react-icons/fa";
+import API from "../../Api/API";
 
 const categories = ["All", "Hospital Photos", "Reception Area", "Consultation Rooms", "Facilities", "Doctor Team"];
 
 const GalleryPage = () => {
   const [index, setIndex] = useState(-1);
   const [activeCategory, setActiveCategory] = useState("All");
+  const [galleryPhotos, setGalleryPhotos] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const filteredPhotos = activeCategory === "All" 
-    ? photos 
-    : photos.filter(photo => photo.category === activeCategory);
+  useEffect(() => {
+    let mounted = true;
+
+    const fetchGalleryImages = async () => {
+      try {
+        const { data } = await API.get("/gallery");
+        const livePhotos = (data.images || []).map((image) => ({
+          src: image.src,
+          width: image.width || 1600,
+          height: image.height || 1067,
+          category: image.category || "Hospital Photos",
+          title: image.name,
+        }));
+        if (mounted) {
+          setGalleryPhotos(livePhotos);
+        }
+      } catch (error) {
+        console.log(error);
+        if (mounted) setGalleryPhotos(photos);
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+
+    fetchGalleryImages();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const filteredPhotos = useMemo(
+    () =>
+      activeCategory === "All"
+        ? galleryPhotos
+        : galleryPhotos.filter((photo) => photo.category === activeCategory),
+    [activeCategory, galleryPhotos]
+  );
 
   return (
     <div className="gallery-page-container pb-5" style={{ background: "var(--color-surface)", minHeight: "100vh" }}>
@@ -162,8 +199,8 @@ const GalleryPage = () => {
                   <div className="p-4 rounded-circle mb-3" style={{ background: "rgba(15, 118, 110, 0.05)" }}>
                     <FaCameraRetro size={48} color="#0f766e" opacity={0.5} />
                   </div>
-                  <h4 className="fw-bold text-dark">No photos found</h4>
-                  <p>No photos available for this category yet.</p>
+                  <h4 className="fw-bold text-dark">{loading ? "Loading gallery" : "No photos found"}</h4>
+                  <p>{loading ? "Fetching the latest hospital photos..." : "No photos available for this category yet."}</p>
                 </div>
               )}
             </motion.div>

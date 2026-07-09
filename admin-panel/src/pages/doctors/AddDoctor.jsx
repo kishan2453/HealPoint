@@ -122,7 +122,7 @@ const AddDoctor = () => {
         <aside className="add-doctor-preview-card">
           <div className="doctor-photo-drop">
             {previewImage ? (
-              <img src={previewImage} alt="Doctor preview" />
+              <img src={previewImage} alt="Doctor preview" width={240} height={240} loading="eager" decoding="async" className="hd-profile-image" />
             ) : (
               <div>
                 <FaCamera />

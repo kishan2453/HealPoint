@@ -3,6 +3,7 @@ import Layout from "../../components/Layout/Layout";
 import { useDispatch, useSelector } from "react-redux";
 import { getAllUsers } from "../../redux/actions/userAction";
 import { Link } from "react-router-dom";
+import { matchesSearchText } from "../../utils/searchUtils";
 import {
   FaCalendarAlt,
   FaArrowRight,
@@ -76,12 +77,19 @@ const Allusers = () => {
   const filteredPatients = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
     return patients.filter((user) => {
-      const matchesSearch = !query ||
-      [user?.name, user?.email, user?.phone, user?.address]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase()
-        .includes(query);
+      const matchesSearch = matchesSearchText(
+        [
+          user?._id,
+          user?.name,
+          user?.email,
+          user?.phone,
+          user?.address,
+          user?.appointmentSearchText,
+          ...(user?.appointmentSearchMeta?.appointmentIds || []),
+          ...(user?.appointmentSearchMeta?.doctorNames || []),
+        ],
+        query
+      );
       const matchesStatus =
         statusFilter === "all" ||
         (statusFilter === "contact-ready" && user?.phone) ||
@@ -153,7 +161,7 @@ const Allusers = () => {
           <input
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
-            placeholder="Search patients by name, email, phone..."
+            placeholder="Search by email, name, phone, patient ID, appointment ID, doctor..."
           />
         </div>
       </section>
@@ -323,7 +331,7 @@ const Allusers = () => {
         </div>
 
         {!loading && !filteredPatients.length && (
-          <div className="empty-state">No patients match your search.</div>
+          <div className="empty-state">No Results Found</div>
         )}
       </section>
 

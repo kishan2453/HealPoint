@@ -26,6 +26,7 @@ import {
   FaFileImage,
   FaFileAlt
 } from "react-icons/fa";
+import { getAppointmentDisplayId } from "../../utils/appointmentDisplayId";
 
 const timeSlots = ["09:30 AM", "10:30 AM", "11:30 AM", "02:00 PM", "04:00 PM", "06:00 PM"];
 
@@ -241,6 +242,7 @@ const AppointmentDetails = () => {
     generatedDoctorSignature(appointment?.doctorName || "Doctor");
   const canReschedule = ["pending", "confirmed", "rescheduled"].includes(bookingStatus);
   const patientHistory = appointment?.patientHistory || {};
+  const displayAppointmentId = appointment ? getAppointmentDisplayId(appointment) : "Appointment pending";
 
   const handleReschedule = async () => {
     const slotDate = toSlotDate(rescheduleDate);
@@ -286,6 +288,7 @@ const AppointmentDetails = () => {
             {prettyText(bookingStatus)}
           </span>
           <h2>{appointment?.doctorName || "Doctor details"}</h2>
+          <p><strong>{displayAppointmentId}</strong></p>
           <p>{appointment?.bookingDate || "Date pending"} at {appointment?.bookingTime || "Time pending"}</p>
           <div className="appointment-status-strip">
             <span>

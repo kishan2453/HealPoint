@@ -1,14 +1,16 @@
 import userModel from "../models/userModel.js";
 import doctorModel from "../models/doctorModel.js";
 import appointmentModel from "../models/appointmentsModel.js";
+import { buildAppointmentDisplayId } from "../utils/appointmentDisplayId.js";
+import reviewModel from "../models/reviewModel.js";
 import bcrypt, { hash } from "bcryptjs";
 import JWT from "jsonwebtoken";
 import { createNotification } from "../utils/createNotification.js";
 import crypto from "crypto";
 
-const strongPasswordRegex = /^(?=.*[A-Z])(?=.*[0-9])(?=.*[a-z]).{8,}$/;
+const strongPasswordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
 const passwordMessage =
-  "Password must be at least 8 characters and include uppercase, lowercase, and number. Special characters are supported.";
+  "Password must be at least 8 characters and include uppercase, lowercase, number, and special character.";
 
 const sanitizeUser = (user) => {
   const userObject = user?.toObject ? user.toObject() : { ...user };
@@ -354,12 +356,56 @@ export const updatePassword = async (req, res) => {
 //GET ALL USERS
 export const getAllUsers = async (req, res) => {
   try {
-    const users = await userModel.find({});
+    const users = await userModel.find({}).lean();
+    const patientIds = users.map((user) => user._id);
+    const appointments = await appointmentModel
+      .find({ userId: { $in: patientIds } })
+      .select("_id appointmentId userId doctorId patientPhone slotDate slotTime status paymentStatus paymentMethod amount createdAt")
+      .populate("doctorId", "name email phone speciality department")
+      .lean();
+    const appointmentMap = appointments.reduce((map, appointment) => {
+      const key = String(appointment.userId);
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(appointment);
+      return map;
+    }, new Map());
+    const usersWithSearchData = users.map((user) => {
+      const userAppointments = appointmentMap.get(String(user._id)) || [];
+      const appointmentSearchText = userAppointments
+        .flatMap((appointment) => [
+          appointment._id,
+          appointment.patientPhone,
+          appointment.slotDate,
+          appointment.slotTime,
+          appointment.status,
+          appointment.paymentStatus,
+          appointment.paymentMethod,
+          appointment.doctorId?.name,
+          appointment.doctorId?.email,
+          appointment.doctorId?.phone,
+          appointment.doctorId?.speciality,
+          appointment.doctorId?.department,
+        ])
+        .filter(Boolean)
+        .join(" ");
+
+      return {
+        ...user,
+        appointmentSearchText,
+        appointmentSearchMeta: {
+          appointmentIds: userAppointments.map((appointment) => buildAppointmentDisplayId(appointment)),
+          mongoAppointmentIds: userAppointments.map((appointment) => appointment._id),
+          doctorNames: [
+            ...new Set(userAppointments.map((appointment) => appointment.doctorId?.name).filter(Boolean)),
+          ],
+        },
+      };
+    });
     res.status(200).send({
       success: true,
       message: "All Users",
-      totalCount: users.length,
-      users,
+      totalCount: usersWithSearchData.length,
+      users: usersWithSearchData,
     });
   } catch (error) {
     console.log(error);
@@ -488,7 +534,15 @@ export const getAnalytics = async (req, res) => {
     startOfWeek.setHours(0, 0, 0, 0);
 
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const startOfNextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const startOfPreviousMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     const startOfYear = new Date(now.getFullYear(), 0, 1);
+    const graphMonthCount = 12;
+    const graphStartMonth = new Date(
+      now.getFullYear(),
+      now.getMonth() - (graphMonthCount - 1),
+      1
+    );
     const filterStart =
       range === "today"
         ? startOfToday
@@ -498,17 +552,79 @@ export const getAnalytics = async (req, res) => {
         ? new Date(now.getFullYear() - 1, now.getMonth(), now.getDate())
         : startOfWeek;
 
-    const [patients, doctors, appointments] = await Promise.all([
-      userModel.find({}).select("name email createdAt").sort({ createdAt: -1 }),
+    const [
+      patients,
+      doctors,
+      reviews,
+      appointments,
+      monthlyAppointmentAggregation,
+      monthlyPatientAggregation,
+    ] = await Promise.all([
+      userModel
+        .find({ isAdmin: { $ne: true } })
+        .select("name email createdAt")
+        .sort({ createdAt: -1 }),
       doctorModel
         .find({})
-        .select("name email speciality fees available updatedAt createdAt")
+        .select("name email speciality fees image rating reviewCount available updatedAt createdAt")
         .sort({ updatedAt: -1 }),
+      reviewModel
+        .find({ isHidden: { $ne: true }, isApproved: true })
+        .select("doctorId rating")
+        .lean(),
       appointmentModel
         .find({})
         .populate("userId", "name email")
         .populate("doctorId", "name speciality")
         .sort({ createdAt: -1 }),
+      appointmentModel.aggregate([
+        {
+          $match: {
+            createdAt: { $gte: graphStartMonth, $lt: startOfNextMonth },
+          },
+        },
+        {
+          $group: {
+            _id: { year: { $year: "$createdAt" }, month: { $month: "$createdAt" } },
+            appointments: { $sum: 1 },
+            revenue: {
+              $sum: {
+                $cond: [
+                  {
+                    $or: [
+                      { $eq: ["$paymentStatus", "paid"] },
+                      {
+                        $and: [
+                          { $eq: ["$paymentMethod", "cash"] },
+                          { $eq: ["$status", "completed"] },
+                        ],
+                      },
+                    ],
+                  },
+                  { $toDouble: "$amount" },
+                  0,
+                ],
+              },
+            },
+          },
+        },
+        { $sort: { "_id.year": 1, "_id.month": 1 } },
+      ]),
+      userModel.aggregate([
+        {
+          $match: {
+            isAdmin: { $ne: true },
+            createdAt: { $gte: graphStartMonth, $lt: startOfNextMonth },
+          },
+        },
+        {
+          $group: {
+            _id: { year: { $year: "$createdAt" }, month: { $month: "$createdAt" } },
+            patients: { $sum: 1 },
+          },
+        },
+        { $sort: { "_id.year": 1, "_id.month": 1 } },
+      ]),
     ]);
 
     const paidAppointments = appointments.filter(
@@ -522,6 +638,36 @@ export const getAnalytics = async (req, res) => {
 
     const revenueFor = (from) =>
       sumRevenue(paidAppointments.filter((item) => new Date(item.createdAt) >= from));
+
+    const isBetween = (dateValue, from, to) => {
+      const date = new Date(dateValue);
+      return date >= from && date < to;
+    };
+
+    const currentMonthAppointmentsList = appointments.filter((item) =>
+      isBetween(item.createdAt, startOfMonth, startOfNextMonth)
+    );
+    const previousMonthAppointmentsList = appointments.filter((item) =>
+      isBetween(item.createdAt, startOfPreviousMonth, startOfMonth)
+    );
+    const currentMonthPaidAppointments = paidAppointments.filter((item) =>
+      isBetween(item.createdAt, startOfMonth, startOfNextMonth)
+    );
+    const previousMonthPaidAppointments = paidAppointments.filter((item) =>
+      isBetween(item.createdAt, startOfPreviousMonth, startOfMonth)
+    );
+    const currentMonthPatients = patients.filter((patient) =>
+      isBetween(patient.createdAt, startOfMonth, startOfNextMonth)
+    );
+    const previousMonthPatients = patients.filter((patient) =>
+      isBetween(patient.createdAt, startOfPreviousMonth, startOfMonth)
+    );
+
+    const getPercentChange = (current, previous) => {
+      if (!previous && !current) return 0;
+      if (!previous) return 100;
+      return Number((((current - previous) / previous) * 100).toFixed(1));
+    };
 
     const monthlyIncome = Array.from({ length: 12 }, (_, index) => {
       const monthStart = new Date(now.getFullYear(), index, 1);
@@ -586,23 +732,91 @@ export const getAnalytics = async (req, res) => {
       };
     });
 
-    const doctorPerformance = doctors.slice(0, 8).map((doctor) => {
+    const getMonthKey = (year, month) => `${year}-${String(month).padStart(2, "0")}`;
+    const appointmentMonthMap = new Map(
+      monthlyAppointmentAggregation.map((item) => [
+        getMonthKey(item._id.year, item._id.month),
+        item,
+      ])
+    );
+    const patientMonthMap = new Map(
+      monthlyPatientAggregation.map((item) => [
+        getMonthKey(item._id.year, item._id.month),
+        item,
+      ])
+    );
+    const graphMonths = Array.from({ length: graphMonthCount }, (_, offset) => {
+      const date = new Date(now.getFullYear(), now.getMonth() - (graphMonthCount - 1 - offset), 1);
+      return {
+        date,
+        key: getMonthKey(date.getFullYear(), date.getMonth() + 1),
+        label: date.toLocaleString("en-US", { month: "short" }),
+      };
+    });
+
+    const monthlyAppointmentComparison = graphMonths.map((month) => {
+      const item = appointmentMonthMap.get(month.key);
+      return {
+        label: month.label,
+        month: month.key,
+        appointments: item?.appointments || 0,
+        revenue: item?.revenue || 0,
+      };
+    });
+
+    const currentMonthPatientGrowthChart = graphMonths.map((month) => {
+      const item = patientMonthMap.get(month.key);
+      return {
+        label: month.label,
+        month: month.key,
+        patients: item?.patients || 0,
+      };
+    });
+
+    const reviewMap = reviews.reduce((map, review) => {
+      const key = String(review.doctorId);
+      const current = map.get(key) || { total: 0, count: 0 };
+      current.total += Number(review.rating || 0);
+      current.count += 1;
+      map.set(key, current);
+      return map;
+    }, new Map());
+
+    const doctorPerformance = doctors.map((doctor) => {
       const doctorAppointments = appointments.filter(
         (appointment) => String(appointment.doctorId?._id) === String(doctor._id)
       );
+      const completedAppointments = doctorAppointments.filter(
+        (appointment) => appointment.status === "completed"
+      ).length;
+      const paidDoctorAppointments = doctorAppointments.filter(
+        (appointment) =>
+          appointment.paymentStatus === "paid" ||
+          (appointment.paymentMethod === "cash" &&
+            appointment.status === "completed")
+      );
+      const reviewStats = reviewMap.get(String(doctor._id));
+      const fallbackRating = Number(doctor.rating || 0);
+      const overallRating = reviewStats?.count
+        ? reviewStats.total / reviewStats.count
+        : fallbackRating;
       return {
+        _id: doctor._id,
         label: doctor.name,
+        name: doctor.name,
+        speciality: doctor.speciality,
+        image: doctor.image,
         appointments: doctorAppointments.length,
-        revenue: sumRevenue(
-          doctorAppointments.filter(
-            (appointment) =>
-              appointment.paymentStatus === "paid" ||
-              (appointment.paymentMethod === "cash" &&
-                appointment.status === "completed")
-          )
-        ),
+        totalAppointments: doctorAppointments.length,
+        completedAppointments,
+        completionRate: doctorAppointments.length
+          ? Number(((completedAppointments / doctorAppointments.length) * 100).toFixed(1))
+          : 0,
+        revenue: sumRevenue(paidDoctorAppointments),
+        rating: Number((overallRating || 0).toFixed(1)),
+        reviewCount: reviewStats?.count || doctor.reviewCount || 0,
       };
-    });
+    }).sort((a, b) => Number(b.revenue || 0) - Number(a.revenue || 0)).slice(0, 8);
 
     const recentActivity = [
       ...patients.slice(0, 5).map((patient) => ({
@@ -641,6 +855,17 @@ export const getAnalytics = async (req, res) => {
         weeklyRevenue: revenueFor(startOfWeek),
         monthlyRevenue: revenueFor(startOfMonth),
         yearlyRevenue: revenueFor(startOfYear),
+        currentMonthAppointments: currentMonthAppointmentsList.length,
+        previousMonthAppointments: previousMonthAppointmentsList.length,
+        previousMonthComparison: getPercentChange(
+          currentMonthAppointmentsList.length,
+          previousMonthAppointmentsList.length
+        ),
+        currentMonthRevenue: sumRevenue(currentMonthPaidAppointments),
+        previousMonthRevenue: sumRevenue(previousMonthPaidAppointments),
+        currentMonthPatientGrowth: currentMonthPatients.length,
+        previousMonthPatientGrowth: previousMonthPatients.length,
+        patientGrowthComparison: getPercentChange(currentMonthPatients.length, previousMonthPatients.length),
         totalAppointments: appointments.length,
         completedAppointments: appointments.filter((item) => item.status === "completed")
           .length,
@@ -660,8 +885,28 @@ export const getAnalytics = async (req, res) => {
         totalDoctors: doctors.length,
         revenueChart,
         appointmentGrowth,
+        monthlyAppointmentComparison,
+        currentMonthPatientGrowthChart,
         doctorPerformance,
         monthlyIncome,
+        liveMonthlyStatistics: {
+          appointments: currentMonthAppointmentsList.length,
+          previousAppointments: previousMonthAppointmentsList.length,
+          appointmentChange: getPercentChange(
+            currentMonthAppointmentsList.length,
+            previousMonthAppointmentsList.length
+          ),
+          revenue: sumRevenue(currentMonthPaidAppointments),
+          previousRevenue: sumRevenue(previousMonthPaidAppointments),
+          revenueChange: getPercentChange(
+            sumRevenue(currentMonthPaidAppointments),
+            sumRevenue(previousMonthPaidAppointments)
+          ),
+          patients: currentMonthPatients.length,
+          previousPatients: previousMonthPatients.length,
+          patientChange: getPercentChange(currentMonthPatients.length, previousMonthPatients.length),
+          updatedAt: now,
+        },
         recentActivity,
       },
     });
@@ -971,6 +1216,259 @@ import { sendSms } from "../utils/sendSms.js";
 
 const generateOTP = () => {
   return Math.floor(100000 + Math.random() * 900000).toString();
+};
+
+const ADMIN_PASSWORD_RESET_PURPOSE = "admin_password_reset";
+const OTP_EXPIRY_MS = 5 * 60 * 1000;
+const OTP_RESEND_MS = 45 * 1000;
+const RESET_TOKEN_EXPIRY_MS = 10 * 60 * 1000;
+const MAX_OTP_ATTEMPTS = 5;
+
+const normalizePhoneDigits = (phone) => String(phone || "").replace(/\D/g, "");
+
+const findAdminByPhone = async (phone) => {
+  const digits = normalizePhoneDigits(phone);
+  if (!/^(91)?[6-9]\d{9}$/.test(digits)) return null;
+  const tenDigitPhone = digits.slice(-10);
+  const admins = await userModel.find({ isAdmin: true }).select("name phone password securityActivity");
+  return admins.find((admin) => normalizePhoneDigits(admin.phone).slice(-10) === tenDigitPhone) || null;
+};
+
+const createResetToken = () => crypto.randomBytes(32).toString("hex");
+
+export const sendAdminPasswordOTP = async (req, res) => {
+  try {
+    const { phone } = req.body || {};
+    const normalizedPhone = normalizePhoneDigits(phone).slice(-10);
+
+    if (!/^[6-9]\d{9}$/.test(normalizedPhone)) {
+      return res.status(400).send({
+        success: false,
+        message: "Please enter a valid registered 10-digit mobile number.",
+      });
+    }
+
+    const admin = await findAdminByPhone(normalizedPhone);
+    if (!admin) {
+      return res.status(404).send({
+        success: false,
+        message: "No admin account is registered with this mobile number.",
+      });
+    }
+
+    const recentOtp = await otpModel
+      .findOne({
+        identifier: normalizedPhone,
+        purpose: ADMIN_PASSWORD_RESET_PURPOSE,
+        consumedAt: { $exists: false },
+      })
+      .sort({ createdAt: -1 });
+
+    if (recentOtp && Date.now() - recentOtp.createdAt.getTime() < OTP_RESEND_MS) {
+      const retryAfter = Math.ceil(
+        (OTP_RESEND_MS - (Date.now() - recentOtp.createdAt.getTime())) / 1000
+      );
+      return res.status(429).send({
+        success: false,
+        message: `Please wait ${retryAfter} seconds before requesting another OTP.`,
+        retryAfter,
+      });
+    }
+
+    const otp = generateOTP();
+    const hashedOtp = await bcrypt.hash(otp, 10);
+    await otpModel.deleteMany({
+      identifier: normalizedPhone,
+      purpose: ADMIN_PASSWORD_RESET_PURPOSE,
+    });
+
+    await otpModel.create({
+      identifier: normalizedPhone,
+      userId: admin._id,
+      purpose: ADMIN_PASSWORD_RESET_PURPOSE,
+      otp: hashedOtp,
+      expiresAt: new Date(Date.now() + OTP_EXPIRY_MS),
+      attempts: 0,
+    });
+
+    await sendSms({
+      to: admin.phone || normalizedPhone,
+      body: `Anand Hospital Admin: Your password reset OTP is ${otp}. It expires in 5 minutes.`,
+    });
+
+    res.status(200).send({
+      success: true,
+      message: "OTP sent to the registered admin mobile number.",
+      expiresIn: 300,
+      resendAfter: 45,
+    });
+  } catch (error) {
+    console.log("Admin Send OTP Error:", error);
+    res.status(500).send({
+      success: false,
+      message: "Error sending admin password reset OTP",
+    });
+  }
+};
+
+export const verifyAdminPasswordOTP = async (req, res) => {
+  try {
+    const { phone, otp } = req.body || {};
+    const normalizedPhone = normalizePhoneDigits(phone).slice(-10);
+    const otpValue = String(otp || "").trim();
+
+    if (!/^[6-9]\d{9}$/.test(normalizedPhone) || !/^\d{6}$/.test(otpValue)) {
+      return res.status(400).send({
+        success: false,
+        message: "Please enter the registered mobile number and 6-digit OTP.",
+      });
+    }
+
+    const otpRecord = await otpModel.findOne({
+      identifier: normalizedPhone,
+      purpose: ADMIN_PASSWORD_RESET_PURPOSE,
+      consumedAt: { $exists: false },
+    });
+
+    if (!otpRecord || otpRecord.expiresAt < new Date()) {
+      if (otpRecord) await otpModel.deleteOne({ _id: otpRecord._id });
+      return res.status(400).send({
+        success: false,
+        message: "Invalid or expired OTP. Please request a new OTP.",
+      });
+    }
+
+    if (otpRecord.verifiedAt) {
+      return res.status(400).send({
+        success: false,
+        message: "This OTP has already been verified. Continue with password reset.",
+      });
+    }
+
+    if (otpRecord.attempts >= MAX_OTP_ATTEMPTS) {
+      await otpModel.deleteOne({ _id: otpRecord._id });
+      return res.status(400).send({
+        success: false,
+        message: "Too many failed OTP attempts. Please request a new OTP.",
+      });
+    }
+
+    const isMatch = await bcrypt.compare(otpValue, otpRecord.otp);
+    if (!isMatch) {
+      otpRecord.attempts += 1;
+      await otpRecord.save();
+      const attemptsLeft = Math.max(MAX_OTP_ATTEMPTS - otpRecord.attempts, 0);
+      return res.status(400).send({
+        success: false,
+        message: `Invalid OTP. ${attemptsLeft} attempt${attemptsLeft === 1 ? "" : "s"} left.`,
+        attemptsLeft,
+      });
+    }
+
+    const resetToken = createResetToken();
+    otpRecord.verifiedAt = new Date();
+    otpRecord.resetTokenHash = await bcrypt.hash(resetToken, 10);
+    otpRecord.resetTokenExpiresAt = new Date(Date.now() + RESET_TOKEN_EXPIRY_MS);
+    await otpRecord.save();
+
+    res.status(200).send({
+      success: true,
+      message: "OTP verified successfully.",
+      resetToken,
+    });
+  } catch (error) {
+    console.log("Admin Verify OTP Error:", error);
+    res.status(500).send({
+      success: false,
+      message: "Error verifying admin OTP",
+    });
+  }
+};
+
+export const resetAdminPasswordWithOTP = async (req, res) => {
+  try {
+    const { phone, resetToken, newPassword, confirmPassword } = req.body || {};
+    const normalizedPhone = normalizePhoneDigits(phone).slice(-10);
+
+    if (!normalizedPhone || !resetToken || !newPassword || !confirmPassword) {
+      return res.status(400).send({
+        success: false,
+        message: "Mobile number, verification token, and password fields are required.",
+      });
+    }
+
+    if (newPassword !== confirmPassword) {
+      return res.status(400).send({
+        success: false,
+        message: "New password and confirm password must match.",
+      });
+    }
+
+    if (!strongPasswordRegex.test(newPassword)) {
+      return res.status(400).send({ success: false, message: passwordMessage });
+    }
+
+    const candidates = await otpModel.find({
+      identifier: normalizedPhone,
+      purpose: ADMIN_PASSWORD_RESET_PURPOSE,
+      verifiedAt: { $exists: true },
+      consumedAt: { $exists: false },
+      resetTokenExpiresAt: { $gt: new Date() },
+    });
+
+    let otpRecord = null;
+    for (const candidate of candidates) {
+      if (candidate.resetTokenHash && await bcrypt.compare(resetToken, candidate.resetTokenHash)) {
+        otpRecord = candidate;
+        break;
+      }
+    }
+
+    if (!otpRecord) {
+      return res.status(400).send({
+        success: false,
+        message: "Password reset session is invalid or expired. Please verify a new OTP.",
+      });
+    }
+
+    const admin = await userModel.findById(otpRecord.userId);
+    if (!admin?.isAdmin) {
+      await otpModel.deleteOne({ _id: otpRecord._id });
+      return res.status(404).send({
+        success: false,
+        message: "Admin account not found.",
+      });
+    }
+
+    admin.password = await bcrypt.hash(newPassword, 10);
+    admin.lastActivityAt = new Date();
+    pushSecurityActivity(admin, {
+      type: "password_change",
+      title: "Admin Password Reset",
+      message: "Admin password was reset after mobile OTP verification.",
+      ...getClientInfo(req),
+    });
+    await admin.save();
+
+    otpRecord.consumedAt = new Date();
+    await otpRecord.save();
+    await otpModel.deleteMany({
+      identifier: normalizedPhone,
+      purpose: ADMIN_PASSWORD_RESET_PURPOSE,
+      _id: { $ne: otpRecord._id },
+    });
+
+    res.status(200).send({
+      success: true,
+      message: "Admin password reset successfully. Please login with your new password.",
+    });
+  } catch (error) {
+    console.log("Admin Reset Password Error:", error);
+    res.status(500).send({
+      success: false,
+      message: "Error resetting admin password",
+    });
+  }
 };
 
 export const forgotPassword = async (req, res) => {

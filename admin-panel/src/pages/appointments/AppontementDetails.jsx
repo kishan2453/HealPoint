@@ -11,6 +11,7 @@ import {
 } from "../../redux/actions/appointmentAction";
 import { getAnalytics, getStats } from "../../redux/actions/userAction";
 import toast from "../../utils/notify";
+import { getAppointmentDisplayId } from "../../utils/appointmentDisplayId";
 
 const valueOrNA = (value) => value || "NA";
 
@@ -55,10 +56,15 @@ const AppontementDetails = () => {
     dispatch(getAppointmentDetails(id));
   }, [dispatch, id]);
 
-  const { appointment } = useSelector((state) => state.appointments);
+  const { appointment, loading, error } = useSelector((state) => state.appointments);
 
   const bookingStatus = appointment?.bookingStatus || "pending";
   const paymentStatus = appointment?.paymentStatus || "NA";
+  const patientId =
+    typeof appointment?.userId === "object"
+      ? appointment?.userId?._id
+      : appointment?.userId;
+  const displayAppointmentId = appointment ? getAppointmentDisplayId(appointment) : "NA";
   const medicalReports = Array.isArray(appointment?.medicalReports) ? appointment.medicalReports : [];
   const isRefundAvailable =
     appointment?.paymentMethod === "online" &&
@@ -132,10 +138,10 @@ const AppontementDetails = () => {
             >
               Back
             </button>
-            {appointment?.userId && (
+            {patientId && (
               <button
                 className="btn btn-primary"
-                onClick={() => navigate(`/patient-profile/${appointment.userId}`)}
+                onClick={() => navigate(`/user-details/${patientId}`)}
               >
                 👤 View Patient Profile
               </button>
@@ -148,7 +154,27 @@ const AppontementDetails = () => {
           </div>
         </section>
 
+        {loading && !appointment && (
+          <div className="empty-state">Loading appointment details...</div>
+        )}
+
+        {error && !loading && (
+          <div className="empty-state">
+            Unable to load appointment details. {error}
+          </div>
+        )}
+
+        {!loading && !error && !appointment && (
+          <div className="empty-state">Appointment details were not found.</div>
+        )}
+
+        {!loading && !error && appointment && (
+        <>
         <div className="appointment-summary-grid">
+          <div className="appointment-summary-card">
+            <span>Appointment ID</span>
+            <strong>{displayAppointmentId}</strong>
+          </div>
           <div className="appointment-summary-card">
             <span>Booking Status</span>
             <strong className={`status-pill ${bookingStatus}`}>
@@ -336,9 +362,9 @@ const AppontementDetails = () => {
                 <div className="approval-workflow mb-3">
                   <label>Doctor Approval Workflow</label>
                   <p className="small text-muted mb-2">Accept or reject this pending appointment.</p>
-                  <div className="d-flex gap-2">
+                  <div className="approval-actions">
                     <button 
-                      className="btn btn-success flex-fill" 
+                      className="btn btn-success approval-action approval-accept"
                       onClick={async () => {
                         try {
                           await dispatch(updateAppointmentStatus({ id, appoinmtentStatus: "confirmed", reason: statusReason || "Appointment accepted by admin" })).unwrap();
@@ -351,10 +377,10 @@ const AppontementDetails = () => {
                         }
                       }}
                     >
-                      ✅ Accept
+                      Accept
                     </button>
                     <button 
-                      className="btn btn-danger flex-fill" 
+                      className="btn btn-danger approval-action approval-reject"
                       onClick={async () => {
                         try {
                           if(!statusReason) {
@@ -371,7 +397,7 @@ const AppontementDetails = () => {
                         }
                       }}
                     >
-                      ❌ Reject
+                      Reject
                     </button>
                   </div>
                 </div>
@@ -559,6 +585,8 @@ const AppontementDetails = () => {
             />
           </div>
         </section>
+        </>
+        )}
         </>
         )}
       </section>

@@ -7,6 +7,10 @@ import { reset } from "../../redux/slice/doctorSlice";
 
 const getDoctorImage = (image) => {
   if (!image) return "https://placehold.co/120x120?text=Doctor";
+  if (/^https:\/\/images\.unsplash\.com/i.test(image)) {
+    const separator = image.includes("?") ? "&" : "?";
+    return /[?&]q=/i.test(image) ? image : `${image}${separator}q=95&w=1200&dpr=2`;
+  }
   return /^(https?:|data:|blob:)/i.test(image)
     ? image
     : `data:image/jpeg;base64,${image}`;
@@ -161,6 +165,11 @@ const AllDoctors = () => {
                     <img
                       src={getDoctorImage(d?.image)}
                       alt={d?.name ? `${d.name} profile` : "Doctor profile"}
+                      width={72}
+                      height={72}
+                      loading="lazy"
+                      decoding="async"
+                      className="hd-profile-image"
                     />
                     <div>
                       <strong>{d?.name || "NA"}</strong>

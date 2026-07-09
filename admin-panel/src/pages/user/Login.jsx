@@ -40,7 +40,9 @@ const Login = () => {
   const { success, error, loading } = useSelector((state) => state.auth);
 
   useEffect(() => {
-    document.body.classList.add("admin-dark");
+    document.body.classList.remove("admin-dark");
+    document.body.dataset.theme = "light";
+    localStorage.removeItem("adminTheme");
   }, []);
 
   useEffect(() => {
@@ -147,4 +149,3 @@ const Login = () => {
 };
 
 export default Login;
-

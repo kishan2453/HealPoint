@@ -155,7 +155,7 @@ const ReviewsManagement = () => {
             <article className={`review-admin-card ${review.isHidden ? "hidden-review" : ""}`} key={review._id}>
               <div className="review-admin-top">
                 {review.avatar ? (
-                  <img src={review.avatar} alt={review.name || "Patient"} />
+                  <img src={review.avatar} alt={review.name || "Patient"} width={64} height={64} loading="lazy" decoding="async" className="hd-profile-image" />
                 ) : (
                   <div className="review-avatar-fallback"><FaUserCircle /></div>
                 )}

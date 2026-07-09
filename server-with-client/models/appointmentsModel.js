@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { buildAppointmentDisplayId } from "../utils/appointmentDisplayId.js";
 
 export const APPOINTMENT_STATUSES = [
   "pending",
@@ -15,6 +16,13 @@ const appointmentSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       required: true,
       ref: "user",
+    },
+    appointmentId: {
+      type: String,
+      trim: true,
+      unique: true,
+      sparse: true,
+      index: true,
     },
     doctorId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -106,6 +114,20 @@ const appointmentSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+appointmentSchema.pre("validate", function setAppointmentDisplayId(next) {
+  if (!this.appointmentId) {
+    this.appointmentId = buildAppointmentDisplayId(this);
+  }
+  next();
+});
+
+appointmentSchema.virtual("displayAppointmentId").get(function getDisplayAppointmentId() {
+  return this.appointmentId || buildAppointmentDisplayId(this);
+});
+
+appointmentSchema.set("toJSON", { virtuals: true });
+appointmentSchema.set("toObject", { virtuals: true });
 
 appointmentSchema.index(
   { doctorId: 1, slotDate: 1, slotTime: 1 },

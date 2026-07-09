@@ -43,7 +43,8 @@ export const sendSms = async ({ to, body }) => {
 
 export const notifyPaymentSms = async ({ patient, doctor, appointment, phone }) => {
   try {
-    const receiptNo = `RCPT-${String(appointment?._id || "").slice(-8).toUpperCase()}`;
+    const displayId = appointment?.appointmentId || appointment?.displayAppointmentId || appointment?._id;
+    const receiptNo = `RCPT-${String(displayId || "").slice(-8).toUpperCase()}`;
     const message = `Anand Hospital: Payment received Rs ${appointment?.amount} for Dr. ${doctor?.name || "Doctor"} appointment on ${appointment?.slotDate} at ${appointment?.slotTime}. Receipt: ${receiptNo}.`;
     return await sendSms({
       to: phone || patient?.phone,

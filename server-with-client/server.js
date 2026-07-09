@@ -11,6 +11,7 @@ import appointmentRoutes from "./routes/appointmentRoutes.js";
 import webMessageRoutes from "./routes/webMessageRoutes.js";
 import reviewRoutes from "./routes/reviewRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
+import galleryRoutes from "./routes/galleryRoutes.js";
 
 //conig env var
 dotenv.config();
@@ -34,6 +35,7 @@ app.use("/api/v1/appointment", appointmentRoutes);
 app.use("/api/v1/webmessage", webMessageRoutes);
 app.use("/api/v1/review", reviewRoutes);
 app.use("/api/v1/notification", notificationRoutes);
+app.use("/api/v1/gallery", galleryRoutes);
 
 app.get("/", (req, res) => {
   res.send("<h1> Node Server Running </h1>");

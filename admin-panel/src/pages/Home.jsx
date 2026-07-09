@@ -34,6 +34,9 @@ import {
 
 const formatMoney = (value) => `Rs ${Number(value || 0).toLocaleString("en-IN")}`;
 
+const hasChartData = (data, key) =>
+  Array.isArray(data) && data.some((item) => Number(item?.[key] || 0) > 0);
+
 const getGreeting = () => {
   const hour = new Date().getHours();
   if (hour < 12) return "Good Morning";
@@ -66,25 +69,25 @@ const Home = () => {
         color: "#3b82f6"
       },
       {
-        label: "Appointments",
-        value: analytics?.totalAppointments || 0,
+        label: "This Month",
+        value: analytics?.currentMonthAppointments || analytics?.liveMonthlyStatistics?.appointments || 0,
         icon: <FaCalendarCheck />,
-        note: `${analytics?.pendingAppointments || 0} pending confirmations`,
+        note: `${analytics?.previousMonthComparison || analytics?.liveMonthlyStatistics?.appointmentChange || 0}% vs previous month`,
         color: "#10b981"
       },
       {
-        label: "Total Patients",
-        value: stats?.totalUsers || analytics?.totalPatients || 0,
+        label: "Patient Growth",
+        value: analytics?.currentMonthPatientGrowth || analytics?.liveMonthlyStatistics?.patients || 0,
         icon: <FaUserInjured />,
-        note: "Patient records and visits",
+        note: `${analytics?.patientGrowthComparison || analytics?.liveMonthlyStatistics?.patientChange || 0}% vs previous month`,
         color: "#8b5cf6"
       },
       {
-        label: "Total Earnings",
-        value: stats?.earnings || analytics?.totalRevenue || 0,
+        label: "Month Revenue",
+        value: analytics?.currentMonthRevenue || analytics?.liveMonthlyStatistics?.revenue || 0,
         isCurrency: true,
         icon: <FaRupeeSign />,
-        note: `${formatMoney(analytics?.todayRevenue)} today`,
+        note: `${formatMoney(analytics?.previousMonthRevenue || analytics?.liveMonthlyStatistics?.previousRevenue)} previous month`,
         color: "#f59e0b"
       },
     ],
@@ -98,22 +101,20 @@ const Home = () => {
     { name: "Missed", value: analytics?.missedAppointments || stats?.missedAppointments || 0, color: "#ef4444" },
   ];
 
-  // Realistic mock data for UI enhancement presentation
-  const monthlyData = [
-    { name: "Jan", appointments: 120 },
-    { name: "Feb", appointments: 150 },
-    { name: "Mar", appointments: 200 },
-    { name: "Apr", appointments: 180 },
-    { name: "May", appointments: 250 },
-    { name: "Jun", appointments: Math.max(260, analytics?.totalAppointments || 0) },
-  ];
+  const monthlyData = (analytics?.monthlyAppointmentComparison || []).map((item) => ({
+    name: item.label,
+    appointments: item.appointments || 0,
+    revenue: item.revenue || 0,
+  }));
 
-  const patientGrowthData = [
-    { name: "W1", patients: 20 },
-    { name: "W2", patients: 45 },
-    { name: "W3", patients: 85 },
-    { name: "W4", patients: Math.max(120, stats?.totalUsers || 0) },
-  ];
+  const patientGrowthData = (analytics?.currentMonthPatientGrowthChart || []).map((item) => ({
+    name: item.label,
+    patients: item.patients || 0,
+  }));
+
+  const hasMonthlyAppointments = hasChartData(monthlyData, "appointments");
+  const hasPatientGrowth = hasChartData(patientGrowthData, "patients");
+  const liveMonthlyStats = analytics?.liveMonthlyStatistics || {};
 
   return (
     <Layout>
@@ -123,12 +124,12 @@ const Home = () => {
           <h2>Here is what's happening with your clinic today.</h2>
           <div className="banner-stats">
             <div className="banner-stat">
-              <strong><CountUp end={analytics?.todayAppointments || 0} /></strong>
-              <span>Today's Appointments</span>
+              <strong><CountUp end={analytics?.currentMonthAppointments || liveMonthlyStats.appointments || 0} /></strong>
+              <span>Current Month Appointments</span>
             </div>
             <div className="banner-stat">
-              <strong><CountUp end={analytics?.pendingAppointments || 0} /></strong>
-              <span>Pending Approvals</span>
+              <strong>{formatMoney(analytics?.currentMonthRevenue || liveMonthlyStats.revenue || 0)}</strong>
+              <span>Current Month Revenue</span>
             </div>
           </div>
         </div>
@@ -159,25 +160,34 @@ const Home = () => {
         <article className="panel-card premium-card chart-card">
           <div className="panel-heading">
             <h3><FaChartLine /> Monthly Appointments</h3>
-            <span>6-month growth</span>
+            <span>
+              {analytics?.currentMonthAppointments || liveMonthlyStats.appointments || 0} this month,{" "}
+              {analytics?.previousMonthAppointments || liveMonthlyStats.previousAppointments || 0} previous
+            </span>
           </div>
           <div className="chart-wrapper" style={{ height: "300px", marginTop: "1rem" }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={monthlyData}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} />
-                <YAxis axisLine={false} tickLine={false} />
-                <Tooltip cursor={{ fill: "transparent" }} contentStyle={{ borderRadius: "8px", border: "none", boxShadow: "0 4px 15px rgba(0,0,0,0.1)" }} />
-                <Bar dataKey="appointments" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+            {hasMonthlyAppointments ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={monthlyData}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                  <XAxis dataKey="name" axisLine={false} tickLine={false} />
+                  <YAxis axisLine={false} tickLine={false} allowDecimals={false} />
+                  <Tooltip cursor={{ fill: "transparent" }} contentStyle={{ borderRadius: "8px", border: "none", boxShadow: "0 4px 15px rgba(0,0,0,0.1)" }} />
+                  <Bar dataKey="appointments" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="empty-state h-100 d-flex align-items-center justify-content-center">
+                No Data Available
+              </div>
+            )}
           </div>
         </article>
 
         <article className="panel-card premium-card chart-card">
           <div className="panel-heading">
             <h3><FaChartPie /> Appointment Status</h3>
-            <span>Distribution overview</span>
+            <span>Live distribution from database</span>
           </div>
           <div className="chart-wrapper d-flex align-items-center justify-content-center" style={{ height: "300px", marginTop: "1rem" }}>
             <ResponsiveContainer width="100%" height="100%">
@@ -214,18 +224,24 @@ const Home = () => {
         <article className="panel-card premium-card chart-card">
            <div className="panel-heading">
             <h3><FaChartLine /> Patient Growth</h3>
-            <span>Weekly patient acquisition</span>
+            <span>{analytics?.currentMonthPatientGrowth || liveMonthlyStats.patients || 0} new patients this month</span>
           </div>
           <div className="chart-wrapper" style={{ height: "250px", marginTop: "1rem" }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={patientGrowthData}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} />
-                <YAxis axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={{ borderRadius: "8px", border: "none", boxShadow: "0 4px 15px rgba(0,0,0,0.1)" }} />
-                <Line type="monotone" dataKey="patients" stroke="#8b5cf6" strokeWidth={3} dot={{ r: 4, fill: "#8b5cf6", strokeWidth: 2 }} activeDot={{ r: 6 }} />
-              </LineChart>
-            </ResponsiveContainer>
+            {hasPatientGrowth ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={patientGrowthData}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                  <XAxis dataKey="name" axisLine={false} tickLine={false} />
+                  <YAxis axisLine={false} tickLine={false} allowDecimals={false} />
+                  <Tooltip contentStyle={{ borderRadius: "8px", border: "none", boxShadow: "0 4px 15px rgba(0,0,0,0.1)" }} />
+                  <Line type="monotone" dataKey="patients" stroke="#8b5cf6" strokeWidth={3} dot={{ r: 4, fill: "#8b5cf6", strokeWidth: 2 }} activeDot={{ r: 6 }} />
+                </LineChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="empty-state h-100 d-flex align-items-center justify-content-center">
+                No Data Available
+              </div>
+            )}
           </div>
         </article>
 

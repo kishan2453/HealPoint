@@ -191,7 +191,7 @@ const PatentReviews = () => {
         {filteredReviews.map((review) => (
           <article className="review-card" key={review.id}>
             <div className="review-profile">
-              <img src={review.avatar} alt={review.name} />
+              <img src={review.avatar} alt={review.name} width={72} height={72} loading="lazy" decoding="async" className="hd-profile-image" />
               <div>
                 <h3>{review.name}</h3>
                 <p>{new Date(review.createdAt).toLocaleString("en-IN", {

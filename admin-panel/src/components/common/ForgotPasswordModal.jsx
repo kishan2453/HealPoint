@@ -1,102 +1,107 @@
-import React, { useState, useEffect, useRef } from "react";
-import axios from "axios";
+import React, { useEffect, useRef, useState } from "react";
 import { toast } from "../../utils/notify";
-import { FaTimes } from "react-icons/fa";
+import { FaCheckCircle, FaMobileAlt, FaShieldAlt, FaTimes } from "react-icons/fa";
+import API from "../../Api/API";
 import "./ForgotPasswordModal.css";
 
+const emptyOtp = ["", "", "", "", "", ""];
+const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
+
+const normalizePhone = (phone) => String(phone || "").replace(/\D/g, "").slice(-10);
+
 const ForgotPasswordModal = ({ isOpen, onClose }) => {
-  const [step, setStep] = useState(1); // 1: Email/Phone, 2: OTP, 3: Reset
-  const [identifier, setIdentifier] = useState("");
-  const [otp, setOtp] = useState(["", "", "", "", "", ""]);
+  const [step, setStep] = useState(1);
+  const [phone, setPhone] = useState("");
+  const [otp, setOtp] = useState(emptyOtp);
   const [resetToken, setResetToken] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [timer, setTimer] = useState(300); // 5 minutes = 300 seconds
-
+  const [expiresIn, setExpiresIn] = useState(0);
+  const [resendIn, setResendIn] = useState(0);
   const otpRefs = useRef([]);
 
   useEffect(() => {
-    let interval;
-    if (step === 2 && timer > 0) {
-      interval = setInterval(() => {
-        setTimer((prev) => prev - 1);
-      }, 1000);
-    }
+    if (!isOpen) return;
+    const interval = setInterval(() => {
+      setExpiresIn((value) => Math.max(value - 1, 0));
+      setResendIn((value) => Math.max(value - 1, 0));
+    }, 1000);
     return () => clearInterval(interval);
-  }, [step, timer]);
+  }, [isOpen]);
 
   const resetModal = () => {
     setStep(1);
-    setIdentifier("");
-    setOtp(["", "", "", "", "", ""]);
+    setPhone("");
+    setOtp(emptyOtp);
     setResetToken("");
     setNewPassword("");
     setConfirmPassword("");
-    setTimer(300);
+    setExpiresIn(0);
+    setResendIn(0);
     onClose();
   };
 
-  const getApiUrl = () => {
-    return import.meta.env.VITE_API_URL || "http://localhost:8080";
-  };
+  const sendOtp = async (event) => {
+    event?.preventDefault();
+    const mobile = normalizePhone(phone);
 
-  const handleSendOTP = async (e) => {
-    e?.preventDefault();
-    if (!identifier) {
-      return toast.error("Please enter email or mobile number");
+    if (!/^[6-9]\d{9}$/.test(mobile)) {
+      return toast.error("Enter your registered 10-digit admin mobile number");
     }
+
     try {
       setLoading(true);
-      const res = await axios.post(`${getApiUrl()}/api/user/forgot-password`, { identifier });
-      if (res.data.success) {
-        toast.success(res.data.message);
-        setStep(2);
-        setTimer(300);
-      } else {
-        toast.error(res.data.message);
-      }
+      const response = await API.post("/user/admin/forgot-password/send-otp", { phone: mobile });
+      toast.success(response.data?.message || "OTP sent");
+      setPhone(mobile);
+      setOtp(emptyOtp);
+      setResetToken("");
+      setStep(2);
+      setExpiresIn(response.data?.expiresIn || 300);
+      setResendIn(response.data?.resendAfter || 45);
+      setTimeout(() => otpRefs.current[0]?.focus(), 50);
     } catch (error) {
-      toast.error(error.response?.data?.message || "Something went wrong");
+      if (error.response?.data?.retryAfter) {
+        setResendIn(error.response.data.retryAfter);
+      }
+      toast.error(error.response?.data?.message || "Unable to send OTP");
     } finally {
       setLoading(false);
     }
   };
 
   const handleOtpChange = (index, value) => {
-    if (isNaN(value)) return;
-    const newOtp = [...otp];
-    newOtp[index] = value;
-    setOtp(newOtp);
-
-    // Auto focus next
-    if (value !== "" && index < 5) {
-      otpRefs.current[index + 1]?.focus();
-    }
+    const digit = value.replace(/\D/g, "").slice(-1);
+    const nextOtp = [...otp];
+    nextOtp[index] = digit;
+    setOtp(nextOtp);
+    if (digit && index < 5) otpRefs.current[index + 1]?.focus();
   };
 
-  const handleOtpKeyDown = (index, e) => {
-    if (e.key === "Backspace" && !otp[index] && index > 0) {
+  const handleOtpKeyDown = (index, event) => {
+    if (event.key === "Backspace" && !otp[index] && index > 0) {
       otpRefs.current[index - 1]?.focus();
     }
   };
 
-  const handleVerifyOTP = async (e) => {
-    e?.preventDefault();
+  const verifyOtp = async (event) => {
+    event?.preventDefault();
     const otpValue = otp.join("");
+
     if (otpValue.length !== 6) {
-      return toast.error("Please enter the 6-digit OTP");
+      return toast.error("Enter the 6-digit OTP");
     }
+
     try {
       setLoading(true);
-      const res = await axios.post(`${getApiUrl()}/api/user/verify-otp`, { identifier, otp: otpValue });
-      if (res.data.success) {
-        toast.success("OTP verified");
-        setResetToken(res.data.resetToken);
-        setStep(3);
-      } else {
-        toast.error(res.data.message);
-      }
+      const response = await API.post("/user/admin/forgot-password/verify-otp", {
+        phone: normalizePhone(phone),
+        otp: otpValue,
+      });
+      setResetToken(response.data?.resetToken || "");
+      setStep(3);
+      toast.success(response.data?.message || "OTP verified");
     } catch (error) {
       toast.error(error.response?.data?.message || "Invalid or expired OTP");
     } finally {
@@ -104,25 +109,34 @@ const ForgotPasswordModal = ({ isOpen, onClose }) => {
     }
   };
 
-  const handleResetPassword = async (e) => {
-    e?.preventDefault();
+  const resetPassword = async (event) => {
+    event?.preventDefault();
+
     if (!newPassword || !confirmPassword) {
-      return toast.error("Please enter and confirm new password");
+      return toast.error("Enter and confirm the new password");
     }
     if (newPassword !== confirmPassword) {
       return toast.error("Passwords do not match");
     }
+    if (!passwordRegex.test(newPassword)) {
+      return toast.error("Use 8+ characters with uppercase, lowercase, number, and special character");
+    }
+    if (!resetToken) {
+      return toast.error("OTP verification expired. Please verify again");
+    }
+
     try {
       setLoading(true);
-      const res = await axios.post(`${getApiUrl()}/api/v1/user/reset-password`, { resetToken, newPassword });
-      if (res.data.success) {
-        toast.success("Password reset successfully. You can now login.");
-        resetModal();
-      } else {
-        toast.error(res.data.message);
-      }
+      const response = await API.post("/user/admin/forgot-password/reset", {
+        phone: normalizePhone(phone),
+        resetToken,
+        newPassword,
+        confirmPassword,
+      });
+      toast.success(response.data?.message || "Password reset successfully");
+      resetModal();
     } catch (error) {
-      toast.error(error.response?.data?.message || "Failed to reset password");
+      toast.error(error.response?.data?.message || "Unable to reset password");
     } finally {
       setLoading(false);
     }
@@ -130,28 +144,39 @@ const ForgotPasswordModal = ({ isOpen, onClose }) => {
 
   if (!isOpen) return null;
 
+  const otpExpired = step === 2 && expiresIn === 0;
+
   return (
     <div className="fp-modal-overlay">
       <div className="fp-modal-container">
-        <button className="fp-close-btn" onClick={resetModal}>
+        <button className="fp-close-btn" type="button" onClick={resetModal} aria-label="Close">
           <FaTimes />
         </button>
         <div className="fp-modal-content">
+          <div className="fp-stepper" aria-hidden="true">
+            <span className={step >= 1 ? "active" : ""} />
+            <span className={step >= 2 ? "active" : ""} />
+            <span className={step >= 3 ? "active" : ""} />
+          </div>
+
           {step === 1 && (
             <div className="fp-step">
+              <div className="fp-icon"><FaMobileAlt /></div>
               <h2>Forgot Password</h2>
-              <p>Enter your registered Email or Mobile Number</p>
-              <form onSubmit={handleSendOTP}>
+              <p>Enter the mobile number registered with your admin account.</p>
+              <form onSubmit={sendOtp}>
                 <input
-                  type="text"
-                  placeholder="Email or Mobile Number"
-                  value={identifier}
-                  onChange={(e) => setIdentifier(e.target.value)}
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  placeholder="Registered mobile number"
+                  value={phone}
+                  onChange={(event) => setPhone(normalizePhone(event.target.value))}
                   className="fp-input"
                   autoFocus
                 />
                 <button type="submit" className="fp-btn" disabled={loading}>
-                  {loading ? "Sending..." : "Send OTP"}
+                  {loading ? "Sending OTP..." : "Send OTP"}
                 </button>
               </form>
             </div>
@@ -159,35 +184,43 @@ const ForgotPasswordModal = ({ isOpen, onClose }) => {
 
           {step === 2 && (
             <div className="fp-step">
+              <div className="fp-icon"><FaShieldAlt /></div>
               <h2>Verify OTP</h2>
-              <p>Enter the 6-digit OTP sent to {identifier}</p>
-              <form onSubmit={handleVerifyOTP}>
+              <p>Enter the 6-digit OTP sent to your registered mobile number.</p>
+              <form onSubmit={verifyOtp}>
                 <div className="fp-otp-container">
                   {otp.map((digit, index) => (
                     <input
                       key={index}
                       type="text"
+                      inputMode="numeric"
                       maxLength="1"
                       value={digit}
-                      onChange={(e) => handleOtpChange(index, e.target.value)}
-                      onKeyDown={(e) => handleOtpKeyDown(index, e)}
-                      ref={(el) => (otpRefs.current[index] = el)}
+                      onChange={(event) => handleOtpChange(index, event.target.value)}
+                      onKeyDown={(event) => handleOtpKeyDown(index, event)}
+                      ref={(element) => (otpRefs.current[index] = element)}
                       className="fp-otp-input"
-                      autoFocus={index === 0}
+                      disabled={otpExpired || loading}
                     />
                   ))}
                 </div>
                 <div className="fp-timer">
-                  {timer > 0 ? (
-                    <span>Expires in {Math.floor(timer / 60)}:{String(timer % 60).padStart(2, "0")}</span>
+                  {expiresIn > 0 ? (
+                    <span>OTP expires in {Math.floor(expiresIn / 60)}:{String(expiresIn % 60).padStart(2, "0")}</span>
                   ) : (
-                    <button type="button" className="fp-resend-btn" onClick={handleSendOTP} disabled={loading}>
-                      Resend OTP
-                    </button>
+                    <span>OTP expired. Request a new code.</span>
                   )}
                 </div>
-                <button type="submit" className="fp-btn" disabled={loading || timer === 0}>
+                <button type="submit" className="fp-btn" disabled={loading || otpExpired}>
                   {loading ? "Verifying..." : "Verify OTP"}
+                </button>
+                <button
+                  type="button"
+                  className="fp-resend-btn"
+                  onClick={sendOtp}
+                  disabled={loading || resendIn > 0}
+                >
+                  {resendIn > 0 ? `Resend OTP in ${resendIn}s` : "Resend OTP"}
                 </button>
               </form>
             </div>
@@ -195,26 +228,28 @@ const ForgotPasswordModal = ({ isOpen, onClose }) => {
 
           {step === 3 && (
             <div className="fp-step">
-              <h2>Reset Password</h2>
-              <p>Create a new strong password</p>
-              <form onSubmit={handleResetPassword}>
+              <div className="fp-icon"><FaCheckCircle /></div>
+              <h2>Create New Password</h2>
+              <p>Use a strong password for your admin account.</p>
+              <form onSubmit={resetPassword}>
                 <input
                   type="password"
-                  placeholder="New Password"
+                  placeholder="New password"
                   value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
+                  onChange={(event) => setNewPassword(event.target.value)}
                   className="fp-input"
                   autoFocus
                 />
                 <input
                   type="password"
-                  placeholder="Confirm Password"
+                  placeholder="Confirm new password"
                   value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
                   className="fp-input"
                 />
+                <p className="fp-policy">Minimum 8 characters with uppercase, lowercase, number, and special character.</p>
                 <button type="submit" className="fp-btn" disabled={loading}>
-                  {loading ? "Resetting..." : "Reset Password"}
+                  {loading ? "Updating password..." : "Update Password"}
                 </button>
               </form>
             </div>

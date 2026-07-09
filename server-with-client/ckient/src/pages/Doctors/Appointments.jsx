@@ -14,7 +14,6 @@ import {
   FaClock,
   FaCreditCard,
   FaHeartbeat,
-  FaPhoneAlt,
   FaRupeeSign,
   FaShieldAlt,
   FaStar,
@@ -96,8 +95,6 @@ const Appointments = () => {
   const [availableSlots, setAvailableSlots] = useState([]);
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [consultationType, setConsultationType] = useState("clinic");
-  const [phone, setPhone] = useState("");
-  const [isPhoneValid, setIsPhoneValid] = useState(false);
   const [bookingSuccess, setBookingSuccess] = useState(false);
   const [weekOffset, setWeekOffset] = useState(0);
   const dispatch = useDispatch();
@@ -127,18 +124,8 @@ const Appointments = () => {
   }, [docInfo, selectedDate]);
 
   const { error, user } = useSelector((state) => state.auth);
-
-  useEffect(() => {
-    const userPhone = user?.phone || "";
-    setPhone(userPhone);
-    setIsPhoneValid(isIndianPhoneNumber(userPhone));
-  }, [user?.phone]);
-
-  const handlePhoneChange = (event) => {
-    const newPhone = event.target.value.replace(/\D/g, "").slice(0, 10);
-    setPhone(newPhone);
-    setIsPhoneValid(isIndianPhoneNumber(newPhone));
-  };
+  const savedPatientPhone = String(user?.phone || "").replace(/\D/g, "");
+  const isSavedPhoneValid = isIndianPhoneNumber(savedPatientPhone);
 
   const loadRazorpayCheckout = () =>
     new Promise((resolve) => {
@@ -187,7 +174,7 @@ const Appointments = () => {
       prefill: {
         name: user?.name || "",
         email: user?.email || "",
-        contact: phone,
+        contact: savedPatientPhone,
       },
       handler: async (response) => {
         try {
@@ -247,9 +234,9 @@ const Appointments = () => {
       return;
     }
 
-    if (!isPhoneValid) {
+    if (!isSavedPhoneValid) {
       toast.error(
-        "Please enter a valid 10-digit Indian phone number starting with 6, 7, 8, or 9."
+        "Please add a valid phone number in your profile before booking an appointment."
       );
       return;
     }
@@ -260,7 +247,6 @@ const Appointments = () => {
       amount: docInfo?.fees,
       slotDate: formattedDate,
       slotTime: selectedSlot,
-      phone: phone,
       paymentMethod,
       consultationType,
     };
@@ -381,10 +367,13 @@ const Appointments = () => {
           <div className="doctor-profile-image-shell">
             <img
               src={getDoctorPortrait(docInfo)}
-              alt={docInfo?.name || "Doctor"}
-              height={200}
-              width={200}
-            />
+                alt={docInfo?.name || "Doctor"}
+                height={200}
+                width={200}
+                loading="eager"
+                decoding="async"
+                className="hd-profile-image"
+              />
           </div>
           <span
             className={`doctor-status-badge ${
@@ -502,23 +491,6 @@ const Appointments = () => {
 
           <div className="payment-choice">
             <h6>
-              <FaPhoneAlt /> Patient Phone Number
-            </h6>
-            <input
-              className={`form-control ${
-                phone && !isPhoneValid ? "is-invalid" : ""
-              }`}
-              type="tel"
-              inputMode="numeric"
-              maxLength={10}
-              placeholder="Enter 10-digit phone number"
-              value={phone}
-              onChange={handlePhoneChange}
-            />
-          </div>
-
-          <div className="payment-choice">
-            <h6>
               <FaCreditCard /> Payment Method
             </h6>
             <label>
@@ -546,7 +518,7 @@ const Appointments = () => {
           <button
             className="btn btn-primary booking-submit"
             onClick={handleBooking}
-            disabled={!docInfo?.available || !isPhoneValid}
+            disabled={!docInfo?.available}
           >
             {docInfo?.available
               ? "Confirm Appointment"
