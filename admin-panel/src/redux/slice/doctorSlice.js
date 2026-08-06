@@ -59,6 +59,9 @@ const doctorSlice = createSlice({
         state.loading = false;
         state.success = true;
         state.doctor = action.payload.doctor;
+        if (Array.isArray(state.doctors) && action.payload.doctor) {
+          state.doctors.unshift(action.payload.doctor);
+        }
       })
       .addCase(addDoctor.rejected, (state, action) => {
         state.loading = false;

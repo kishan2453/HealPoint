@@ -43,7 +43,6 @@ export const addDoctor = createAsyncThunk(
           "Content-Type": "multipart/form-data",
         },
       });
-      console.log(res.data);
       return res.data;
     } catch (error) {
       const message =

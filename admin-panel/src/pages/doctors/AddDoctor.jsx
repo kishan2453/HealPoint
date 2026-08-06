@@ -65,34 +65,56 @@ const AddDoctor = () => {
 
   const handleAddDoctor = async (event) => {
     event.preventDefault();
+    const trimmedAbout = about.trim();
+    const numericFees = Number(fees);
+    const numericExperience = Number(experience);
+
     if (
-      !name ||
-      !email ||
-      !about ||
+      !name.trim() ||
+      !email.trim() ||
+      !trimmedAbout ||
       !speciality ||
       !fees ||
       !experience ||
-      !degree ||
-      !address ||
-      !phone ||
+      !degree.trim() ||
+      !address.trim() ||
+      !phone.trim() ||
+      !gender ||
       !image
     ) {
       return toast.error("Please provide all fields");
     }
+
+    if (trimmedAbout.length < 10) {
+      return toast.error("About doctor must be at least 10 characters");
+    }
+
+    if (Number.isNaN(numericFees) || numericFees < 100) {
+      return toast.error("Fees must be at least Rs. 100");
+    }
+
+    if (
+      Number.isNaN(numericExperience) ||
+      numericExperience < 1 ||
+      numericExperience > 60
+    ) {
+      return toast.error("Experience must be between 1 and 60 years");
+    }
+
     const formData = new FormData();
-    formData.append("name", name);
-    formData.append("email", email);
-    formData.append("about", about);
+    formData.append("name", name.trim());
+    formData.append("email", email.trim());
+    formData.append("about", trimmedAbout);
     formData.append("speciality", speciality);
-    formData.append("fees", fees);
-    formData.append("experience", experience);
-    formData.append("degree", degree);
-    formData.append("address", address);
-    formData.append("phone", phone);
+    formData.append("fees", String(numericFees));
+    formData.append("experience", String(numericExperience));
+    formData.append("degree", degree.trim());
+    formData.append("address", address.trim());
+    formData.append("phone", phone.trim());
     formData.append("image", image);
     formData.append("gender", gender);
     formData.append("onlineStatus", onlineStatus);
-    formData.append("availabilitySchedule", availabilitySchedule);
+    formData.append("availabilitySchedule", availabilitySchedule.trim());
 
     try {
       await dispatch(addDoctor(formData)).unwrap();
@@ -193,7 +215,7 @@ const AddDoctor = () => {
             </label>
             <label>
               <span>Experience</span>
-              <input value={experience} onChange={(event) => setExperience(event.target.value)} placeholder="8 years" />
+              <input type="number" min="1" max="60" value={experience} onChange={(event) => setExperience(event.target.value)} placeholder="8" />
             </label>
           </div>
 

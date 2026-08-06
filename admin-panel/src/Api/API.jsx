@@ -12,8 +12,8 @@ API.interceptors.request.use(
       if (appData) {
         config.headers.Authorization = `${appData?.token}`;
       }
-    } catch (error) {
-      console.log(error);
+    } catch {
+      localStorage.removeItem("appData");
     }
     return config;
   },
