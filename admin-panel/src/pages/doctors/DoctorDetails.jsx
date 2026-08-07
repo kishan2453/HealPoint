@@ -9,6 +9,7 @@ import {
   updateStatus,
 } from "../../redux/actions/doctorActions";
 import toast from "../../utils/notify";
+import VerifiedBadge from "../../components/common/VerifiedBadge";
 import { doctorSpecialities } from "../../constants/doctorSpecialities";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 
@@ -83,10 +84,16 @@ const DoctorDetails = () => {
   const [address, setAddress] = useState(doctor?.address);
   const [gender, setGender] = useState(doctor?.gender);
   const [phone, setPhone] = useState(doctor?.phone);
-  const [onlineStatus, setOnlineStatus] = useState(doctor?.onlineStatus || "offline");
+  const [onlineStatus, setOnlineStatus] = useState(
+    doctor?.onlineStatus || "offline",
+  );
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [availabilitySchedule, setAvailabilitySchedule] = useState(
-    doctor?.availabilitySchedule || ""
+    doctor?.availabilitySchedule || "",
+  );
+  const [qualification, setQualification] = useState(doctor?.qualification);
+  const [registrationNumber, setRegistrationNumber] = useState(
+    doctor?.registrationNumber,
   );
 
   useEffect(() => {
@@ -103,19 +110,21 @@ const DoctorDetails = () => {
       setPhone(doctor?.phone);
       setOnlineStatus(doctor?.onlineStatus || "offline");
       setAvailabilitySchedule(doctor?.availabilitySchedule || "");
+      setQualification(doctor?.qualification);
+      setRegistrationNumber(doctor?.registrationNumber);
       setPreviewImage(
         doctor?.image
           ? /^(https?:|data:|blob:)/i.test(doctor.image)
             ? doctor.image
             : `data:image/jpeg;base64,${doctor.image}`
-          : ""
+          : "",
       );
       setPreviewSignature(
         doctor?.signatureImage
           ? /^(https?:|data:|blob:)/i.test(doctor.signatureImage)
             ? doctor.signatureImage
             : `data:image/png;base64,${doctor.signatureImage}`
-          : ""
+          : "",
       );
     }
   }, [doctor]);
@@ -141,6 +150,8 @@ const DoctorDetails = () => {
     formData.append("gender", gender);
     formData.append("onlineStatus", onlineStatus);
     formData.append("availabilitySchedule", availabilitySchedule);
+    formData.append("qualification", qualification);
+    formData.append("registrationNumber", registrationNumber);
     try {
       await dispatch(updateDoctor({ id, formData })).unwrap();
       toast.success("Doctor updated");
@@ -193,37 +204,40 @@ const DoctorDetails = () => {
             >
               Back
             </button>
-          <button
+            <button
               className={`btn ${edit ? "btn-warning" : "btn-secondary"}`}
-            onClick={() => setEdit(!edit)}
-          >
+              onClick={() => setEdit(!edit)}
+            >
               {edit ? "Edit" : "Cancel"}
-          </button>
-          <button
+            </button>
+            <button
               className="btn btn-danger"
-            onClick={() => setDeleteOpen(true)}
-          >
+              onClick={() => setDeleteOpen(true)}
+            >
               Delete
-          </button>
+            </button>
+          </div>
         </div>
-      </div>
 
         <div className="doctor-details-shell">
           <aside className="doctor-profile-panel">
             <div className="doctor-image-wrap">
-                <img
-                  src={previewImage || "https://placehold.co/250x250?text=Doctor"}
-                  alt={name ? `${name} profile` : "Doctor profile"}
-                  width={250}
-                  height={250}
-                  loading="eager"
-                  decoding="async"
-                  className="hd-profile-image"
-                />
+              <img
+                src={previewImage || "https://placehold.co/250x250?text=Doctor"}
+                alt={name ? `${name} profile` : "Doctor profile"}
+                width={250}
+                height={250}
+                loading="eager"
+                decoding="async"
+                className="hd-profile-image"
+              />
               <span
                 className={`doctor-status-dot ${
                   onlineStatus === "online" ? "online" : "offline"
                 }`}
+              />
+              <VerifiedBadge
+                isVerified={doctor?.verificationStatus === "Verified"}
               />
             </div>
             <h2>{name || "Doctor name"}</h2>
@@ -268,7 +282,12 @@ const DoctorDetails = () => {
               <label>Doctor Signature</label>
               <div className="doctor-signature-preview">
                 {previewSignature ? (
-                    <img src={previewSignature} alt={`${name || "Doctor"} signature`} loading="lazy" decoding="async" />
+                  <img
+                    src={previewSignature}
+                    alt={`${name || "Doctor"} signature`}
+                    loading="lazy"
+                    decoding="async"
+                  />
                 ) : (
                   <span>Digital signature not uploaded</span>
                 )}
@@ -289,6 +308,40 @@ const DoctorDetails = () => {
           </aside>
 
           <div className="doctor-detail-main">
+            <div className="doctor-detail-section">
+              <div className="doctor-detail-section-head">
+                <div>
+                  <h3>Verification Status</h3>
+                  <p>Current status of the doctor's verification.</p>
+                </div>
+                <button
+                  className="btn btn-primary"
+                  onClick={() => navigate(`/doctors/verification/${id}`)}
+                >
+                  Verify Doctor
+                </button>
+              </div>
+              <div className="doctor-detail-grid">
+                <DetailField
+                  label="Verification Status"
+                  value={doctor?.verificationStatus}
+                  disabled
+                />
+                <DetailField
+                  label="Qualification"
+                  value={qualification}
+                  setValue={setQualification}
+                  disabled={edit}
+                />
+                <DetailField
+                  label="Registration Number"
+                  value={registrationNumber}
+                  setValue={setRegistrationNumber}
+                  disabled={edit}
+                />
+              </div>
+            </div>
+
             <div className="doctor-detail-section">
               <div className="doctor-detail-section-head">
                 <div>

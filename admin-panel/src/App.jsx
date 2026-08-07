@@ -20,6 +20,8 @@ import GalleryManagement from "./pages/GalleryManagement";
 import { Navigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import AdminPreloader from "./components/AIExperience/AdminPreloader";
+import DoctorVerification from "./pages/doctors/DoctorVerification";
+import DoctorVerificationDetails from "./pages/doctors/DoctorVerificationDetails";
 
 const ProtectedRoute = ({ children }) => {
   const appData = JSON.parse(localStorage.getItem("appData") || "null");
@@ -86,6 +88,8 @@ function App() {
         <Route path="/all-doctors" element={<ProtectedRoute><AllDoctors /></ProtectedRoute>} />
         <Route path="/add-doctor" element={<ProtectedRoute><AddDoctor /></ProtectedRoute>} />
         <Route path="/doctor-details/:id" element={<ProtectedRoute><DoctorDetails /></ProtectedRoute>} />
+        <Route path="/doctors/verification" element={<ProtectedRoute><DoctorVerification /></ProtectedRoute>} />
+        <Route path="/doctors/verification/:id" element={<ProtectedRoute><DoctorVerificationDetails /></ProtectedRoute>} />
         <Route path="/all-appointments" element={<ProtectedRoute><AllAppointments /></ProtectedRoute>} />
        
 
@@ -98,5 +102,6 @@ function App() {
     </>
   );
 }
+
 
 export default App;

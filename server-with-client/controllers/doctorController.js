@@ -217,8 +217,15 @@ export const getAllDoctor = async (req, res) => {
   try {
     await ensureDefaultHospitals();
     const query = {};
+
+    // If the user is not an admin, only show verified doctors
+    if (req.user?.role !== "admin") {
+      query.verificationStatus = "Verified";
+    }
+
     if (req.query.hospitalId) query.hospitalId = req.query.hospitalId;
     if (req.query.hospitalName) query.hospitalName = req.query.hospitalName;
+    
     const doctors = await doctorModel.find(query).populate("hospitalId", "name slug logo coverImage location opdTimings");
     res.status(200).send({
       success: true,
@@ -455,5 +462,93 @@ export const updateAvailableStatus = async (req, res) => {
       message: "Error In update avaialble  DOctor  API",
       error,
     });
+  }
+};
+
+// Admin-only: Update doctor's verification status
+export const updateDoctorVerificationStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+    const validStatuses = ["Pending", "Verified", "Rejected", "Suspended", "Blocked"];
+
+    if (!validStatuses.includes(status)) {
+      return res.status(400).send({
+        success: false,
+        message: "Invalid status provided.",
+      });
+    }
+
+    const doctor = await doctorModel.findByIdAndUpdate(
+      id,
+      { verificationStatus: status },
+      { new: true }
+    );
+
+    if (!doctor) {
+      return res.status(404).send({
+        success: false,
+        message: "No Doctor Found With This ID",
+      });
+    }
+
+    // Create a notification for the doctor
+    await createNotification({
+      type: "verification_status_updated",
+      title: "Verification Status Updated",
+      message: `Your verification status has been updated to ${status}.`,
+      link: `/doctor/profile`, // Or a more specific link
+      recipient: doctor._id, // Assuming you have a way to notify a specific user/doctor
+      actorName: "Admin",
+    });
+
+    res.status(200).send({
+      success: true,
+      message: `Doctor verification status updated to ${status}.`,
+      doctor,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).send({
+      success: false,
+      message: "Error updating doctor verification status.",
+      error,
+    });
+  }
+};
+
+// Upload doctor documents
+export const uploadDoctorDocuments = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const doctor = await doctorModel.findById(id);
+
+    if (!doctor) {
+      return res.status(404).json({ message: "Doctor not found" });
+    }
+
+    if (req.files) {
+      req.files.forEach(file => {
+        const fieldName = file.fieldname.replace('[]', ''); // Handle array fields
+        const filePath = `/${file.path.replace(/\\/g, "/")}`; // Normalize path
+
+        // Find the correct field in the doctor model and update it
+        if (Array.isArray(doctor[fieldName])) {
+          doctor[fieldName].push(filePath);
+        } else {
+          doctor[fieldName] = filePath;
+        }
+      });
+    }
+
+    await doctor.save();
+    res.status(200).json({
+      success: true,
+      message: "Documents uploaded successfully",
+      doctor,
+    });
+  } catch (error) {
+    console.error("Error uploading documents:", error);
+    res.status(500).json({ message: "Error uploading documents", error });
   }
 };

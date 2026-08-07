@@ -1,6 +1,6 @@
 import express from "express";
 import { isAdmin, userAuth } from "../middlewares/authMiddlewares.js";
-import upload from "../middlewares/multer.js";
+import upload, { uploadDocument } from "../middlewares/multer.js";
 import {
   addDoctor,
   deleteDoctor,
@@ -8,6 +8,8 @@ import {
   getDoctorDetails,
   updateAvailableStatus,
   updateDoctor,
+  updateDoctorVerificationStatus,
+  uploadDoctorDocuments,
 } from "../controllers/doctorController.js";
 import {
   getDoctorPanel,
@@ -38,7 +40,7 @@ router.post(
 router.post("/login", loginDoctor);
 
 //GET ALL DOCTOR || GET
-router.get("/get-all", getAllDoctor);
+router.get("/get-all", userAuth, getAllDoctor);
 
 // DOCTOR PANEL || GET/PATCH
 router.get("/panel/:doctorId", getDoctorPanel);
@@ -81,5 +83,21 @@ router.delete("/delete/:id", userAuth, isAdmin, deleteDoctor);
 
 // DOCTOR AVILABLE STATUS  || PATCH
 router.patch("/update-status/:id", userAuth, isAdmin, updateAvailableStatus);
+
+// UPLOAD DOCTOR DOCUMENTS || POST
+router.post(
+  "/upload-documents/:id",
+  userAuth,
+  uploadDocument,
+  uploadDoctorDocuments
+);
+
+// UPDATE DOCTOR VERIFICATION STATUS || PATCH
+router.patch(
+  "/update-verification-status/:id",
+  userAuth,
+  isAdmin,
+  updateDoctorVerificationStatus
+);
 
 export default router;

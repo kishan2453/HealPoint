@@ -69,7 +69,7 @@ export const userRegister = async (req, res) => {
     if (!name || !email || !password) {
       return res.status(400).send({
         success: false,
-        message: "Please Prvoide All fields",
+        message: "Please provide all fields",
       });
     }
     if (!strongPasswordRegex.test(password)) {
@@ -106,7 +106,7 @@ export const userRegister = async (req, res) => {
     console.log(error);
     res.status(500).send({
       success: false,
-      message: "Something Went Wring",
+      message: "Something went wrong",
       error,
     });
   }
@@ -129,11 +129,19 @@ export const userLogin = async (req, res) => {
     if (!user) {
       return res.status(404).send({
         success: false,
-        message: "user Not Found",
+        message: "User not found",
       });
     }
+
+    if (!user.password) {
+      return res.status(500).send({
+        success: false,
+        message: "User account is not configured correctly. No password set.",
+      });
+    }
+    
     //match password
-    const isMatch = await bcrypt.compare(password, user?.password);
+    const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       user.loginHistory = [
         {
@@ -151,9 +159,9 @@ export const userLogin = async (req, res) => {
         ...clientInfo,
       });
       await user.save();
-      return res.status(402).send({
+      return res.status(401).send({
         success: false,
-        message: "invalid Credential",
+        message: "Invalid credentials",
       });
     }
 
@@ -192,7 +200,7 @@ export const userLogin = async (req, res) => {
     console.log(error);
     res.status(500).send({
       success: false,
-      message: "Something Went wrong",
+      message: "Something went wrong during login.",
       error,
     });
   }
