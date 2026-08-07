@@ -1,5 +1,6 @@
 import doctorModel from "../models/doctorModel.js";
 import { createNotification } from "../utils/createNotification.js";
+import { ensureDefaultHospitals } from "./hospitalController.js";
 
 const specialityAliases = {
   cardiology: "Cardiologist",
@@ -40,10 +41,19 @@ const doctorUpdateFields = [
   "gender",
   "phone",
   "address",
+  "hospitalId",
+  "hospitalName",
+  "clinicInfo",
   "speciality",
   "onlineStatus",
   "availabilitySchedule",
   "leaveDates",
+  "weeklySchedule",
+  "blockedHolidays",
+  "timeSlots",
+  "consultationTypes",
+  "slotDurationMinutes",
+  "certificates",
 ];
 
 const getUploadedImage = (req, fieldName) =>
@@ -61,12 +71,15 @@ export const addDoctor = async (req, res) => {
     const {
       name,
       email,
+      password,
       degree,
       fees,
       about,
       gender,
       phone,
       address,
+      hospitalId,
+      hospitalName,
       speciality,
       experience,
       onlineStatus,
@@ -76,6 +89,7 @@ export const addDoctor = async (req, res) => {
     const requiredFields = {
       name,
       email,
+      password,
       degree,
       fees,
       about,
@@ -136,12 +150,15 @@ export const addDoctor = async (req, res) => {
     const doctorData = {
       name: name.trim(),
       email: email.trim(),
+      password,
       degree: degree.trim(),
       fees: numericFees,
       about: about.trim(),
       gender,
       phone: phone.trim(),
       address: address.trim(),
+      hospitalId: hospitalId || undefined,
+      hospitalName: hospitalName?.trim() || "Anand Hospital",
       image: photoBase64,
       signatureImage: signatureBase64 || undefined,
       speciality: normalizeSpeciality(speciality),
@@ -198,7 +215,11 @@ export const addDoctor = async (req, res) => {
 //Get All Doc
 export const getAllDoctor = async (req, res) => {
   try {
-    const doctors = await doctorModel.find({});
+    await ensureDefaultHospitals();
+    const query = {};
+    if (req.query.hospitalId) query.hospitalId = req.query.hospitalId;
+    if (req.query.hospitalName) query.hospitalName = req.query.hospitalName;
+    const doctors = await doctorModel.find(query).populate("hospitalId", "name slug logo coverImage location opdTimings");
     res.status(200).send({
       success: true,
       message: "All Doctors List",
@@ -226,7 +247,7 @@ export const getDoctorDetails = async (req, res) => {
       });
     }
     //find doc
-    const doctor = await doctorModel.findById(id);
+    const doctor = await doctorModel.findById(id).populate("hospitalId", "name slug logo coverImage location contact opdTimings facilitiesInfo");
     if (!doctor) {
       return res.status(404).send({
         success: false,

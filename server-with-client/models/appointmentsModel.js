@@ -29,6 +29,11 @@ const appointmentSchema = new mongoose.Schema(
       required: true,
       ref: "doctor",
     },
+    hospitalId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "hospital",
+    },
+    hospitalName: { type: String, trim: true },
     slotDate: { type: String, required: true },
     slotTime: { type: String, required: true },
     patientPhone: { type: String, trim: true },
@@ -141,6 +146,7 @@ appointmentSchema.index(
 appointmentSchema.index({ userId: 1, createdAt: -1 });
 appointmentSchema.index({ status: 1, paymentStatus: 1 });
 appointmentSchema.index({ userId: 1, status: 1 });
+appointmentSchema.index({ hospitalId: 1, status: 1, createdAt: -1 });
 
 const appointmentModel = mongoose.model("appointment", appointmentSchema);
 

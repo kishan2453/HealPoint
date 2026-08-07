@@ -58,6 +58,11 @@ const NavMenu = () => {
                 </NavLink>
               </li>
               <li className="nav-item">
+                <NavLink className={navClass} to="/doctors?panel=true">
+                  Doctor Panel
+                </NavLink>
+              </li>
+              <li className="nav-item">
                 <NavLink className={navClass} to="/contact">
                   Contact
                 </NavLink>

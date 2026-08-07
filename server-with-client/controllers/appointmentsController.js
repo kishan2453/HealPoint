@@ -316,6 +316,8 @@ export const bookAppointment = async (req, res) => {
     const appointment = new appointmentModel({
       userId,
       doctorId,
+      hospitalId: doctor.hospitalId,
+      hospitalName: doctor.hospitalName,
       slotDate,
       slotTime,
       patientPhone: normalizedPhone,
@@ -405,7 +407,8 @@ export const getAllAppointments = async (req, res) => {
     const appointments = await appointmentModel
       .find({})
       .populate("userId", "name email phone")
-      .populate("doctorId", "name email phone speciality department")
+      .populate("doctorId", "name email phone speciality department hospitalName")
+      .populate("hospitalId", "name slug logo location")
       .sort({ createdAt: -1 });
     res.status(200).send({
       success: true,
@@ -456,6 +459,8 @@ export const getAppointmentDetails = async (req, res) => {
         clientPhone: appointment?.patientPhone || user?.phone,
         clientEmail: user?.email,
         doctorName: doctor?.name,
+        hospitalId: appointment?.hospitalId,
+        hospitalName: appointment?.hospitalName || doctor?.hospitalName,
         doctorPhone: doctor?.phone,
         doctorEmail: doctor?.email,
         doctorSignatureImage: doctor?.signatureImage,
@@ -658,7 +663,8 @@ export const getUserAppointments = async (req, res) => {
 
     const appoinmtent = await appointmentModel
       .find({ userId: user?._id })
-      .populate("doctorId", "name speciality department image rating reviewCount")
+      .populate("doctorId", "name speciality department image rating reviewCount hospitalName")
+      .populate("hospitalId", "name slug logo location")
       .sort({ createdAt: -1 });
     res.status(200).send({
       success: true,
@@ -711,6 +717,8 @@ export const getUserAppointmentDetails = async (req, res) => {
         appointmentId: getDisplayAppointmentId(appointment),
         mongoAppointmentId: appointment?._id,
         doctorName: doctor?.name,
+        hospitalId: appointment?.hospitalId,
+        hospitalName: appointment?.hospitalName || doctor?.hospitalName,
         doctorPhone: doctor?.phone,
         doctorEmail: doctor?.email,
         doctorSignatureImage: doctor?.signatureImage,

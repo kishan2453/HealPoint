@@ -11,6 +11,7 @@ import { Toaster } from "react-hot-toast";
 import Login from "./pages/Auth/Login";
 import AllDoctors from "./pages/Doctors/AllDoctors";
 import Appointments from "./pages/Doctors/Appointments";
+import DoctorPanel from "./pages/Doctors/DoctorPanel";
 import UserProfile from "./pages/User/UserProfile";
 import PatientDashboard from "./pages/User/PatientDashboard";
 import MyAppointments from "./pages/User/MyAppointments";
@@ -128,6 +129,7 @@ function App() {
             <Route path="/login" element={<PageTransition><Login /></PageTransition>} />
             <Route path="/doctors" element={<PageTransition><AllDoctors /></PageTransition>} />
             <Route path="/doctors/:id" element={<PageTransition><Appointments /></PageTransition>} />
+            <Route path="/doctor-panel/:doctorId" element={<PageTransition><DoctorPanel /></PageTransition>} />
             <Route path="/user/dashboard" element={<PageTransition><PatientDashboard /></PageTransition>} />
             <Route path="/user/profile" element={<PageTransition><UserProfile /></PageTransition>} />
             <Route path="/user/appointments" element={<PageTransition><MyAppointments /></PageTransition>} />

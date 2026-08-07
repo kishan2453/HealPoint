@@ -9,10 +9,20 @@ import {
   updateAvailableStatus,
   updateDoctor,
 } from "../controllers/doctorController.js";
+import {
+  getDoctorPanel,
+  getDoctorPatientHistory,
+  rescheduleDoctorAppointment,
+  saveDoctorPrescription,
+  updateDoctorAppointmentStatus,
+  updateDoctorAvailability,
+  updateDoctorPanelProfile,
+  loginDoctor,
+} from "../controllers/doctorPanelController.js";
 
 const router = express.Router();
 
-//ADD DOCTOR || POST
+// ADD DOCTOR || POST
 router.post(
   "/add",
   userAuth,
@@ -24,8 +34,32 @@ router.post(
   addDoctor
 );
 
+// DOCTOR LOGIN || POST
+router.post("/login", loginDoctor);
+
 //GET ALL DOCTOR || GET
 router.get("/get-all", getAllDoctor);
+
+// DOCTOR PANEL || GET/PATCH
+router.get("/panel/:doctorId", getDoctorPanel);
+router.get(
+  "/panel/:doctorId/patient/:patientId/history",
+  getDoctorPatientHistory
+);
+router.patch("/panel/:doctorId/profile", updateDoctorPanelProfile);
+router.patch("/panel/:doctorId/availability", updateDoctorAvailability);
+router.patch(
+  "/panel/:doctorId/appointment/:appointmentId/status",
+  updateDoctorAppointmentStatus
+);
+router.patch(
+  "/panel/:doctorId/appointment/:appointmentId/reschedule",
+  rescheduleDoctorAppointment
+);
+router.post(
+  "/panel/:doctorId/appointment/:appointmentId/prescription",
+  saveDoctorPrescription
+);
 
 //GET  DOCTOR  DETAILS || GET
 router.get("/get-details/:id", getDoctorDetails);

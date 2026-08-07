@@ -22,6 +22,7 @@ import {
 const AddDoctor = () => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [image, setImage] = useState(null);
   const [previewImage, setPreviewImage] = useState("");
   const [speciality, setSpeciality] = useState("");
@@ -72,6 +73,7 @@ const AddDoctor = () => {
     if (
       !name.trim() ||
       !email.trim() ||
+      !password.trim() ||
       !trimmedAbout ||
       !speciality ||
       !fees ||
@@ -104,6 +106,7 @@ const AddDoctor = () => {
     const formData = new FormData();
     formData.append("name", name.trim());
     formData.append("email", email.trim());
+    formData.append("password", password);
     formData.append("about", trimmedAbout);
     formData.append("speciality", speciality);
     formData.append("fees", String(numericFees));
@@ -191,6 +194,10 @@ const AddDoctor = () => {
             <label>
               <span>Email</span>
               <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="doctor@hospital.com" />
+            </label>
+            <label>
+              <span>Password</span>
+              <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter a strong password" />
             </label>
             <label>
               <span>Degree</span>

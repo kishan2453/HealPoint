@@ -5,6 +5,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import { getAllDoctors } from "../../redux/actions/doctorActions";
 import { reset } from "../../redux/slice/authSlice";
 import { getDoctorPortrait } from "../../utils/doctorPortrait";
+import API from "../../Api/API";
 import {
   FaArrowRight,
   FaBuilding,
@@ -24,7 +25,10 @@ const normalizeSpeciality = (speciality = "") =>
   speciality.trim().toLowerCase() === "eye" ? "Eye Specialist" : speciality;
 
 const getHospitalName = (doctor) =>
-  doctor?.clinicInfo || doctor?.hospital || doctor?.address || "Anand Hospital";
+  doctor?.hospitalId?.name || doctor?.hospitalName || doctor?.clinicInfo?.name || doctor?.hospital || doctor?.address || "Anand Hospital";
+
+const getHospitalId = (doctor) =>
+  doctor?.hospitalId?._id || doctor?.hospitalId || "";
 
 const stepLabels = ["Hospital", "Department", "Doctor"];
 
@@ -33,10 +37,14 @@ const AllDoctors = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const initialSearch = searchParams.get("q") || "";
+  const panelMode = searchParams.get("panel") === "true";
   const [step, setStep] = useState(0);
   const [selectedHospital, setSelectedHospital] = useState("");
+  const [selectedHospitalId, setSelectedHospitalId] = useState("");
   const [selectedDepartment, setSelectedDepartment] = useState("");
   const [search, setSearch] = useState(initialSearch);
+  const [hospitals, setHospitals] = useState([]);
+  const [hospitalLoading, setHospitalLoading] = useState(true);
   const { doctors, loading } = useSelector((state) => state.doctor);
 
   useEffect(() => {
@@ -44,36 +52,61 @@ const AllDoctors = () => {
     dispatch(getAllDoctors());
   }, [dispatch]);
 
+  useEffect(() => {
+    const loadHospitals = async () => {
+      try {
+        const res = await API.get("/hospital/get-all");
+        setHospitals(res.data?.hospitals || []);
+      } catch (error) {
+        console.log(error);
+        setHospitals([]);
+      } finally {
+        setHospitalLoading(false);
+      }
+    };
+
+    loadHospitals();
+  }, []);
+
   const doctorList = useMemo(() => doctors || [], [doctors]);
 
-  const hospitals = useMemo(() => {
+  const hospitalOptions = useMemo(() => {
+    if (hospitals.length) return hospitals;
+
     const names = new Map();
     doctorList.forEach((doctor) => {
       const hospital = getHospitalName(doctor);
       if (!names.has(hospital)) {
         names.set(hospital, {
+          _id: getHospitalId(doctor) || hospital,
           name: hospital,
-          doctors: 0,
-          departments: new Set(),
-          available: 0,
+          doctorCount: 0,
+          departments: [],
+          availableDoctorCount: 0,
+          coverImage: "",
+          logo: "",
+          location: { address: doctor.address || "Hospital campus" },
+          rating: 4.7,
         });
       }
       const item = names.get(hospital);
-      item.doctors += 1;
-      item.departments.add(normalizeSpeciality(doctor.speciality) || doctor.department || "General Care");
-      if (doctor.available) item.available += 1;
+      item.doctorCount += 1;
+      item.departments = [
+        ...new Set([...item.departments, normalizeSpeciality(doctor.speciality) || doctor.department || "General Care"]),
+      ];
+      if (doctor.available) item.availableDoctorCount += 1;
     });
 
-    if (!names.size) {
-      return [{ name: "Anand Hospital", doctors: 0, departments: new Set(), available: 0 }];
-    }
-
     return Array.from(names.values());
-  }, [doctorList]);
+  }, [doctorList, hospitals]);
 
   const departments = useMemo(() => {
     const matchedDoctors = selectedHospital
-      ? doctorList.filter((doctor) => getHospitalName(doctor) === selectedHospital)
+      ? doctorList.filter((doctor) =>
+          selectedHospitalId
+            ? String(getHospitalId(doctor)) === String(selectedHospitalId)
+            : getHospitalName(doctor) === selectedHospital
+        )
       : doctorList;
     const items = new Map();
 
@@ -89,11 +122,15 @@ const AllDoctors = () => {
     });
 
     return Array.from(items.values()).sort((a, b) => a.name.localeCompare(b.name));
-  }, [doctorList, selectedHospital]);
+  }, [doctorList, selectedHospital, selectedHospitalId]);
 
   const filteredDoctors = useMemo(() => {
     return doctorList.filter((doctor) => {
-      const hospitalMatches = !selectedHospital || getHospitalName(doctor) === selectedHospital;
+      const hospitalMatches =
+        !selectedHospital ||
+        (selectedHospitalId
+          ? String(getHospitalId(doctor)) === String(selectedHospitalId)
+          : getHospitalName(doctor) === selectedHospital);
       const departmentMatches =
         !selectedDepartment ||
         normalizeSpeciality(doctor.speciality) === selectedDepartment ||
@@ -101,10 +138,11 @@ const AllDoctors = () => {
       const query = `${doctor?.name} ${doctor?.speciality} ${doctor?.department} ${doctor?.degree}`.toLowerCase();
       return hospitalMatches && departmentMatches && query.includes(search.toLowerCase());
     });
-  }, [doctorList, search, selectedDepartment, selectedHospital]);
+  }, [doctorList, search, selectedDepartment, selectedHospital, selectedHospitalId]);
 
   const chooseHospital = (hospital) => {
-    setSelectedHospital(hospital);
+    setSelectedHospital(hospital.name);
+    setSelectedHospitalId(hospital._id || "");
     setSelectedDepartment("");
     setStep(1);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -117,7 +155,7 @@ const AllDoctors = () => {
   };
 
   const chooseDoctor = (doctor) => {
-    navigate(`/doctors/${doctor._id}`);
+    navigate(panelMode ? `/doctor-panel/${doctor._id}` : `/doctors/${doctor._id}`);
   };
 
   return (
@@ -127,8 +165,8 @@ const AllDoctors = () => {
           <span className="premium-eyebrow">
             <FaCalendarCheck /> Step-by-step booking
           </span>
-          <h1>Book a doctor appointment without screen clutter.</h1>
-          <p>Select one thing at a time: hospital, department, doctor, then slot and payment.</p>
+          <h1>{panelMode ? "Open a complete doctor dashboard." : "Book a doctor appointment without screen clutter."}</h1>
+          <p>{panelMode ? "Choose hospital, department, and doctor to manage live MongoDB appointments." : "Select one thing at a time: hospital, department, doctor, then slot and payment."}</p>
         </div>
         <div className="flow-hero-summary" aria-label="Booking summary">
           <span><FaHospital /> {selectedHospital || "Select hospital"}</span>
@@ -156,27 +194,32 @@ const AllDoctors = () => {
         ))}
       </nav>
 
-      {loading && <div className="doctor-empty-state">Loading real doctor data from MongoDB...</div>}
+      {(loading || hospitalLoading) && <div className="doctor-empty-state">Loading real hospital and doctor data from MongoDB...</div>}
 
-      {!loading && step === 0 && (
+      {!loading && !hospitalLoading && step === 0 && (
         <section className="flow-panel" aria-labelledby="hospital-step-title">
           <div className="flow-panel-head">
             <span><FaBuilding /> Select Hospital</span>
             <h2 id="hospital-step-title">Choose where you want to visit.</h2>
-            <p>Only hospitals available in the live doctor records are shown.</p>
+            <p>Hospitals are loaded from MongoDB before doctor selection.</p>
           </div>
           <div className="flow-option-grid hospital-grid">
-            {hospitals.map((hospital) => (
+            {hospitalOptions.map((hospital) => (
               <button
                 className="flow-option-card"
-                key={hospital.name}
+                key={hospital._id || hospital.name}
                 type="button"
-                onClick={() => chooseHospital(hospital.name)}
+                onClick={() => chooseHospital(hospital)}
               >
-                <span className="flow-card-icon"><FaHospital /></span>
+                {hospital.coverImage ? (
+                  <img className="hospital-card-cover" src={hospital.coverImage} alt={hospital.name} />
+                ) : (
+                  <span className="flow-card-icon"><FaHospital /></span>
+                )}
                 <strong>{hospital.name}</strong>
-                <small>{hospital.departments.size} departments</small>
-                <em>{hospital.available} doctors available today</em>
+                <small>{hospital.departments?.length || 0} departments | {Number(hospital.rating || 4.7).toFixed(1)} rating</small>
+                <em>{hospital.availableDoctorCount || 0} doctors available today</em>
+                <em>{hospital.location?.address || "Hospital campus"}</em>
               </button>
             ))}
           </div>
@@ -253,9 +296,9 @@ const AllDoctors = () => {
                   className="flow-primary-action"
                   type="button"
                   onClick={() => chooseDoctor(doctor)}
-                  disabled={!doctor.available}
+                  disabled={!panelMode && !doctor.available}
                 >
-                  {doctor.available ? "Continue" : "Unavailable"} <FaArrowRight />
+                  {panelMode ? "Open Panel" : doctor.available ? "Continue" : "Unavailable"} <FaArrowRight />
                 </button>
               </article>
             ))}
