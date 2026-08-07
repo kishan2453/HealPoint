@@ -1,4 +1,5 @@
 import webmessageModel from "../models/webMessage.js";
+import { createNotification } from "../utils/createNotification.js";
 
 //create message
 export const createMessage = async (req, res) => {
@@ -21,6 +22,16 @@ export const createMessage = async (req, res) => {
       userId: req.user?.id,
     });
     const saved = await webMessage.save();
+    await createNotification({
+      type: "message_received",
+      title: "New message received",
+      message: `${saved.name} sent a new message: ${saved.subject}`,
+      priority: "normal",
+      link: "/messages",
+      actorName: saved.name,
+      refModel: "webmessage",
+      refId: saved._id,
+    });
     res.status(201).send({
       success: true,
       message: "Your Message Sent Successfully",

@@ -4,9 +4,9 @@ import API from "../../Api/API";
 //get all doctors
 export const getAllDoctors = createAsyncThunk(
   "doctor/getAllDoctrors",
-  async (_, thunkApi) => {
+  async (params = {}, thunkApi) => {
     try {
-      const res = await API.get("/doctor/get-all");
+      const res = await API.get("/doctor/get-all", { params });
       return res.data;
     } catch (error) {
       const message =

@@ -1,20 +1,42 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import API from "../../Api/API"; // Assuming API is in the Api folder
+import { FaBan, FaCheckCircle, FaClock, FaEdit, FaFileAlt, FaSearch, FaTimesCircle, FaUserShield } from "react-icons/fa";
+import API from "../../Api/API";
+import Layout from "../../components/Layout/Layout";
+
+const statusClass = {
+  Verified: "verified",
+  Rejected: "rejected",
+  "Correction Requested": "correction",
+  Suspended: "suspended",
+  Blocked: "blocked",
+  Pending: "pending",
+};
+
+const statusIcon = {
+  Verified: <FaCheckCircle />,
+  Rejected: <FaTimesCircle />,
+  "Correction Requested": <FaEdit />,
+  Suspended: <FaClock />,
+  Blocked: <FaBan />,
+  Pending: <FaClock />,
+};
 
 const DoctorVerification = () => {
   const [doctors, setDoctors] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("all");
 
   useEffect(() => {
     const fetchDoctors = async () => {
       try {
-        const res = await API.get("/doctors/get-all");
-        setDoctors(res.data.doctors);
-        setLoading(false);
+        const res = await API.get("/doctor/get-all");
+        setDoctors(res.data?.doctors || []);
       } catch (err) {
-        setError(err.message);
+        setError(err?.response?.data?.message || err.message || "Unable to load doctors");
+      } finally {
         setLoading(false);
       }
     };
@@ -22,52 +44,117 @@ const DoctorVerification = () => {
     fetchDoctors();
   }, []);
 
-  if (loading) return <div>Loading...</div>;
-  if (error) return <div>Error: {error}</div>;
+  const filteredDoctors = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return doctors.filter((doctor) => {
+      const matchesStatus = status === "all" || doctor.verificationStatus === status;
+      const text = `${doctor.name} ${doctor.email} ${doctor.speciality} ${doctor.hospitalName}`.toLowerCase();
+      return matchesStatus && (!term || text.includes(term));
+    });
+  }, [doctors, search, status]);
+
+  const stats = useMemo(
+    () =>
+      doctors.reduce(
+        (items, doctor) => {
+          const key = doctor.verificationStatus || "Pending";
+          items[key] = (items[key] || 0) + 1;
+          return items;
+        },
+        { Pending: 0, Verified: 0, Rejected: 0, "Correction Requested": 0, Suspended: 0, Blocked: 0 }
+      ),
+    [doctors]
+  );
 
   return (
-    <div className="container mx-auto p-4">
-      <h1 className="text-2xl font-bold mb-4">Doctor Verification</h1>
-      <div className="overflow-x-auto">
-        <table className="min-w-full bg-white">
-          <thead>
-            <tr>
-              <th className="py-2 px-4 border-b">Name</th>
-              <th className="py-2 px-4 border-b">Speciality</th>
-              <th className="py-2 px-4 border-b">Status</th>
-              <th className="py-2 px-4 border-b">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {doctors.map((doctor) => (
-              <tr key={doctor._id}>
-                <td className="py-2 px-4 border-b">{doctor.name}</td>
-                <td className="py-2 px-4 border-b">{doctor.speciality}</td>
-                <td className="py-2 px-4 border-b">
-                  <span
-                    className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                      doctor.verificationStatus === "Verified"
-                        ? "bg-green-100 text-green-800"
-                        : "bg-yellow-100 text-yellow-800"
-                    }`}
-                  >
-                    {doctor.verificationStatus}
-                  </span>
-                </td>
-                <td className="py-2 px-4 border-b">
-                  <Link
-                    to={`/doctors/verification/${doctor._id}`}
-                    className="text-indigo-600 hover:text-indigo-900"
-                  >
-                    View
-                  </Link>
-                </td>
-              </tr>
+    <Layout>
+      <main className="verification-dashboard">
+        <section className="verification-hero">
+          <div>
+            <span><FaUserShield /> Admin Verification Dashboard</span>
+            <h1>Doctor verification command center</h1>
+            <p>Review uploaded documents, approve, reject, request corrections, suspend, block, and audit every verification action.</p>
+          </div>
+        </section>
+
+        <section className="verification-stats">
+          {Object.entries(stats).map(([label, count]) => (
+            <article key={label} className={`verification-stat ${statusClass[label] || "pending"}`}>
+              {statusIcon[label] || <FaClock />}
+              <span>{label}</span>
+              <strong>{count}</strong>
+            </article>
+          ))}
+        </section>
+
+        <section className="verification-toolbar">
+          <label>
+            <FaSearch />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search doctor, hospital, speciality" />
+          </label>
+          <select value={status} onChange={(event) => setStatus(event.target.value)}>
+            <option value="all">All status</option>
+            {Object.keys(stats).map((item) => (
+              <option key={item} value={item}>{item}</option>
             ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+          </select>
+        </section>
+
+        {loading && <div className="admin-empty-state">Loading doctors...</div>}
+        {error && <div className="admin-empty-state">{error}</div>}
+
+        {!loading && !error && (
+          <section className="verification-table-wrap">
+            <table className="verification-table">
+              <thead>
+                <tr>
+                  <th>Doctor</th>
+                  <th>Hospital</th>
+                  <th>Documents</th>
+                  <th>Status</th>
+                  <th>Verification Date</th>
+                  <th>History</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredDoctors.map((doctor) => {
+                  const docsCount = [
+                    doctor.medicalLicenseUrl,
+                    doctor.mbbsCertificateUrl,
+                    doctor.mdMsCertificateUrl,
+                    doctor.specializationCertificateUrl,
+                    doctor.governmentIdUrl,
+                    doctor.aadhaarPanUrl,
+                    doctor.hospitalAffiliationLetterUrl,
+                    ...(doctor.experienceCertificatesUrls || []),
+                    ...(doctor.additionalCertificatesUrls || []),
+                    ...(doctor.certificates || []),
+                  ].filter(Boolean).length;
+                  const verificationDate = doctor.verificationDate || doctor.verifiedAt || doctor.updatedAt;
+                  return (
+                    <tr key={doctor._id}>
+                      <td>
+                        <strong>{doctor.name}</strong>
+                        <small>{doctor.email}</small>
+                        <small>{doctor.speciality}</small>
+                      </td>
+                      <td>{doctor.hospitalId?.name || doctor.hospitalName || "Hospital not assigned"}</td>
+                      <td><FaFileAlt /> {docsCount} uploaded</td>
+                      <td><span className={`verification-badge ${statusClass[doctor.verificationStatus] || "pending"}`}>{doctor.verificationStatus || "Pending"}</span></td>
+                      <td>{verificationDate ? new Date(verificationDate).toLocaleString("en-IN") : "Not reviewed"}</td>
+                      <td>{doctor.verificationLogs?.length || 0} logs</td>
+                      <td><Link className="admin-link-button" to={`/doctors/verification/${doctor._id}`}>Review</Link></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            {!filteredDoctors.length && <div className="admin-empty-state">No doctors found.</div>}
+          </section>
+        )}
+      </main>
+    </Layout>
   );
 };
 

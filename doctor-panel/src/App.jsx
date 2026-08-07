@@ -35,7 +35,7 @@ export default function App() {
           }
         />
 
-        {/* <Route
+        <Route
           path="/appointments"
           element={
             <ProtectedRoute>
@@ -60,7 +60,7 @@ export default function App() {
               <Verification />
             </ProtectedRoute>
           }
-        /> */}
+        />
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

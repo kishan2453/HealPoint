@@ -12,7 +12,9 @@ import {
   FaCalendarCheck,
   FaCheck,
   FaClock,
+  FaExchangeAlt,
   FaHospital,
+  FaMapMarkerAlt,
   FaRupeeSign,
   FaSearch,
   FaShieldAlt,
@@ -43,14 +45,50 @@ const AllDoctors = () => {
   const [selectedHospitalId, setSelectedHospitalId] = useState("");
   const [selectedDepartment, setSelectedDepartment] = useState("");
   const [search, setSearch] = useState(initialSearch);
+  const [filters, setFilters] = useState({
+    language: "",
+    gender: "",
+    minExperience: "",
+    maxFee: "",
+    minRating: "",
+    availability: "",
+    onlineConsultation: false,
+    offlineConsultation: false,
+    location: "",
+  });
   const [hospitals, setHospitals] = useState([]);
   const [hospitalLoading, setHospitalLoading] = useState(true);
+  const [compareIds, setCompareIds] = useState([]);
+  const [comparison, setComparison] = useState([]);
+  const [compareLoading, setCompareLoading] = useState(false);
   const { doctors, loading } = useSelector((state) => state.doctor);
 
   useEffect(() => {
     dispatch(reset());
-    dispatch(getAllDoctors());
   }, [dispatch]);
+
+  const searchQuery = useMemo(
+    () => ({
+      q: search,
+      hospitalName: selectedHospital,
+      department: selectedDepartment,
+      language: filters.language,
+      gender: filters.gender,
+      minExperience: filters.minExperience,
+      maxFee: filters.maxFee,
+      minRating: filters.minRating,
+      availability: filters.availability,
+      onlineConsultation: filters.onlineConsultation || undefined,
+      offlineConsultation: filters.offlineConsultation || undefined,
+      location: filters.location,
+    }),
+    [filters, search, selectedDepartment, selectedHospital]
+  );
+
+  useEffect(() => {
+    const timer = setTimeout(() => dispatch(getAllDoctors(searchQuery)), 180);
+    return () => clearTimeout(timer);
+  }, [dispatch, searchQuery]);
 
   useEffect(() => {
     const loadHospitals = async () => {
@@ -135,10 +173,40 @@ const AllDoctors = () => {
         !selectedDepartment ||
         normalizeSpeciality(doctor.speciality) === selectedDepartment ||
         doctor.department === selectedDepartment;
-      const query = `${doctor?.name} ${doctor?.speciality} ${doctor?.department} ${doctor?.degree}`.toLowerCase();
+      const query = `${doctor?.name} ${doctor?.speciality} ${doctor?.department} ${doctor?.degree} ${doctor?.hospitalName} ${(doctor?.languages || []).join(" ")} ${doctor?.gender} ${doctor?.address}`.toLowerCase();
       return hospitalMatches && departmentMatches && query.includes(search.toLowerCase());
     });
   }, [doctorList, search, selectedDepartment, selectedHospital, selectedHospitalId]);
+
+  const toggleCompare = (hospitalId) => {
+    setCompareIds((items) =>
+      items.includes(hospitalId)
+        ? items.filter((item) => item !== hospitalId)
+        : [...items, hospitalId].slice(-3)
+    );
+  };
+
+  useEffect(() => {
+    const loadComparison = async () => {
+      if (compareIds.length < 2) {
+        setComparison([]);
+        return;
+      }
+
+      setCompareLoading(true);
+      try {
+        const res = await API.get("/hospital/compare", { params: { ids: compareIds.join(",") } });
+        setComparison(res.data?.hospitals || []);
+      } catch (error) {
+        console.log(error);
+        setComparison([]);
+      } finally {
+        setCompareLoading(false);
+      }
+    };
+
+    loadComparison();
+  }, [compareIds]);
 
   const chooseHospital = (hospital) => {
     setSelectedHospital(hospital.name);
@@ -205,11 +273,9 @@ const AllDoctors = () => {
           </div>
           <div className="flow-option-grid hospital-grid">
             {hospitalOptions.map((hospital) => (
-              <button
+              <article
                 className="flow-option-card"
                 key={hospital._id || hospital.name}
-                type="button"
-                onClick={() => chooseHospital(hospital)}
               >
                 {hospital.coverImage ? (
                   <img className="hospital-card-cover" src={hospital.coverImage} alt={hospital.name} />
@@ -220,9 +286,47 @@ const AllDoctors = () => {
                 <small>{hospital.departments?.length || 0} departments | {Number(hospital.rating || 4.7).toFixed(1)} rating</small>
                 <em>{hospital.availableDoctorCount || 0} doctors available today</em>
                 <em>{hospital.location?.address || "Hospital campus"}</em>
-              </button>
+                <div className="hospital-card-actions">
+                  <button type="button" onClick={() => chooseHospital(hospital)}>Select</button>
+                  <button
+                    type="button"
+                    className={compareIds.includes(hospital._id || hospital.slug || hospital.name) ? "active" : ""}
+                    onClick={() => toggleCompare(hospital._id || hospital.slug || hospital.name)}
+                  >
+                    <FaExchangeAlt /> Compare
+                  </button>
+                </div>
+              </article>
             ))}
           </div>
+
+          {compareIds.length >= 2 && (
+            <div className="hospital-comparison-panel">
+              <h3><FaExchangeAlt /> Hospital Comparison</h3>
+              {compareLoading && <p>Comparing hospitals...</p>}
+              <div className="hospital-comparison-grid">
+                {comparison.map((hospital) => (
+                  <article key={hospital._id}>
+                    <img src={hospital.coverImage} alt={hospital.name} />
+                    <strong>{hospital.name}</strong>
+                    <span><FaStar /> {Number(hospital.rating || 0).toFixed(1)} ({hospital.reviewCount || 0} reviews)</span>
+                    <span><FaUserMd /> {hospital.doctorCount || 0} doctors</span>
+                    <span><FaStethoscope /> {(hospital.departments || []).slice(0, 3).join(", ")}</span>
+                    <span><FaRupeeSign /> Avg fee {hospital.consultationFee || 0}</span>
+                    <span><FaShieldAlt /> Emergency {hospital.emergencyFacility ? "Yes" : "No"}</span>
+                    <span><FaHospital /> Beds {hospital.beds || 0} | ICU {hospital.icuBeds || 0}</span>
+                    <span><FaMapMarkerAlt /> {hospital.distance}</span>
+                    <small>{(hospital.facilitiesInfo?.facilities || []).join(", ")}</small>
+                    <div className="comparison-gallery">
+                      {(hospital.gallery || hospital.hospitalImages || []).slice(0, 3).map((image) => (
+                        <img key={image} src={image} alt={`${hospital.name} gallery`} />
+                      ))}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
       )}
 
@@ -264,9 +368,29 @@ const AllDoctors = () => {
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search doctor name or qualification"
+                placeholder="Search name, hospital, department, specialization"
               />
             </label>
+          </div>
+
+          <div className="advanced-doctor-search">
+            <input value={filters.language} onChange={(event) => setFilters({ ...filters, language: event.target.value })} placeholder="Language" />
+            <select value={filters.gender} onChange={(event) => setFilters({ ...filters, gender: event.target.value })}>
+              <option value="">Any gender</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+            </select>
+            <input type="number" value={filters.minExperience} onChange={(event) => setFilters({ ...filters, minExperience: event.target.value })} placeholder="Min experience" />
+            <input type="number" value={filters.maxFee} onChange={(event) => setFilters({ ...filters, maxFee: event.target.value })} placeholder="Max fee" />
+            <input type="number" step="0.1" value={filters.minRating} onChange={(event) => setFilters({ ...filters, minRating: event.target.value })} placeholder="Min rating" />
+            <input value={filters.location} onChange={(event) => setFilters({ ...filters, location: event.target.value })} placeholder="Location" />
+            <select value={filters.availability} onChange={(event) => setFilters({ ...filters, availability: event.target.value })}>
+              <option value="">Any availability</option>
+              <option value="true">Available</option>
+              <option value="false">Unavailable</option>
+            </select>
+            <label><input type="checkbox" checked={filters.onlineConsultation} onChange={(event) => setFilters({ ...filters, onlineConsultation: event.target.checked })} /> Online</label>
+            <label><input type="checkbox" checked={filters.offlineConsultation} onChange={(event) => setFilters({ ...filters, offlineConsultation: event.target.checked })} /> Offline</label>
           </div>
 
           <div className="doctor-choice-grid">

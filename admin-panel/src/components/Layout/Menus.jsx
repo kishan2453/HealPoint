@@ -11,6 +11,7 @@ import {
   FaSignOutAlt,
   FaStethoscope,
   FaUserInjured,
+  FaUserCheck,
 } from "react-icons/fa";
 import AdminActionButton from "../common/AdminActionButton";
 
@@ -38,6 +39,11 @@ const Menus = ({ onLogoutRequest }) => {
         <li className="nav-item">
           <NavLink className="nav-link" to={"/all-doctors"}>
             <FaStethoscope /> Doctors
+          </NavLink>
+        </li>
+        <li className="nav-item">
+          <NavLink className="nav-link" to={"/doctors/verification"}>
+            <FaUserCheck /> Verify Doctors
           </NavLink>
         </li>
         <li className="nav-item">

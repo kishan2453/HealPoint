@@ -1,4 +1,7 @@
 import doctorModel from "../models/doctorModel.js";
+import hospitalModel from "../models/hospitalModel.js";
+import reviewModel from "../models/reviewModel.js";
+import userModel from "../models/userModel.js";
 import { createNotification } from "../utils/createNotification.js";
 import { ensureDefaultHospitals } from "./hospitalController.js";
 
@@ -54,6 +57,17 @@ const doctorUpdateFields = [
   "consultationTypes",
   "slotDurationMinutes",
   "certificates",
+  "coverBanner",
+  "hdProfilePicture",
+  "biography",
+  "qualification",
+  "qualificationTimeline",
+  "educationTimeline",
+  "experienceTimeline",
+  "awards",
+  "achievements",
+  "researchPapers",
+  "publications",
 ];
 
 const getUploadedImage = (req, fieldName) =>
@@ -64,6 +78,15 @@ const validationMessage = (error) =>
   Object.values(error.errors || {})
     .map((item) => item.message)
     .join(", ");
+
+const escapeRegex = (value = "") => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const toBoolean = (value) => {
+  if (value === undefined) return undefined;
+  return ["true", "1", "yes", "available", "online"].includes(String(value).toLowerCase());
+};
+
+const buildSearchRegex = (value) => new RegExp(escapeRegex(value), "i");
 
 //add doctor
 export const addDoctor = async (req, res) => {
@@ -145,24 +168,39 @@ export const addDoctor = async (req, res) => {
       });
     }
 
+    const hospitals = await ensureDefaultHospitals();
+    const selectedHospital =
+      hospitalId && hospitalId !== "undefined"
+        ? await hospitalModel.findById(hospitalId)
+        : hospitals[0];
+
+    if (!selectedHospital) {
+      return res.status(400).send({
+        success: false,
+        message: "Please provide a valid hospital",
+      });
+    }
+
     const signatureBase64 = getUploadedImage(req, "signatureImage");
 
     const doctorData = {
       name: name.trim(),
-      email: email.trim(),
+      email: email.trim().toLowerCase(),
       password,
+      role: "doctor",
       degree: degree.trim(),
       fees: numericFees,
       about: about.trim(),
       gender,
       phone: phone.trim(),
       address: address.trim(),
-      hospitalId: hospitalId || undefined,
-      hospitalName: hospitalName?.trim() || "Anand Hospital",
+      hospitalId: selectedHospital._id,
+      hospitalName: hospitalName?.trim() || selectedHospital.name,
       image: photoBase64,
       signatureImage: signatureBase64 || undefined,
       speciality: normalizeSpeciality(speciality),
       experience: numericExperience,
+      verificationStatus: "Pending",
       onlineStatus: onlineStatus || "offline",
       availabilitySchedule:
         availabilitySchedule?.trim() || "Mon - Sat, 09:00 AM - 05:00 PM",
@@ -171,6 +209,30 @@ export const addDoctor = async (req, res) => {
     const doctor = new doctorModel(doctorData);
 
     await doctor.save();
+    const savedDoctor = await doctorModel
+      .findById(doctor._id)
+      .select("+password")
+      .populate("hospitalId", "name slug");
+
+    if (!savedDoctor) {
+      return res.status(500).send({
+        success: false,
+        message: "Doctor was not saved successfully",
+      });
+    }
+
+    const passwordWasHashed =
+      savedDoctor.password !== password && (await savedDoctor.matchPassword(password));
+    if (!passwordWasHashed) {
+      await doctorModel.findByIdAndDelete(savedDoctor._id);
+      return res.status(500).send({
+        success: false,
+        message: "Doctor password was not secured correctly",
+      });
+    }
+
+    const doctorResponse = savedDoctor.toObject();
+    delete doctorResponse.password;
 
     await createNotification({
       type: "doctor_added",
@@ -185,8 +247,8 @@ export const addDoctor = async (req, res) => {
 
     res.status(201).send({
       success: true,
-      message: "Doctor Created",
-      doctor,
+      message: "Doctor Created and saved successfully",
+      doctor: doctorResponse,
     });
   } catch (error) {
     if (error.name === "ValidationError") {
@@ -217,16 +279,89 @@ export const getAllDoctor = async (req, res) => {
   try {
     await ensureDefaultHospitals();
     const query = {};
+    const currentUser = req.user?.id ? await userModel.findById(req.user.id).select("isAdmin") : null;
 
-    // If the user is not an admin, only show verified doctors
-    if (req.user?.role !== "admin") {
+    if (!currentUser?.isAdmin) {
       query.verificationStatus = "Verified";
     }
 
+    const {
+      search,
+      q,
+      hospital,
+      hospitalName,
+      doctorName,
+      department,
+      specialization,
+      speciality,
+      language,
+      gender,
+      availability,
+      onlineConsultation,
+      offlineConsultation,
+      location,
+      minExperience,
+      maxExperience,
+      minFee,
+      maxFee,
+      minRating,
+    } = req.query;
+
+    const keyword = search || q;
+    if (keyword) {
+      const rx = buildSearchRegex(keyword);
+      query.$or = [
+        { name: rx },
+        { speciality: rx },
+        { department: rx },
+        { hospitalName: rx },
+        { languages: rx },
+        { gender: rx },
+        { address: rx },
+        { "clinicInfo.name": rx },
+        { "clinicInfo.address": rx },
+      ];
+    }
+
     if (req.query.hospitalId) query.hospitalId = req.query.hospitalId;
-    if (req.query.hospitalName) query.hospitalName = req.query.hospitalName;
+    const hospitalText = hospital || hospitalName;
+    if (hospitalText) query.hospitalName = buildSearchRegex(hospitalText);
+    if (doctorName) query.name = buildSearchRegex(doctorName);
+    if (department) query.department = buildSearchRegex(department);
+    if (specialization || speciality) query.speciality = buildSearchRegex(specialization || speciality);
+    if (language) query.languages = buildSearchRegex(language);
+    if (gender) query.gender = buildSearchRegex(gender);
+    if (location) {
+      query.$or = [
+        ...(query.$or || []),
+        { address: buildSearchRegex(location) },
+        { "clinicInfo.address": buildSearchRegex(location) },
+      ];
+    }
+
+    const available = toBoolean(availability);
+    if (available !== undefined) query.available = available;
+
+    if (toBoolean(onlineConsultation) === true) query.consultationTypes = "video";
+    if (toBoolean(offlineConsultation) === true) query.consultationTypes = "clinic";
+
+    if (minExperience || maxExperience) {
+      query.experience = {};
+      if (minExperience) query.experience.$gte = Number(minExperience);
+      if (maxExperience) query.experience.$lte = Number(maxExperience);
+    }
+    if (minFee || maxFee) {
+      query.fees = {};
+      if (minFee) query.fees.$gte = Number(minFee);
+      if (maxFee) query.fees.$lte = Number(maxFee);
+    }
+    if (minRating) query.rating = { $gte: Number(minRating) };
     
-    const doctors = await doctorModel.find(query).populate("hospitalId", "name slug logo coverImage location opdTimings");
+    const doctors = await doctorModel
+      .find(query)
+      .populate("hospitalId", "name slug logo coverImage location opdTimings rating reviewCount facilitiesInfo beds icuBeds emergencyFacility")
+      .sort({ available: -1, rating: -1, reviewCount: -1, name: 1 })
+      .limit(Math.min(Number(req.query.limit) || 100, 200));
     res.status(200).send({
       success: true,
       message: "All Doctors List",
@@ -254,17 +389,27 @@ export const getDoctorDetails = async (req, res) => {
       });
     }
     //find doc
-    const doctor = await doctorModel.findById(id).populate("hospitalId", "name slug logo coverImage location contact opdTimings facilitiesInfo");
+    const doctor = await doctorModel.findById(id).populate("hospitalId", "name slug logo coverImage location contact opdTimings facilitiesInfo beds icuBeds emergencyFacility");
     if (!doctor) {
       return res.status(404).send({
         success: false,
         message: "No Doctor Found With This ID",
       });
     }
+    const reviews = await reviewModel
+      .find({ doctorId: id, isApproved: true, isHidden: false })
+      .populate("patientId", "name email image")
+      .sort({ createdAt: -1 })
+      .limit(20);
+
     res.status(200).send({
       success: true,
       message: "Details Fetched Successfully",
-      doctor,
+      doctor: {
+        ...doctor.toObject(),
+        reviews,
+        patientFeedback: reviews,
+      },
     });
   } catch (error) {
     console.log(error);
@@ -469,8 +614,8 @@ export const updateAvailableStatus = async (req, res) => {
 export const updateDoctorVerificationStatus = async (req, res) => {
   try {
     const { id } = req.params;
-    const { status } = req.body;
-    const validStatuses = ["Pending", "Verified", "Rejected", "Suspended", "Blocked"];
+    const { status, note = "", requestedDocuments = [] } = req.body;
+    const validStatuses = ["Pending", "Verified", "Rejected", "Correction Requested", "Suspended", "Blocked"];
 
     if (!validStatuses.includes(status)) {
       return res.status(400).send({
@@ -479,11 +624,32 @@ export const updateDoctorVerificationStatus = async (req, res) => {
       });
     }
 
-    const doctor = await doctorModel.findByIdAndUpdate(
-      id,
-      { verificationStatus: status },
-      { new: true }
-    );
+    const admin = req.user?.id ? await userModel.findById(req.user.id).select("name email") : null;
+    const now = new Date();
+    const setFields = {
+      verificationStatus: status,
+      verificationDate: now,
+      verificationNotes: note,
+    };
+    if (status === "Verified") setFields.verifiedAt = now;
+
+    const update = {
+      $set: setFields,
+      $push: {
+        verificationLogs: {
+          status,
+          note,
+          requestedDocuments: Array.isArray(requestedDocuments)
+            ? requestedDocuments
+            : String(requestedDocuments).split(",").map((item) => item.trim()).filter(Boolean),
+          changedBy: req.user?.id,
+          changedByName: admin?.name || admin?.email || "Admin",
+          createdAt: now,
+        },
+      },
+    };
+
+    const doctor = await doctorModel.findByIdAndUpdate(id, update, { new: true });
 
     if (!doctor) {
       return res.status(404).send({
@@ -494,9 +660,14 @@ export const updateDoctorVerificationStatus = async (req, res) => {
 
     // Create a notification for the doctor
     await createNotification({
-      type: "verification_status_updated",
+      type:
+        status === "Verified"
+          ? "doctor_verified"
+          : status === "Rejected"
+            ? "doctor_rejected"
+            : "verification_status_updated",
       title: "Verification Status Updated",
-      message: `Your verification status has been updated to ${status}.`,
+      message: `Your verification status has been updated to ${status}.${note ? ` Note: ${note}` : ""}`,
       link: `/doctor/profile`, // Or a more specific link
       recipient: doctor._id, // Assuming you have a way to notify a specific user/doctor
       actorName: "Admin",
@@ -540,6 +711,14 @@ export const uploadDoctorDocuments = async (req, res) => {
         }
       });
     }
+
+    doctor.verificationLogs.push({
+      status: "Pending",
+      note: "Doctor uploaded verification documents.",
+      changedBy: req.user?.id,
+      changedByName: "Doctor/Admin",
+      createdAt: new Date(),
+    });
 
     await doctor.save();
     res.status(200).json({

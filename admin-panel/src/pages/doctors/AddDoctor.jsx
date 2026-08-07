@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import toast from "../../utils/notify";
 import { addDoctor } from "../../redux/actions/doctorActions";
+import API from "../../Api/API";
 import { doctorSpecialities } from "../../constants/doctorSpecialities";
 import {
   FaArrowLeft,
@@ -34,6 +35,8 @@ const AddDoctor = () => {
   const [gender, setGender] = useState("");
   const [phone, setPhone] = useState("");
   const [onlineStatus, setOnlineStatus] = useState("offline");
+  const [hospitalId, setHospitalId] = useState("");
+  const [hospitals, setHospitals] = useState([]);
   const [availabilitySchedule, setAvailabilitySchedule] = useState(
     "Mon - Sat, 09:00 AM - 05:00 PM"
   );
@@ -41,6 +44,18 @@ const AddDoctor = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { loading } = useSelector((state) => state.doctor);
+
+  useEffect(() => {
+    API.get("/hospital/get-all")
+      .then((res) => {
+        const hospitalList = res.data?.hospitals || [];
+        setHospitals(hospitalList);
+        if (hospitalList[0]?._id) setHospitalId(hospitalList[0]._id);
+      })
+      .catch(() => {
+        setHospitals([]);
+      });
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -114,6 +129,11 @@ const AddDoctor = () => {
     formData.append("degree", degree.trim());
     formData.append("address", address.trim());
     formData.append("phone", phone.trim());
+    if (hospitalId) {
+      formData.append("hospitalId", hospitalId);
+      const selectedHospital = hospitals.find((item) => item._id === hospitalId);
+      if (selectedHospital?.name) formData.append("hospitalName", selectedHospital.name);
+    }
     formData.append("image", image);
     formData.append("gender", gender);
     formData.append("onlineStatus", onlineStatus);
@@ -218,6 +238,20 @@ const AddDoctor = () => {
                 <option value="">Select Gender</option>
                 <option value="Male">Male</option>
                 <option value="Female">Female</option>
+              </select>
+            </label>
+            <label>
+              <span>Hospital</span>
+              <select value={hospitalId} onChange={(event) => setHospitalId(event.target.value)}>
+                {hospitals.length ? (
+                  hospitals.map((hospital) => (
+                    <option value={hospital._id} key={hospital._id}>
+                      {hospital.name}
+                    </option>
+                  ))
+                ) : (
+                  <option value="">Default hospital will be assigned</option>
+                )}
               </select>
             </label>
             <label>

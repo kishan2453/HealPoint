@@ -7,6 +7,7 @@ import webmessageModel from "../models/webMessage.js";
 import { createNotification } from "../utils/createNotification.js";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
+import { buildDoctorPortalCredentials } from "../utils/doctorCredentials.js";
 
 export const loginDoctor = async (req, res) => {
   try {
@@ -18,11 +19,20 @@ export const loginDoctor = async (req, res) => {
       });
     }
 
-    const doctor = await doctorModel.findOne({ email }).select("+password");
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const doctor = await doctorModel.findOne({ email: normalizedEmail }).select("+password");
+
     if (!doctor) {
       return res.status(404).send({
         success: false,
         message: "Doctor not found",
+      });
+    }
+
+    if (["Suspended", "Blocked"].includes(doctor.verificationStatus)) {
+      return res.status(403).send({
+        success: false,
+        message: `Doctor account is ${doctor.verificationStatus.toLowerCase()}`,
       });
     }
 
@@ -34,16 +44,19 @@ export const loginDoctor = async (req, res) => {
       });
     }
 
-    const token = jwt.sign({ id: doctor._id }, process.env.JWT_SECRET, {
+    const token = jwt.sign({ id: doctor._id, doctorId: doctor._id, role: "doctor" }, process.env.JWT_SECRET, {
       expiresIn: "7d",
     });
 
     doctor.password = undefined;
+    const safeDoctor = doctor.toObject();
+    delete safeDoctor.password;
+    safeDoctor.portalEmail = doctor.email || buildDoctorPortalCredentials(doctor).email;
     res.status(200).send({
       success: true,
       message: "Login successful",
       token,
-      doctor,
+      doctor: safeDoctor,
     });
   } catch (error) {
     console.log(error);
@@ -67,6 +80,29 @@ const normalizeStatus = (status) => {
   if (status === "accepted") return "confirmed";
   if (status === "rejected" || status === "cancelled") return "cancel";
   return status;
+};
+
+const doctorNotificationByStatus = {
+  confirmed: {
+    type: "appointment_accepted",
+    title: "Appointment accepted",
+    priority: "normal",
+  },
+  completed: {
+    type: "appointment_completed",
+    title: "Appointment completed",
+    priority: "normal",
+  },
+  cancel: {
+    type: "appointment_rejected",
+    title: "Appointment rejected or cancelled",
+    priority: "high",
+  },
+  missed: {
+    type: "appointment_missed",
+    title: "Appointment marked missed",
+    priority: "high",
+  },
 };
 
 const parseSlotDate = (slotDate = "") => {
@@ -265,16 +301,43 @@ export const updateDoctorAppointmentStatus = async (req, res) => {
     });
     await appointment.save();
 
-    await createNotification({
+    const [patient, doctor] = await Promise.all([
+      userModel.findById(appointment.userId).select("name email phone"),
+      doctorModel.findById(doctorId).select("name"),
+    ]);
+    const notificationMeta = doctorNotificationByStatus[nextStatus] || {
       type: "appointment_status",
       title: `Appointment ${statusLabels[nextStatus] || nextStatus}`,
-      message: `Doctor updated appointment to ${statusLabels[nextStatus] || nextStatus}.${reason ? ` Reason: ${reason}` : ""}`,
       priority: nextStatus === "cancel" ? "high" : "normal",
+    };
+
+    await createNotification({
+      type: notificationMeta.type,
+      title: notificationMeta.title,
+      message: `Dr. ${doctor?.name || "Doctor"} updated ${patient?.name || "patient"} appointment to ${statusLabels[nextStatus] || nextStatus}.${reason ? ` Reason: ${reason}` : ""}`,
+      priority: notificationMeta.priority,
       link: `/doctor-panel/${doctorId}`,
       actorName: "Doctor",
       refModel: "appointment",
       refId: appointment._id,
     });
+
+    if (
+      nextStatus === "completed" &&
+      appointment.paymentMethod === "cash" &&
+      appointment.paymentStatus === "paid"
+    ) {
+      await createNotification({
+        type: "payment_success",
+        title: "Payment successful",
+        message: `${patient?.name || "Patient"} cash payment was marked paid by Dr. ${doctor?.name || "Doctor"}.`,
+        priority: "normal",
+        link: `/appointment-details/${appointment._id}`,
+        actorName: "Doctor",
+        refModel: "appointment",
+        refId: appointment._id,
+      });
+    }
 
     res.status(200).send({ success: true, message: "Appointment status updated", appointment });
   } catch (error) {
@@ -324,6 +387,21 @@ export const rescheduleDoctorAppointment = async (req, res) => {
     });
     await appointment.save();
 
+    const [patient, doctor] = await Promise.all([
+      userModel.findById(appointment.userId).select("name"),
+      doctorModel.findById(doctorId).select("name"),
+    ]);
+    await createNotification({
+      type: "appointment_rescheduled",
+      title: "Appointment rescheduled",
+      message: `Dr. ${doctor?.name || "Doctor"} rescheduled ${patient?.name || "patient"} appointment from ${oldDate} at ${oldTime} to ${slotDate} at ${slotTime}.${reason ? ` Reason: ${reason}` : ""}`,
+      priority: "high",
+      link: `/doctor-panel/${doctorId}`,
+      actorName: "Doctor",
+      refModel: "appointment",
+      refId: appointment._id,
+    });
+
     res.status(200).send({ success: true, message: "Appointment rescheduled", appointment });
   } catch (error) {
     console.log(error);
@@ -352,6 +430,17 @@ export const saveDoctorPrescription = async (req, res) => {
       );
     }
     await appointment.save();
+
+    await createNotification({
+      type: reports?.length ? "report_uploaded" : "prescription_uploaded",
+      title: reports?.length ? "Medical report uploaded" : "Prescription updated",
+      message: `Doctor updated notes, prescription, or reports for appointment ${appointment._id}.`,
+      priority: "normal",
+      link: `/doctor-panel/${doctorId}`,
+      actorName: "Doctor",
+      refModel: "appointment",
+      refId: appointment._id,
+    });
 
     res.status(200).send({ success: true, message: "Prescription and reports saved", appointment });
   } catch (error) {

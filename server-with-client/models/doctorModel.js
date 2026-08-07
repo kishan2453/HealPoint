@@ -34,6 +34,8 @@ const doctorSchema = new mongoose.Schema(
       type: String,
       required: [true, "email is required"],
       unique: true,
+      lowercase: true,
+      trim: true,
     },
     password: {
       type: String,
@@ -41,9 +43,17 @@ const doctorSchema = new mongoose.Schema(
       select: false,
     },
     image: { type: String },
+    coverBanner: { type: String },
+    hdProfilePicture: { type: String },
     signatureImage: { type: String },
     phone: { type: String, trim: true },
     address: { type: String, trim: true },
+    role: {
+      type: String,
+      enum: ["doctor"],
+      default: "doctor",
+      immutable: true,
+    },
     hospitalId: { type: mongoose.Schema.Types.ObjectId, ref: "hospital" },
     hospitalName: { type: String, trim: true, default: "Anand Hospital" },
     clinicInfo: {
@@ -98,12 +108,59 @@ const doctorSchema = new mongoose.Schema(
     },
     languages: { type: [String], default: ["English", "Hindi"] },
     qualification: { type: String, trim: true },
+    biography: { type: String, trim: true },
+    qualificationTimeline: [
+      {
+        title: { type: String, trim: true },
+        institute: { type: String, trim: true },
+        year: { type: String, trim: true },
+        description: { type: String, trim: true },
+      },
+    ],
+    educationTimeline: [
+      {
+        title: { type: String, trim: true },
+        institute: { type: String, trim: true },
+        year: { type: String, trim: true },
+        description: { type: String, trim: true },
+      },
+    ],
+    experienceTimeline: [
+      {
+        title: { type: String, trim: true },
+        hospital: { type: String, trim: true },
+        startYear: { type: String, trim: true },
+        endYear: { type: String, trim: true },
+        description: { type: String, trim: true },
+      },
+    ],
+    awards: { type: [String], default: [] },
+    achievements: { type: [String], default: [] },
+    researchPapers: { type: [String], default: [] },
+    publications: { type: [String], default: [] },
     registrationNumber: { type: String, trim: true },
     verificationStatus: {
       type: String,
-      enum: ["Pending", "Verified", "Rejected", "Suspended", "Blocked"],
+      enum: ["Pending", "Verified", "Rejected", "Correction Requested", "Suspended", "Blocked"],
       default: "Pending",
     },
+    verificationDate: { type: Date },
+    verifiedAt: { type: Date },
+    verificationNotes: { type: String, trim: true },
+    verificationLogs: [
+      {
+        status: {
+          type: String,
+          enum: ["Pending", "Verified", "Rejected", "Correction Requested", "Suspended", "Blocked"],
+          required: true,
+        },
+        note: { type: String, trim: true },
+        requestedDocuments: { type: [String], default: [] },
+        changedBy: { type: mongoose.Schema.Types.ObjectId, ref: "user" },
+        changedByName: { type: String, trim: true },
+        createdAt: { type: Date, default: Date.now },
+      },
+    ],
     medicalCouncilRegistrationNumber: { type: String, trim: true },
     governmentRegistrationNumber: { type: String, trim: true },
     medicalLicenseUrl: { type: String },
@@ -143,6 +200,13 @@ doctorSchema.methods.matchPassword = async function (enteredPassword) {
 
 doctorSchema.index({ speciality: 1, available: 1, rating: -1 });
 doctorSchema.index({ hospitalId: 1, speciality: 1, available: 1 });
+doctorSchema.index({
+  name: "text",
+  speciality: "text",
+  department: "text",
+  hospitalName: "text",
+  languages: "text",
+});
 
 const doctorModel = mongoose.model("doctor", doctorSchema);
 

@@ -161,8 +161,11 @@ export const defaultHospitals = [
     rating: 4.4,
     reviewCount: 201,
   },
-].map((hospital) => ({
+].map((hospital, index) => ({
   ...hospital,
+  beds: [180, 260, 210, 140, 175, 130][index] || 120,
+  icuBeds: [32, 48, 36, 18, 24, 16][index] || 20,
+  emergencyFacility: true,
   facilitiesInfo: {
     ambulance: true,
     icu: true,

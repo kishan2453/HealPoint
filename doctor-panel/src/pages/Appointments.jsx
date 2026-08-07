@@ -12,14 +12,24 @@ export default function Appointments() {
   const [error, setError] = useState(null);
   const query = useQuery();
   const filter = query.get("filter") || "";
+  const stored = JSON.parse(localStorage.getItem("doctorApp") || "null");
+  const doctorId = stored?.doctor?._id;
 
   const fetchAppointments = async () => {
       setLoading(true);
       setError(null);
       try {
-        const q = filter ? `?status=${filter}` : "";
-        const res = await api.get(`/api/v1/doctor-panel/appointments${q}`);
-        setAppointments(res.data.appointments || []);
+        const res = await api.get(`/api/v1/doctor/panel/${doctorId}`);
+        const dashboard = res.data.dashboard || {};
+        const source =
+          filter === "today"
+            ? dashboard.todayAppointments
+            : filter === "upcoming"
+              ? dashboard.upcomingAppointments
+              : filter === "pending"
+                ? dashboard.pendingAppointments
+                : dashboard.allAppointments;
+        setAppointments(source || []);
       } catch (err) {
         setError(err.response?.data?.message || err.message);
       } finally {
@@ -30,20 +40,27 @@ export default function Appointments() {
   useEffect(() => {
     fetchAppointments();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filter]);
+  }, [filter, doctorId]);
 
-  const updateStatus = async (id, status) => {
-      if (!window.confirm(`Confirm to set status to ${status}?`)) return;
+  const updateStatus = async (id, status, label = status) => {
+      if (!window.confirm(`Confirm to ${label}?`)) return;
       try {
-        const body = { status };
         if (status === "rescheduled") {
-          const toDate = prompt("Enter new date (YYYY-MM-DD):");
-          const toTime = prompt("Enter new time (HH:MM):");
-          if (!toDate || !toTime) return alert("Reschedule cancelled");
-          body.toDate = toDate;
-          body.toTime = toTime;
+          const slotDate = prompt("Enter new date (DD-MM-YYYY):");
+          const slotTime = prompt("Enter new time (HH:MM AM/PM):");
+          if (!slotDate || !slotTime) return alert("Reschedule cancelled");
+          const reason = prompt("Reason for reschedule:") || "";
+          const res = await api.patch(`/api/v1/doctor/panel/${doctorId}/appointment/${id}/reschedule`, {
+            slotDate,
+            slotTime,
+            reason,
+          });
+          alert(res.data.message || "Updated");
+          fetchAppointments();
+          return;
         }
-        const res = await api.patch(`/api/v1/doctor-panel/appointment/${id}/status`, body);
+        const reason = ["cancel", "rejected"].includes(status) ? prompt("Reason:") || "" : "";
+        const res = await api.patch(`/api/v1/doctor/panel/${doctorId}/appointment/${id}/status`, { status, reason });
         alert(res.data.message || "Updated");
         fetchAppointments();
       } catch (err) {
@@ -68,13 +85,15 @@ export default function Appointments() {
             <div style={{ marginTop: 8 }}>
               <Link to={`/appointments/${a._id}`}>Details</Link>
               {" | "}
-              {a.status !== "confirmed" && <button onClick={() => updateStatus(a._id, "confirmed")}>Accept</button>}
+              {a.status !== "confirmed" && <button onClick={() => updateStatus(a._id, "confirmed", "accept this appointment")}>Accept</button>}
               {" "}
-              {a.status !== "cancel" && <button onClick={() => updateStatus(a._id, "cancel")}>Reject</button>}
+              {a.status !== "cancel" && <button onClick={() => updateStatus(a._id, "rejected", "reject this appointment")}>Reject</button>}
               {" "}
-              <button onClick={() => updateStatus(a._id, "rescheduled")}>Reschedule</button>
+              {a.status !== "cancel" && <button onClick={() => updateStatus(a._id, "cancel", "cancel this appointment")}>Cancel</button>}
               {" "}
-              {a.status !== "completed" && <button onClick={() => updateStatus(a._id, "completed")}>Complete</button>}
+              <button onClick={() => updateStatus(a._id, "rescheduled", "reschedule this appointment")}>Reschedule</button>
+              {" "}
+              {a.status !== "completed" && <button onClick={() => updateStatus(a._id, "completed", "complete this appointment")}>Complete</button>}
             </div>
           </li>
         ))}

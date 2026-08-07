@@ -2658,6 +2658,208 @@ body.site-dark .calendar-day:hover:not(.leave) {
     }
 }
 
+.booking-doctor-header {
+    position: relative;
+    overflow: hidden;
+}
+
+.booking-doctor-header .doctor-cover-banner {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: clamp(150px, 24vw, 260px);
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.professional-profile-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(240px, 0.7fr) minmax(240px, 0.7fr);
+    gap: 14px;
+    margin: 18px 0;
+}
+
+.professional-profile-panel article {
+    display: grid;
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid rgba(15, 23, 42, 0.1);
+    border-radius: 8px;
+    background: #ffffff;
+}
+
+.professional-profile-panel h2 {
+    margin: 0;
+    color: #0f172a;
+    font-size: 1.05rem;
+}
+
+.professional-profile-panel p,
+.professional-profile-panel span,
+.professional-profile-panel small {
+    color: #475569;
+}
+
+.profile-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.profile-chip-row span,
+.profile-lists span,
+.profile-lists a {
+    display: inline-flex;
+    width: max-content;
+    max-width: 100%;
+    padding: 7px 9px;
+    border-radius: 999px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    text-decoration: none;
+    font-size: 0.86rem;
+    font-weight: 800;
+}
+
+.profile-timeline div {
+    display: grid;
+    gap: 4px;
+    padding-left: 12px;
+    border-left: 3px solid #2563eb;
+}
+
+.profile-lists div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+@media (max-width: 920px) {
+    .professional-profile-panel {
+        grid-template-columns: 1fr;
+    }
+}
+
+.hospital-card-actions,
+.advanced-doctor-search {
+    display: grid;
+    gap: 10px;
+}
+
+.hospital-card-actions {
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    margin-top: auto;
+}
+
+.hospital-card-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 38px;
+    border: 1px solid rgba(37, 99, 235, 0.22);
+    border-radius: 8px;
+    background: #ffffff;
+    color: #1d4ed8;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.hospital-card-actions button:first-child,
+.hospital-card-actions button.active {
+    background: #2563eb;
+    color: #ffffff;
+}
+
+.hospital-comparison-panel {
+    display: grid;
+    gap: 14px;
+    margin-top: 18px;
+    padding: 18px;
+    border: 1px solid rgba(15, 23, 42, 0.1);
+    border-radius: 8px;
+    background: #ffffff;
+}
+
+.hospital-comparison-panel h3 {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    color: #0f172a;
+}
+
+.hospital-comparison-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 12px;
+}
+
+.hospital-comparison-grid article {
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid rgba(15, 23, 42, 0.1);
+    border-radius: 8px;
+}
+
+.hospital-comparison-grid article > img {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.hospital-comparison-grid span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: #334155;
+    font-size: 0.92rem;
+}
+
+.comparison-gallery {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+
+.comparison-gallery img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+.advanced-doctor-search {
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    margin: 14px 0 18px;
+    padding: 12px;
+    border: 1px solid rgba(15, 23, 42, 0.1);
+    border-radius: 8px;
+    background: #ffffff;
+}
+
+.advanced-doctor-search input,
+.advanced-doctor-search select {
+    width: 100%;
+    min-height: 40px;
+    border: 1px solid rgba(15, 23, 42, 0.16);
+    border-radius: 8px;
+    padding: 0 10px;
+    color: #0f172a;
+    background: #ffffff;
+}
+
+.advanced-doctor-search label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 40px;
+    color: #334155;
+    font-weight: 800;
+}
+
 /* Premium doctor profile modal final pass */
 .doctor-profile-modal-backdrop {
     background: rgba(15, 23, 42, 0.42) !important;

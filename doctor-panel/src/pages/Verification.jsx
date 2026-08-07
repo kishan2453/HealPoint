@@ -35,7 +35,9 @@ const Verification = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const formData = new FormData();
-    const doctorId = "your_doctor_id"; // Replace with actual doctor ID from auth context or props
+    const stored = JSON.parse(localStorage.getItem("doctorApp") || "null");
+    const doctorId = stored?.doctor?._id;
+    if (!doctorId) return;
 
     // Append all files to FormData
     Object.entries(files).forEach(([key, value]) => {
@@ -49,7 +51,7 @@ const Verification = () => {
     });
 
     try {
-      const res = await api.post(`/doctors/upload-documents/${doctorId}`, formData, {
+      const res = await api.post(`/api/v1/doctor/upload-documents/${doctorId}`, formData, {
         headers: {
           "Content-Type": "multipart/form-data",
         },

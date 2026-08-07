@@ -27,37 +27,38 @@ import {
 } from "../controllers/userController.js";
 import { isAdmin, userAuth } from "../middlewares/authMiddlewares.js";
 import upload from "../middlewares/multer.js";
+import { authRateLimit, writeRateLimit } from "../middlewares/security.js";
 
 const router = express();
 
 //REGISTER || POST
-router.post("/register", userRegister);
+router.post("/register", authRateLimit, userRegister);
 
 //LOGIN || POST
-router.post("/login", userLogin);
+router.post("/login", authRateLimit, userLogin);
 
 //FORGOT PASSWORD || POST
-router.post("/forgot-password", forgotPassword);
+router.post("/forgot-password", authRateLimit, forgotPassword);
 
 //VERIFY OTP || POST
-router.post("/verify-otp", verifyOTP);
+router.post("/verify-otp", authRateLimit, verifyOTP);
 
 //RESET PASSWORD || POST
-router.post("/reset-password", resetPassword);
+router.post("/reset-password", authRateLimit, resetPassword);
 
 //ADMIN FORGOT PASSWORD WITH MOBILE OTP || POST
-router.post("/admin/forgot-password/send-otp", sendAdminPasswordOTP);
-router.post("/admin/forgot-password/verify-otp", verifyAdminPasswordOTP);
-router.post("/admin/forgot-password/reset", resetAdminPasswordWithOTP);
+router.post("/admin/forgot-password/send-otp", authRateLimit, sendAdminPasswordOTP);
+router.post("/admin/forgot-password/verify-otp", authRateLimit, verifyAdminPasswordOTP);
+router.post("/admin/forgot-password/reset", authRateLimit, resetAdminPasswordWithOTP);
 
 //LOGOUT || POST
 router.post("/logout", userAuth, userLogout);
 
 //UPDATE PROFILE || PATCH
-router.patch("/update/:id", userAuth, upload.single("image"), updateUser);
+router.patch("/update/:id", userAuth, writeRateLimit, upload.single("image"), updateUser);
 
 //UPDATE PASSWORD || PATCH
-router.patch("/update-password/:id", userAuth, updatePassword);
+router.patch("/update-password/:id", userAuth, writeRateLimit, updatePassword);
 
 //GET ALL USERS || GET
 router.get("/get-all", userAuth, isAdmin, getAllUsers);

@@ -1,6 +1,7 @@
 import express from "express";
-import { isAdmin, userAuth } from "../middlewares/authMiddlewares.js";
+import { doctorAuth, isAdmin, optionalUserAuth, userAuth } from "../middlewares/authMiddlewares.js";
 import upload, { uploadDocument } from "../middlewares/multer.js";
+import { authRateLimit, writeRateLimit } from "../middlewares/security.js";
 import {
   addDoctor,
   deleteDoctor,
@@ -27,6 +28,7 @@ const router = express.Router();
 // ADD DOCTOR || POST
 router.post(
   "/add",
+  writeRateLimit,
   userAuth,
   isAdmin,
   upload.fields([
@@ -37,29 +39,36 @@ router.post(
 );
 
 // DOCTOR LOGIN || POST
-router.post("/login", loginDoctor);
+router.post("/login", authRateLimit, loginDoctor);
 
 //GET ALL DOCTOR || GET
-router.get("/get-all", userAuth, getAllDoctor);
+router.get("/get-all", optionalUserAuth, getAllDoctor);
 
 // DOCTOR PANEL || GET/PATCH
-router.get("/panel/:doctorId", getDoctorPanel);
+router.get("/panel/:doctorId", doctorAuth, getDoctorPanel);
 router.get(
   "/panel/:doctorId/patient/:patientId/history",
+  doctorAuth,
   getDoctorPatientHistory
 );
-router.patch("/panel/:doctorId/profile", updateDoctorPanelProfile);
-router.patch("/panel/:doctorId/availability", updateDoctorAvailability);
+router.patch("/panel/:doctorId/profile", doctorAuth, updateDoctorPanelProfile);
+router.patch("/panel/:doctorId/availability", doctorAuth, updateDoctorAvailability);
 router.patch(
   "/panel/:doctorId/appointment/:appointmentId/status",
+  doctorAuth,
+  writeRateLimit,
   updateDoctorAppointmentStatus
 );
 router.patch(
   "/panel/:doctorId/appointment/:appointmentId/reschedule",
+  doctorAuth,
+  writeRateLimit,
   rescheduleDoctorAppointment
 );
 router.post(
   "/panel/:doctorId/appointment/:appointmentId/prescription",
+  doctorAuth,
+  writeRateLimit,
   saveDoctorPrescription
 );
 
@@ -87,6 +96,7 @@ router.patch("/update-status/:id", userAuth, isAdmin, updateAvailableStatus);
 // UPLOAD DOCTOR DOCUMENTS || POST
 router.post(
   "/upload-documents/:id",
+  writeRateLimit,
   userAuth,
   uploadDocument,
   uploadDoctorDocuments
@@ -95,6 +105,7 @@ router.post(
 // UPDATE DOCTOR VERIFICATION STATUS || PATCH
 router.patch(
   "/update-verification-status/:id",
+  writeRateLimit,
   userAuth,
   isAdmin,
   updateDoctorVerificationStatus

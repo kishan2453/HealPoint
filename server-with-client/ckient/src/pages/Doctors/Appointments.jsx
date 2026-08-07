@@ -79,6 +79,8 @@ const isIndianPhoneNumber = (phone) => {
 
 const bookingSteps = ["Date", "Time", "Payment", "Confirm"];
 
+const profileTimeline = (items = [], fallback = []) => (items.length ? items : fallback);
+
 const Appointments = () => {
   const { id } = useParams();
   const [docInfo, setDocInfo] = useState(null);
@@ -326,8 +328,11 @@ const Appointments = () => {
       )}
 
       <section className="booking-doctor-header">
+        {docInfo?.coverBanner || docInfo?.hospitalId?.coverImage ? (
+          <img className="doctor-cover-banner" src={docInfo.coverBanner || docInfo.hospitalId.coverImage} alt={`${docInfo?.name || "Doctor"} cover`} />
+        ) : null}
         <img
-          src={getDoctorPortrait(docInfo)}
+          src={docInfo?.hdProfilePicture || getDoctorPortrait(docInfo)}
           alt={docInfo?.name || "Doctor"}
           width={96}
           height={112}
@@ -344,9 +349,69 @@ const Appointments = () => {
             <span><FaStar /> {Number(docInfo?.rating || 4.8).toFixed(1)}</span>
             <span><FaUserMd /> {docInfo?.experience || 5}+ yrs</span>
             <span><FaRupeeSign /> {docInfo?.fees || 500}</span>
-            <span><FaShieldAlt /> Verified</span>
+            <span><FaShieldAlt /> {docInfo?.verificationStatus === "Verified" ? "Verified" : "Verification pending"}</span>
           </div>
         </div>
+      </section>
+
+      <section className="professional-profile-panel">
+        <article className="profile-about">
+          <h2>About Doctor</h2>
+          <p>{docInfo?.about || "Professional doctor profile will appear here after admin updates the doctor record."}</p>
+          <p>{docInfo?.biography || docInfo?.qualification || docInfo?.degree}</p>
+          <div className="profile-chip-row">
+            {(docInfo?.languages || ["English", "Hindi"]).map((language) => <span key={language}>{language}</span>)}
+            {(docInfo?.consultationTypes || []).map((type) => <span key={type}>{type === "video" ? "Online Consultation" : "Offline Consultation"}</span>)}
+            <span>{docInfo?.hospitalId?.name || docInfo?.hospitalName || "Hospital"}</span>
+            <span>{docInfo?.department || docInfo?.speciality}</span>
+          </div>
+        </article>
+
+        <article className="profile-timeline">
+          <h2>Qualification Timeline</h2>
+          {profileTimeline(docInfo?.qualificationTimeline, [{ title: docInfo?.degree, institute: docInfo?.qualification, year: "Current" }]).map((item, index) => (
+            <div key={`${item.title}-${index}`}>
+              <strong>{item.title}</strong>
+              <span>{item.institute || item.hospital || "Medical education"}</span>
+              <small>{item.year || `${item.startYear || ""} ${item.endYear ? `- ${item.endYear}` : ""}`}</small>
+            </div>
+          ))}
+        </article>
+
+        <article className="profile-timeline">
+          <h2>Experience Timeline</h2>
+          {profileTimeline(docInfo?.experienceTimeline, [{ title: `${docInfo?.experience || 5}+ years experience`, hospital: docInfo?.hospitalName, year: "Clinical practice" }]).map((item, index) => (
+            <div key={`${item.title}-${index}`}>
+              <strong>{item.title}</strong>
+              <span>{item.hospital || item.institute || docInfo?.hospitalName}</span>
+              <small>{item.startYear || item.year || ""}{item.endYear ? ` - ${item.endYear}` : ""}</small>
+            </div>
+          ))}
+        </article>
+
+        <article className="profile-lists">
+          <h2>Certificates, Awards, Research</h2>
+          <div>
+            {(docInfo?.certificates || []).map((certificate) => (
+              <a key={certificate._id || certificate.name} href={certificate.fileUrl} target="_blank" rel="noreferrer">{certificate.name}</a>
+            ))}
+            {(docInfo?.awards || []).map((item) => <span key={item}>{item}</span>)}
+            {(docInfo?.achievements || []).map((item) => <span key={item}>{item}</span>)}
+            {(docInfo?.researchPapers || []).map((item) => <span key={item}>{item}</span>)}
+            {(docInfo?.publications || []).map((item) => <span key={item}>{item}</span>)}
+            {!docInfo?.certificates?.length && !docInfo?.awards?.length && !docInfo?.researchPapers?.length && <span>Profile records will appear after upload.</span>}
+          </div>
+        </article>
+
+        <article className="profile-lists">
+          <h2>Patient Feedback</h2>
+          <div>
+            {(docInfo?.patientFeedback || docInfo?.reviews || []).slice(0, 4).map((review) => (
+              <span key={review._id}>{review.rating} stars - {review.name}: {review.comment}</span>
+            ))}
+            {!docInfo?.reviews?.length && <span>No patient feedback yet.</span>}
+          </div>
+        </article>
       </section>
 
       <nav className="booking-stepper booking-stepper-compact" aria-label="Appointment booking progress">

@@ -40,6 +40,6 @@ export const uploadDocument = multer({
       cb(new Error("Only image and PDF files are allowed!"), false);
     }
   },
-}).array("documents", 12); ;
+}).any();
 
 export default upload;

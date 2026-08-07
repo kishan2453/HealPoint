@@ -69,8 +69,31 @@ const enrichHospitals = async (hospitals) => {
       doctorCount: hospitalDoctors.length,
       availableDoctorCount: hospitalDoctors.filter((doctor) => doctor.available).length,
       departments,
+      consultationFee:
+        Math.round(
+          hospitalDoctors.reduce((total, doctor) => total + Number(doctor.fees || 0), 0) /
+            Math.max(hospitalDoctors.length, 1)
+        ) || 0,
+      emergencyFacility: hospital.emergencyFacility ?? hospital.facilitiesInfo?.ambulance ?? true,
+      icu: hospital.facilitiesInfo?.icu ?? true,
+      beds: hospital.beds || 0,
+      icuBeds: hospital.icuBeds || 0,
+      specializations: [...new Set(hospitalDoctors.map((doctor) => doctor.speciality).filter(Boolean))],
     };
   });
+};
+
+const distanceKm = (from, to) => {
+  if (!from?.lat || !from?.lng || !to?.lat || !to?.lng) return null;
+  const radius = 6371;
+  const dLat = ((to.lat - from.lat) * Math.PI) / 180;
+  const dLng = ((to.lng - from.lng) * Math.PI) / 180;
+  const lat1 = (from.lat * Math.PI) / 180;
+  const lat2 = (to.lat * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.sin(dLng / 2) * Math.sin(dLng / 2) * Math.cos(lat1) * Math.cos(lat2);
+  return Number((radius * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(1));
 };
 
 export const getAllHospitals = async (req, res) => {
@@ -122,5 +145,51 @@ export const getHospitalDetails = async (req, res) => {
   } catch (error) {
     console.log(error);
     res.status(500).send({ success: false, message: "Error in get hospital details API", error });
+  }
+};
+
+export const compareHospitals = async (req, res) => {
+  try {
+    await ensureDefaultHospitals();
+    const ids = String(req.query.ids || req.query.hospitals || "")
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean);
+
+    const query = ids.length
+      ? {
+          $or: [
+            { slug: { $in: ids } },
+            {
+              _id: {
+                $in: ids.filter((id) => mongoose.Types.ObjectId.isValid(id)),
+              },
+            },
+          ],
+          isActive: true,
+        }
+      : { isActive: true };
+
+    const hospitals = await hospitalModel.find(query).limit(6).sort({ rating: -1 });
+    const enrichedHospitals = await enrichHospitals(hospitals);
+    const origin =
+      req.query.lat && req.query.lng
+        ? { lat: Number(req.query.lat), lng: Number(req.query.lng) }
+        : null;
+
+    res.status(200).send({
+      success: true,
+      message: "Hospital comparison fetched successfully",
+      hospitals: enrichedHospitals.map((hospital) => ({
+        ...hospital,
+        distance:
+          origin && hospital.location
+            ? distanceKm(origin, hospital.location)
+            : hospital.location?.address || "Distance unavailable",
+      })),
+    });
+  } catch (error) {
+    console.log(error);
+    res.status(500).send({ success: false, message: "Error in hospital compare API", error });
   }
 };

@@ -1,108 +1,168 @@
-import React, { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import React, { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { FaBan, FaCheck, FaClock, FaFileAlt, FaHistory, FaPauseCircle, FaRedo, FaTimes } from "react-icons/fa";
 import API from "../../Api/API";
+import Layout from "../../components/Layout/Layout";
+
+const documentGroups = [
+  ["medicalLicenseUrl", "Medical License"],
+  ["mbbsCertificateUrl", "MBBS Certificate"],
+  ["mdMsCertificateUrl", "MD/MS Certificate"],
+  ["specializationCertificateUrl", "Specialization Certificate"],
+  ["governmentIdUrl", "Government ID"],
+  ["aadhaarPanUrl", "Aadhaar/PAN"],
+  ["hospitalAffiliationLetterUrl", "Hospital Affiliation Letter"],
+];
+
+const actionButtons = [
+  { status: "Verified", label: "Approve Doctor", icon: <FaCheck />, className: "approve" },
+  { status: "Rejected", label: "Reject Doctor", icon: <FaTimes />, className: "reject" },
+  { status: "Correction Requested", label: "Request Document Correction", icon: <FaRedo />, className: "correction" },
+  { status: "Suspended", label: "Suspend Doctor", icon: <FaPauseCircle />, className: "suspend" },
+  { status: "Blocked", label: "Block Doctor", icon: <FaBan />, className: "block" },
+];
 
 const DoctorVerificationDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [doctor, setDoctor] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [note, setNote] = useState("");
+  const [requestedDocuments, setRequestedDocuments] = useState("");
 
-  useEffect(() => {
-    const fetchDoctorDetails = async () => {
-      try {
-        const res = await API.get(`/doctors/get-details/${id}`);
-        setDoctor(res.data.doctor);
-        setLoading(false);
-      } catch (err) {
-        setError(err.message);
-        setLoading(false);
-      }
-    };
-
-    fetchDoctorDetails();
-  }, [id]);
-
-  const handleUpdateStatus = async (status) => {
+  const fetchDoctorDetails = async () => {
     try {
-      await API.patch(`/doctors/update-verification-status/${id}`, { status });
-      navigate("/doctors/verification");
+      const res = await API.get(`/doctor/get-details/${id}`);
+      setDoctor(res.data?.doctor);
     } catch (err) {
-      console.error("Failed to update status:", err);
+      setError(err?.response?.data?.message || err.message || "Unable to load doctor");
+    } finally {
+      setLoading(false);
     }
   };
 
-  const renderDocumentLink = (url, label) => {
-    if (!url) return <p>{label}: Not Uploaded</p>;
-    return (
-      <a href={url} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">
-        {label}
-      </a>
-    );
+  useEffect(() => {
+    fetchDoctorDetails();
+  }, [id]);
+
+  const documents = useMemo(() => {
+    if (!doctor) return [];
+    const fixed = documentGroups.map(([key, label]) => ({ label, url: doctor[key] })).filter((item) => item.url);
+    const experience = (doctor.experienceCertificatesUrls || []).map((url, index) => ({
+      label: `Experience Certificate ${index + 1}`,
+      url,
+    }));
+    const additional = (doctor.additionalCertificatesUrls || []).map((url, index) => ({
+      label: `Additional Certificate ${index + 1}`,
+      url,
+    }));
+    const certificates = (doctor.certificates || []).map((certificate) => ({
+      label: certificate.name,
+      url: certificate.fileUrl,
+    }));
+    return [...fixed, ...experience, ...additional, ...certificates];
+  }, [doctor]);
+
+  const handleUpdateStatus = async (status) => {
+    setSaving(true);
+    try {
+      const res = await API.patch(`/doctor/update-verification-status/${id}`, {
+        status,
+        note,
+        requestedDocuments: requestedDocuments.split(",").map((item) => item.trim()).filter(Boolean),
+      });
+      setDoctor(res.data?.doctor);
+      setNote("");
+      setRequestedDocuments("");
+      if (status === "Verified" || status === "Blocked") navigate("/doctors/verification");
+    } catch (err) {
+      setError(err?.response?.data?.message || "Failed to update status");
+    } finally {
+      setSaving(false);
+    }
   };
 
-  if (loading) return <div>Loading...</div>;
-  if (error) return <div>Error: {error}</div>;
-  if (!doctor) return <div>No doctor found.</div>;
+  if (loading) return <Layout><div className="admin-empty-state">Loading verification details...</div></Layout>;
+  if (error && !doctor) return <Layout><div className="admin-empty-state">{error}</div></Layout>;
+  if (!doctor) return <Layout><div className="admin-empty-state">No doctor found.</div></Layout>;
+
+  const verificationDate = doctor.verificationDate || doctor.verifiedAt || doctor.updatedAt;
 
   return (
-    <div className="container mx-auto p-4">
-      <h1 className="text-2xl font-bold mb-4">Doctor Verification Details</h1>
-      <div className="bg-white shadow-md rounded-lg p-6">
-        <h2 className="text-xl font-semibold mb-2">{doctor.name}</h2>
-        <p><strong>Speciality:</strong> {doctor.speciality}</p>
-        <p><strong>Email:</strong> {doctor.email}</p>
-        <p><strong>Phone:</strong> {doctor.phone}</p>
-        <p><strong>Current Status:</strong> {doctor.verificationStatus}</p>
+    <Layout>
+      <main className="verification-details">
+        <Link className="admin-link-button light" to="/doctors/verification">Back to Verification</Link>
 
-        <div className="mt-4">
-          <h3 className="text-lg font-semibold">Documents</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
-            {renderDocumentLink(doctor.passportPhotoUrl, "Passport Photo")}
-            {renderDocumentLink(doctor.medicalCouncilRegistrationUrl, "Medical Council Registration")}
-            {renderDocumentLink(doctor.governmentRegistrationUrl, "Government Registration")}
-            {renderDocumentLink(doctor.medicalLicenseUrl, "Medical License")}
-            {renderDocumentLink(doctor.mbbsCertificateUrl, "MBBS Certificate")}
-            {renderDocumentLink(doctor.mdMsCertificateUrl, "MD/MS Certificate")}
-            {renderDocumentLink(doctor.specializationCertificateUrl, "Specialization Certificate")}
-            {renderDocumentLink(doctor.governmentIdUrl, "Government ID")}
-            {renderDocumentLink(doctor.aadhaarPanUrl, "Aadhaar/PAN")}
-            {renderDocumentLink(doctor.hospitalAffiliationLetterUrl, "Hospital Affiliation Letter")}
-            <div>
-              <h4 className="font-semibold">Experience Certificates:</h4>
-              {doctor.experienceCertificatesUrls?.length > 0 ? (
-                doctor.experienceCertificatesUrls.map((url, index) => (
-                  <div key={index}>{renderDocumentLink(url, `Certificate ${index + 1}`)}</div>
-                ))
-              ) : (
-                <p>Not Uploaded</p>
-              )}
-            </div>
-            <div>
-              <h4 className="font-semibold">Additional Certificates:</h4>
-              {doctor.additionalCertificatesUrls?.length > 0 ? (
-                doctor.additionalCertificatesUrls.map((url, index) => (
-                  <div key={index}>{renderDocumentLink(url, `Certificate ${index + 1}`)}</div>
-                ))
-              ) : (
-                <p>Not Uploaded</p>
-              )}
+        <section className="verification-profile">
+          <img src={doctor.hdProfilePicture || doctor.image} alt={doctor.name} />
+          <div>
+            <span className={`verification-badge ${doctor.verificationStatus?.toLowerCase().replace(/\s+/g, "-")}`}>{doctor.verificationStatus}</span>
+            <h1>{doctor.name}</h1>
+            <p>{doctor.speciality} | {doctor.department || "Department not assigned"} | {doctor.hospitalId?.name || doctor.hospitalName}</p>
+            <div className="verification-meta">
+              <span>Email: {doctor.email}</span>
+              <span>Phone: {doctor.phone || "Not added"}</span>
+              <span>Verification Date: {verificationDate ? new Date(verificationDate).toLocaleString("en-IN") : "Not reviewed"}</span>
+              <span>Registration: {doctor.registrationNumber || doctor.medicalCouncilRegistrationNumber || "Not added"}</span>
             </div>
           </div>
-        </div>
+        </section>
 
-        <div className="mt-6">
-          <h3 className="text-lg font-semibold">Actions</h3>
-          <div className="flex space-x-2 mt-2">
-            <button onClick={() => handleUpdateStatus("Verified")} className="px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600">Verify</button>
-            <button onClick={() => handleUpdateStatus("Rejected")} className="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600">Reject</button>
-            <button onClick={() => handleUpdateStatus("Suspended")} className="px-4 py-2 bg-yellow-500 text-white rounded hover:bg-yellow-600">Suspend</button>
-            <button onClick={() => handleUpdateStatus("Blocked")} className="px-4 py-2 bg-gray-700 text-white rounded hover:bg-gray-800">Block</button>
+        {error && <div className="admin-empty-state">{error}</div>}
+
+        <section className="verification-layout">
+          <article className="verification-card">
+            <h2><FaFileAlt /> Uploaded Documents</h2>
+            <div className="verification-doc-grid">
+              {documents.length ? documents.map((doc) => (
+                <a key={`${doc.label}-${doc.url}`} href={doc.url} target="_blank" rel="noopener noreferrer">
+                  <FaFileAlt />
+                  <span>{doc.label}</span>
+                  <small>Open document</small>
+                </a>
+              )) : <p>No verification documents uploaded yet.</p>}
+            </div>
+          </article>
+
+          <article className="verification-card action-panel">
+            <h2>Admin Actions</h2>
+            <textarea value={note} onChange={(event) => setNote(event.target.value)} placeholder="Verification note, rejection reason, suspension reason, or correction instruction" />
+            <input value={requestedDocuments} onChange={(event) => setRequestedDocuments(event.target.value)} placeholder="Correction documents needed, comma separated" />
+            <div className="verification-action-grid">
+              {actionButtons.map((action) => (
+                <button
+                  key={action.status}
+                  type="button"
+                  className={`verification-action ${action.className}`}
+                  onClick={() => handleUpdateStatus(action.status)}
+                  disabled={saving}
+                >
+                  {action.icon} {saving ? "Saving..." : action.label}
+                </button>
+              ))}
+            </div>
+          </article>
+        </section>
+
+        <section className="verification-card">
+          <h2><FaHistory /> Verification History</h2>
+          <div className="verification-history">
+            {(doctor.verificationLogs || []).slice().reverse().map((log) => (
+              <article key={log._id || `${log.status}-${log.createdAt}`}>
+                <span><FaClock /> {new Date(log.createdAt).toLocaleString("en-IN")}</span>
+                <strong>{log.status}</strong>
+                <p>{log.note || "No note added."}</p>
+                {log.requestedDocuments?.length > 0 && <small>Requested: {log.requestedDocuments.join(", ")}</small>}
+                <em>By {log.changedByName || "Admin"}</em>
+              </article>
+            ))}
+            {!doctor.verificationLogs?.length && <p>No verification logs yet.</p>}
           </div>
-        </div>
-      </div>
-    </div>
+        </section>
+      </main>
+    </Layout>
   );
 };
 
