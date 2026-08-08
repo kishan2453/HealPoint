@@ -55,9 +55,16 @@ export const isAdmin = async (req, res, next) => {
         success: false,
         message: "Unatuhorized Access",
       });
-    } else {
-      next();
     }
+    req.admin = user;
+    req.user = {
+      ...req.user,
+      isAdmin: true,
+      role: user.role,
+      hospitalId: user.hospitalId,
+      isSuperAdmin: user.role === "Super Admin" || !user.hospitalId,
+    };
+    next();
   } catch (error) {
     console.log(error);
     res.status(402).send({
@@ -117,4 +124,9 @@ export const doctorAuth = async (req, res, next) => {
       message: "Doctor login session has expired. Please login again.",
     });
   }
+};
+
+export const getHospitalScope = (req) => {
+  if (!req.user?.isAdmin || req.user?.isSuperAdmin) return {};
+  return req.user?.hospitalId ? { hospitalId: req.user.hospitalId } : { hospitalId: null };
 };

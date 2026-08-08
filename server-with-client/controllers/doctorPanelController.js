@@ -7,7 +7,162 @@ import webmessageModel from "../models/webMessage.js";
 import { createNotification } from "../utils/createNotification.js";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
-import { buildDoctorPortalCredentials } from "../utils/doctorCredentials.js";
+import hospitalModel from "../models/hospitalModel.js";
+import { ensureDefaultHospitals } from "./hospitalController.js";
+
+const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const phoneRegex = /^[6-9]\d{9}$/;
+const strongPasswordRegex = /^.{6,}$/;
+
+const getClientInfo = (req) => ({
+  ip: req.headers["x-forwarded-for"]?.split(",")?.[0] || req.ip || req.socket?.remoteAddress || "",
+  userAgent: req.get("user-agent") || "",
+});
+
+const specialityAliases = {
+  cardiology: "Cardiologist",
+  cardiologist: "Cardiologist",
+  orthopedic: "Orthopedic",
+  orthopedics: "Orthopedic",
+  dentist: "Dentist",
+  dental: "Dentist",
+  neurology: "Neurologist",
+  neurologist: "Neurologist",
+  dermatology: "Dermatologist",
+  dermatologist: "Dermatologist",
+  pediatrics: "Pediatrician",
+  pediatrician: "Pediatrician",
+  psychiatry: "Psychiatrist",
+  psychiatrist: "Psychiatrist",
+  ent: "ENT Specialist",
+  "ent specialist": "ENT Specialist",
+  ophthalmology: "Eye Specialist",
+  "eye specialist": "Eye Specialist",
+  physician: "General Physician",
+  "general physician": "General Physician",
+  surgeon: "Surgeon",
+};
+
+const normalizeSpeciality = (value = "") => {
+  const trimmed = String(value).trim();
+  return specialityAliases[trimmed.toLowerCase()] || trimmed;
+};
+
+const sanitizeDoctor = (doctor) => {
+  const data = doctor?.toObject ? doctor.toObject() : { ...doctor };
+  if (data) delete data.password;
+  return data;
+};
+
+export const signupDoctor = async (req, res) => {
+  try {
+    const {
+      name,
+      email,
+      password,
+      confirmPassword,
+      phone,
+      hospitalId,
+      department,
+      category,
+      speciality,
+      specialization,
+      experience,
+    } = req.body || {};
+
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+    const normalizedPhone = String(phone || "").replace(/\D/g, "");
+    const rawSpecialization = String(specialization || speciality || department || category).trim();
+    const doctorSpeciality = normalizeSpeciality(department || category || rawSpecialization);
+    const doctorDepartment = normalizeSpeciality(department || category || doctorSpeciality);
+
+    if (!name?.trim() || !normalizedEmail || !password || !confirmPassword || !normalizedPhone || !hospitalId || !doctorDepartment || !doctorSpeciality || experience === undefined) {
+      return res.status(400).send({ success: false, message: "Please fill all required signup fields" });
+    }
+
+    if (!emailRegex.test(normalizedEmail)) {
+      return res.status(400).send({ success: false, message: "Please enter a valid email address like doctor@gmail.com" });
+    }
+
+    if (!phoneRegex.test(normalizedPhone)) {
+      return res.status(400).send({ success: false, message: "Please enter a valid 10-digit Indian mobile number" });
+    }
+
+    if (!strongPasswordRegex.test(password)) {
+      return res.status(400).send({ success: false, message: "Password must be at least 6 characters" });
+    }
+
+    if (password !== confirmPassword) {
+      return res.status(400).send({ success: false, message: "Password and confirm password do not match" });
+    }
+
+    const numericExperience = Number(experience);
+    if (!Number.isFinite(numericExperience) || numericExperience < 1 || numericExperience > 60) {
+      return res.status(400).send({ success: false, message: "Experience must be between 1 and 60 years" });
+    }
+
+    const exists = await doctorModel.findOne({ email: normalizedEmail });
+    if (exists) {
+      return res.status(409).send({ success: false, message: "Doctor with this email already exists" });
+    }
+
+    await ensureDefaultHospitals();
+    const hospital = await hospitalModel.findById(hospitalId);
+    if (!hospital) {
+      return res.status(400).send({ success: false, message: "Please select a valid hospital" });
+    }
+
+    const doctor = await doctorModel.create({
+      name: name.trim(),
+      email: normalizedEmail,
+      password,
+      phone: normalizedPhone,
+      hospitalId: hospital._id,
+      hospitalName: hospital.name,
+      department: doctorDepartment,
+      speciality: doctorSpeciality,
+      specialization: rawSpecialization,
+      experience: numericExperience,
+      role: "doctor",
+      verificationStatus: "Pending",
+      isActive: true,
+      degree: "Pending verification",
+      fees: 500,
+      about: `${name.trim()} has registered as a ${doctorSpeciality} and is pending admin verification.`,
+      gender: "Other",
+      address: hospital.location?.address || hospital.name,
+      available: false,
+      onlineStatus: "offline",
+    });
+
+    await createNotification({
+      type: "doctor_added",
+      title: "New doctor signup",
+      message: `Dr. ${doctor.name} signed up and is pending verification.`,
+      priority: "high",
+      link: `/doctors/verification/${doctor._id}`,
+      actorName: doctor.name,
+      refModel: "doctor",
+      refId: doctor._id,
+    });
+
+    res.status(201).send({
+      success: true,
+      message: "Doctor signup successful. Your account is pending admin verification.",
+      doctor: sanitizeDoctor(doctor),
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).send({ success: false, message: "Doctor with this email already exists" });
+    }
+    if (error.name === "ValidationError") {
+      const message = Object.values(error.errors || {}).map((item) => item.message).join(", ");
+      return res.status(400).send({ success: false, message: message || "Doctor signup validation failed" });
+    }
+    console.log(error);
+    res.status(500).send({ success: false, message: `Error in doctor signup: ${error.message}` });
+  }
+};
 
 export const loginDoctor = async (req, res) => {
   try {
@@ -29,6 +184,13 @@ export const loginDoctor = async (req, res) => {
       });
     }
 
+    if (!doctor.isActive) {
+      return res.status(403).send({
+        success: false,
+        message: "Doctor account is inactive. Please contact admin.",
+      });
+    }
+
     if (["Suspended", "Blocked"].includes(doctor.verificationStatus)) {
       return res.status(403).send({
         success: false,
@@ -38,20 +200,31 @@ export const loginDoctor = async (req, res) => {
 
     const isMatch = await bcrypt.compare(password, doctor.password);
     if (!isMatch) {
+      doctor.loginHistory = [
+        { ...getClientInfo(req), status: "failed", loggedInAt: new Date() },
+        ...(doctor.loginHistory || []),
+      ].slice(0, 25);
+      await doctor.save();
       return res.status(401).send({
         success: false,
         message: "Invalid credentials",
       });
     }
 
+    doctor.lastLoginAt = new Date();
+    doctor.loginHistory = [
+      { ...getClientInfo(req), status: "success", loggedInAt: doctor.lastLoginAt },
+      ...(doctor.loginHistory || []),
+    ].slice(0, 25);
+    await doctor.save();
+
     const token = jwt.sign({ id: doctor._id, doctorId: doctor._id, role: "doctor" }, process.env.JWT_SECRET, {
       expiresIn: "7d",
     });
 
     doctor.password = undefined;
-    const safeDoctor = doctor.toObject();
-    delete safeDoctor.password;
-    safeDoctor.portalEmail = doctor.email || buildDoctorPortalCredentials(doctor).email;
+    const safeDoctor = sanitizeDoctor(doctor);
+    safeDoctor.portalEmail = doctor.email;
     res.status(200).send({
       success: true,
       message: "Login successful",
@@ -64,6 +237,79 @@ export const loginDoctor = async (req, res) => {
       success: false,
       message: `Error in login api ${error.message}`,
     });
+  }
+};
+
+export const getDoctorHistory = async (req, res) => {
+  try {
+    const doctors = await doctorModel
+      .find({})
+      .select("name email phone hospitalId hospitalName department speciality specialization createdAt lastLoginAt loginHistory verificationStatus isActive onlineStatus")
+      .populate("hospitalId", "name")
+      .sort({ createdAt: -1 });
+
+    res.status(200).send({
+      success: true,
+      message: "Doctor history fetched successfully",
+      doctors,
+    });
+  } catch (error) {
+    console.log(error);
+    res.status(500).send({ success: false, message: "Error fetching doctor history", error });
+  }
+};
+
+export const forgotDoctorPassword = async (req, res) => {
+  try {
+    const { email } = req.body || {};
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+    if (!emailRegex.test(normalizedEmail)) {
+      return res.status(400).send({ success: false, message: "Please enter a valid registered email address" });
+    }
+
+    const doctor = await doctorModel.findOne({ email: normalizedEmail }).select("email name");
+    if (!doctor) {
+      return res.status(404).send({ success: false, message: "No doctor account found with this email" });
+    }
+
+    res.status(200).send({
+      success: true,
+      message: "Password reset request verified. Please contact the admin desk to issue a new password.",
+    });
+  } catch (error) {
+    console.log(error);
+    res.status(500).send({ success: false, message: "Error processing forgot password request" });
+  }
+};
+
+export const changeDoctorPassword = async (req, res) => {
+  try {
+    const { doctorId } = req.params;
+    const { currentPassword, newPassword, confirmPassword } = req.body || {};
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      return res.status(400).send({ success: false, message: "Please provide current, new and confirm password" });
+    }
+    if (newPassword !== confirmPassword) {
+      return res.status(400).send({ success: false, message: "New password and confirm password must match" });
+    }
+    if (!strongPasswordRegex.test(newPassword)) {
+      return res.status(400).send({ success: false, message: "Password must be at least 6 characters" });
+    }
+
+    const doctor = await doctorModel.findById(doctorId).select("+password");
+    if (!doctor) return res.status(404).send({ success: false, message: "Doctor not found" });
+
+    const isMatch = await bcrypt.compare(currentPassword, doctor.password);
+    if (!isMatch) {
+      return res.status(401).send({ success: false, message: "Current password is incorrect" });
+    }
+
+    doctor.password = newPassword;
+    await doctor.save();
+    res.status(200).send({ success: true, message: "Password changed successfully" });
+  } catch (error) {
+    console.log(error);
+    res.status(500).send({ success: false, message: "Error changing doctor password" });
   }
 };
 
@@ -449,6 +695,22 @@ export const saveDoctorPrescription = async (req, res) => {
   }
 };
 
+export const deleteDoctorReport = async (req, res) => {
+  try {
+    const { doctorId, appointmentId, reportId } = req.params;
+    const appointment = await appointmentModel.findOne({ _id: appointmentId, doctorId });
+    if (!appointment) return res.status(404).send({ success: false, message: "Appointment not found for this doctor" });
+    const before = appointment.medicalReports.length;
+    appointment.medicalReports = appointment.medicalReports.filter((report) => String(report._id) !== String(reportId));
+    if (appointment.medicalReports.length === before) return res.status(404).send({ success: false, message: "Report not found" });
+    await appointment.save();
+    res.status(200).send({ success: true, message: "Report deleted", appointment });
+  } catch (error) {
+    console.log(error);
+    res.status(500).send({ success: false, message: "Error deleting medical report" });
+  }
+};
+
 export const updateDoctorPanelProfile = async (req, res) => {
   try {
     const { doctorId } = req.params;
@@ -470,6 +732,13 @@ export const updateDoctorPanelProfile = async (req, res) => {
       "hospitalId",
       "hospitalName",
       "certificates",
+      "image",
+      "dob",
+      "gender",
+      "biography",
+      "specialization",
+      "languages",
+      "clinicInfo",
     ];
     const update = {};
     allowedFields.forEach((field) => {
@@ -493,7 +762,7 @@ export const updateDoctorPanelProfile = async (req, res) => {
 export const updateDoctorAvailability = async (req, res) => {
   try {
     const { doctorId } = req.params;
-    const { available, weeklySchedule, timeSlots, blockedHolidays, leaveDates, availabilitySchedule, slotDurationMinutes } = req.body;
+    const { available, weeklySchedule, timeSlots, blockedHolidays, leaveDates, availabilitySchedule, slotDurationMinutes, breakTimes } = req.body;
     const update = {};
     if (available !== undefined) update.available = Boolean(available);
     if (weeklySchedule !== undefined) update.weeklySchedule = weeklySchedule;
@@ -502,6 +771,7 @@ export const updateDoctorAvailability = async (req, res) => {
     if (leaveDates !== undefined) update.leaveDates = leaveDates;
     if (availabilitySchedule !== undefined) update.availabilitySchedule = availabilitySchedule;
     if (slotDurationMinutes !== undefined) update.slotDurationMinutes = Number(slotDurationMinutes);
+    if (breakTimes !== undefined) update.breakTimes = breakTimes;
 
     const doctor = await doctorModel.findByIdAndUpdate(doctorId, { $set: update }, { new: true, runValidators: true });
     if (!doctor) return res.status(404).send({ success: false, message: "Doctor not found" });
@@ -510,5 +780,20 @@ export const updateDoctorAvailability = async (req, res) => {
   } catch (error) {
     console.log(error);
     res.status(500).send({ success: false, message: "Error updating availability", error });
+  }
+};
+
+export const updateDoctorNotificationSettings = async (req, res) => {
+  try {
+    const { doctorId } = req.params;
+    const settingKeys = ["appointmentAlerts", "cancellationAlerts", "rescheduleAlerts", "completionAlerts", "securityAlerts"];
+    const notificationSettings = {};
+    settingKeys.forEach((key) => { if (req.body[key] !== undefined) notificationSettings[key] = Boolean(req.body[key]); });
+    const doctor = await doctorModel.findByIdAndUpdate(doctorId, { $set: { notificationSettings } }, { new: true, runValidators: true });
+    if (!doctor) return res.status(404).send({ success: false, message: "Doctor not found" });
+    res.status(200).send({ success: true, message: "Notification settings updated", notificationSettings: doctor.notificationSettings });
+  } catch (error) {
+    console.log(error);
+    res.status(500).send({ success: false, message: "Error updating notification settings" });
   }
 };

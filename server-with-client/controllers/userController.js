@@ -18,6 +18,9 @@ const sanitizeUser = (user) => {
   return userObject;
 };
 
+const getAdminHospitalId = (req) =>
+  req.user?.isAdmin && !req.user?.isSuperAdmin ? req.user.hospitalId : null;
+
 const getClientInfo = (req) => {
   const userAgent = req.get("user-agent") || "";
   const browser = /edg/i.test(userAgent)
@@ -364,10 +367,21 @@ export const updatePassword = async (req, res) => {
 //GET ALL USERS
 export const getAllUsers = async (req, res) => {
   try {
-    const users = await userModel.find({}).lean();
+    let userQuery = {};
+    let appointmentQuery = {};
+    if (req.user?.isAdmin && !req.user?.isSuperAdmin) {
+      appointmentQuery.hospitalId = req.user.hospitalId || null;
+      const scopedAppointments = await appointmentModel.find(appointmentQuery).select("userId").lean();
+      const scopedPatientIds = scopedAppointments.map((appointment) => appointment.userId).filter(Boolean);
+      userQuery = {
+        isAdmin: { $ne: true },
+        $or: [{ hospitalId: req.user.hospitalId || null }, { _id: { $in: scopedPatientIds } }],
+      };
+    }
+    const users = await userModel.find(userQuery).lean();
     const patientIds = users.map((user) => user._id);
     const appointments = await appointmentModel
-      .find({ userId: { $in: patientIds } })
+      .find({ userId: { $in: patientIds }, ...appointmentQuery })
       .select("_id appointmentId userId doctorId patientPhone slotDate slotTime status paymentStatus paymentMethod amount createdAt")
       .populate("doctorId", "name email phone speciality department")
       .lean();
@@ -533,6 +547,12 @@ export const getStats = async (req, res) => {
 export const getAnalytics = async (req, res) => {
   try {
     const { range = "7d" } = req.query;
+    const hospitalId = getAdminHospitalId(req);
+    const scopedAppointmentMatch = hospitalId ? { hospitalId } : {};
+    const scopedDoctorMatch = hospitalId ? { hospitalId } : {};
+    const scopedPatientMatch = hospitalId
+      ? { isAdmin: { $ne: true }, hospitalId }
+      : { isAdmin: { $ne: true } };
     const now = new Date();
     const startOfToday = new Date(now);
     startOfToday.setHours(0, 0, 0, 0);
@@ -569,25 +589,26 @@ export const getAnalytics = async (req, res) => {
       monthlyPatientAggregation,
     ] = await Promise.all([
       userModel
-        .find({ isAdmin: { $ne: true } })
+        .find(scopedPatientMatch)
         .select("name email createdAt")
         .sort({ createdAt: -1 }),
       doctorModel
-        .find({})
-        .select("name email speciality fees image rating reviewCount available updatedAt createdAt")
+        .find(scopedDoctorMatch)
+        .select("name email speciality fees image rating reviewCount available hospitalId updatedAt createdAt")
         .sort({ updatedAt: -1 }),
       reviewModel
         .find({ isHidden: { $ne: true }, isApproved: true })
         .select("doctorId rating")
         .lean(),
       appointmentModel
-        .find({})
+        .find(scopedAppointmentMatch)
         .populate("userId", "name email")
         .populate("doctorId", "name speciality")
         .sort({ createdAt: -1 }),
       appointmentModel.aggregate([
         {
           $match: {
+            ...scopedAppointmentMatch,
             createdAt: { $gte: graphStartMonth, $lt: startOfNextMonth },
           },
         },
@@ -621,7 +642,7 @@ export const getAnalytics = async (req, res) => {
       userModel.aggregate([
         {
           $match: {
-            isAdmin: { $ne: true },
+            ...scopedPatientMatch,
             createdAt: { $gte: graphStartMonth, $lt: startOfNextMonth },
           },
         },
@@ -1066,8 +1087,11 @@ export const updateAdminSettings = async (req, res) => {
 
 export const listAdmins = async (req, res) => {
   try {
+    const query = req.user?.isSuperAdmin
+      ? { isAdmin: true }
+      : { isAdmin: true, hospitalId: req.user?.hospitalId || null };
     const admins = await userModel
-      .find({ isAdmin: true })
+      .find(query)
       .select("-password")
       .sort({ createdAt: -1 });
     res.status(200).send({
@@ -1083,7 +1107,7 @@ export const listAdmins = async (req, res) => {
 
 export const createAdmin = async (req, res) => {
   try {
-    const { name, email, password, currentPassword, role = "Administrator" } = req.body;
+    const { name, email, password, currentPassword, role = "Hospital Admin", hospitalId } = req.body;
     const verified = await verifyCurrentAdminPassword(req.user.id, currentPassword);
     if (!verified.ok) {
       return res.status(verified.status).send({ success: false, message: verified.message });
@@ -1109,6 +1133,7 @@ export const createAdmin = async (req, res) => {
       password: hashedPassword,
       isAdmin: true,
       role: role.trim(),
+      hospitalId: req.user?.isSuperAdmin ? hospitalId || undefined : req.user?.hospitalId,
     });
 
     res.status(201).send({
@@ -1125,7 +1150,7 @@ export const createAdmin = async (req, res) => {
 export const updateAdmin = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, email, phone, role, currentPassword } = req.body;
+    const { name, email, phone, role, hospitalId, currentPassword } = req.body;
     const verified = await verifyCurrentAdminPassword(req.user.id, currentPassword);
     if (!verified.ok) {
       return res.status(verified.status).send({ success: false, message: verified.message });
@@ -1138,6 +1163,9 @@ export const updateAdmin = async (req, res) => {
     if (!target?.isAdmin) {
       return res.status(404).send({ success: false, message: "Admin not found" });
     }
+    if (!req.user?.isSuperAdmin && String(target.hospitalId || "") !== String(req.user?.hospitalId || "")) {
+      return res.status(403).send({ success: false, message: "Hospital admins can only manage their own hospital admins" });
+    }
     const normalizedEmail = email.toLowerCase().trim();
     const duplicate = await userModel.findOne({ email: normalizedEmail, _id: { $ne: id } });
     if (duplicate) {
@@ -1148,6 +1176,7 @@ export const updateAdmin = async (req, res) => {
     target.email = normalizedEmail;
     target.phone = phone?.trim() || "";
     target.role = role.trim();
+    target.hospitalId = req.user?.isSuperAdmin ? hospitalId || undefined : req.user?.hospitalId;
     await target.save();
 
     res.status(200).send({

@@ -6,6 +6,7 @@ import crypto from "crypto";
 import { createNotification } from "../utils/createNotification.js";
 import { notifyPaymentSms } from "../utils/sendSms.js";
 import { buildAppointmentDisplayId } from "../utils/appointmentDisplayId.js";
+import { getHospitalScope } from "../middlewares/authMiddlewares.js";
 
 const getAmountInPaise = (amount) => Math.round(Number(amount) * 100);
 
@@ -96,6 +97,7 @@ const slotDateRegex = /^\d{2}-\d{2}-\d{4}$/;
 const slotTimeRegex = /^(0?[1-9]|1[0-2]):[0-5][0-9]\s?(AM|PM)$/i;
 const phoneRegex = /^[6-9]\d{9}$/;
 const activeSlotStatuses = ["pending", "confirmed", "completed", "rescheduled"];
+const scopedAppointmentQuery = (req, query = {}) => ({ ...query, ...getHospitalScope(req) });
 
 const statusLabels = {
   pending: "Pending",
@@ -369,7 +371,7 @@ export const bookAppointment = async (req, res) => {
     }
 
     await userModel.findByIdAndUpdate(userId, {
-      $set: { lastActivityAt: new Date() },
+      $set: { lastActivityAt: new Date(), hospitalId: patient.hospitalId || doctor.hospitalId },
       $inc: { "appointmentStats.totalBookings": 1 },
     });
     await createNotification({
@@ -405,7 +407,7 @@ export const bookAppointment = async (req, res) => {
 export const getAllAppointments = async (req, res) => {
   try {
     const appointments = await appointmentModel
-      .find({})
+      .find(scopedAppointmentQuery(req))
       .populate("userId", "name email phone")
       .populate("doctorId", "name email phone speciality department hospitalName")
       .populate("hospitalId", "name slug logo location")
@@ -436,7 +438,7 @@ export const getAppointmentDetails = async (req, res) => {
         message: "Please Prvide Appointment ID",
       });
     }
-    const appointment = await appointmentModel.findById(id);
+    const appointment = await appointmentModel.findOne(scopedAppointmentQuery(req, { _id: id }));
     if (!appointment) {
       return res.status(404).send({
         success: false,
@@ -509,7 +511,7 @@ export const updateAppointmentSattus = async (req, res) => {
         message: "Please Prvide appoinmtent Status",
       });
     }
-    const appointment = await appointmentModel.findById(id);
+    const appointment = await appointmentModel.findOne(scopedAppointmentQuery(req, { _id: id }));
     if (!appointment) {
       return res.status(404).send({
         success: false,
@@ -660,9 +662,15 @@ export const getUserAppointments = async (req, res) => {
         message: "user not found",
       });
     }
+    if (String(user._id) !== String(req.user.id) && !req.user.isAdmin) {
+      return res.status(403).send({
+        success: false,
+        message: "You can only view your own appointments",
+      });
+    }
 
     const appoinmtent = await appointmentModel
-      .find({ userId: user?._id })
+      .find(scopedAppointmentQuery(req, { userId: user?._id }))
       .populate("doctorId", "name speciality department image rating reviewCount hospitalName")
       .populate("hospitalId", "name slug logo location")
       .sort({ createdAt: -1 });
@@ -693,7 +701,7 @@ export const getUserAppointmentDetails = async (req, res) => {
       });
     }
 
-    const appointment = await appointmentModel.findById(id);
+    const appointment = await appointmentModel.findOne(scopedAppointmentQuery(req, { _id: id }));
     if (!appointment) {
       return res.status(404).send({
         success: false,
@@ -831,7 +839,7 @@ export const rescheduleAppointment = async (req, res) => {
       });
     }
 
-    const appointment = await appointmentModel.findById(id);
+    const appointment = await appointmentModel.findOne(scopedAppointmentQuery(req, { _id: id }));
     if (!appointment) {
       return res.status(404).send({
         success: false,
@@ -1043,7 +1051,7 @@ export const verifyAppointmentPayment = async (req, res) => {
 export const refundAppointmentPayment = async (req, res) => {
   try {
     const { id } = req.params;
-    const appointment = await appointmentModel.findById(id);
+    const appointment = await appointmentModel.findOne(scopedAppointmentQuery(req, { _id: id }));
 
     if (!appointment) {
       return res.status(404).send({
@@ -1156,7 +1164,7 @@ export const uploadMedicalReport = async (req, res) => {
       });
     }
 
-    const appointment = await appointmentModel.findById(id);
+    const appointment = await appointmentModel.findOne(scopedAppointmentQuery(req, { _id: id }));
     if (!appointment) {
       return res.status(404).send({
         success: false,
@@ -1180,11 +1188,15 @@ export const uploadMedicalReport = async (req, res) => {
       });
     }
 
-    const authUser = await userModel.findById(userId).select("isAdmin");
+    const authUser = await userModel.findById(userId).select("isAdmin role hospitalId");
     const isOwner = String(appointment.userId) === String(userId);
-    const isAdminUser = Boolean(req.user?.isAdmin || authUser?.isAdmin);
+    const isSuperAdmin = authUser?.role === "Super Admin" || (authUser?.isAdmin && !authUser?.hospitalId);
+    const isHospitalAdminForAppointment =
+      authUser?.isAdmin &&
+      authUser?.hospitalId &&
+      String(authUser.hospitalId) === String(appointment.hospitalId);
 
-    if (!isOwner && !isAdminUser) {
+    if (!isOwner && !isSuperAdmin && !isHospitalAdminForAppointment) {
       return res.status(403).send({
         success: false,
         message: "Unauthorized to upload reports for this appointment",

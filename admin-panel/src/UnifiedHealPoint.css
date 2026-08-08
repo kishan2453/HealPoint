@@ -185,6 +185,25 @@ table thead th {
   font-weight: 850 !important;
 }
 
+.doctor-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.doctor-history-table {
+  min-width: 1180px;
+}
+
+.doctor-login-chip {
+  display: block;
+  margin: 3px 0;
+  color: #475569;
+  font-weight: 750;
+}
+
 .panel-card:hover,
 .metric-card:hover,
 .card:hover,

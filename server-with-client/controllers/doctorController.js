@@ -48,6 +48,8 @@ const doctorUpdateFields = [
   "hospitalName",
   "clinicInfo",
   "speciality",
+  "specialization",
+  "department",
   "onlineStatus",
   "availabilitySchedule",
   "leaveDates",
@@ -78,6 +80,13 @@ const validationMessage = (error) =>
   Object.values(error.errors || {})
     .map((item) => item.message)
     .join(", ");
+
+const scopedDoctorQuery = (req, query = {}) => {
+  if (req.user?.isAdmin && !req.user?.isSuperAdmin) {
+    return { ...query, hospitalId: req.user.hospitalId || null };
+  }
+  return query;
+};
 
 const escapeRegex = (value = "") => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -279,10 +288,12 @@ export const getAllDoctor = async (req, res) => {
   try {
     await ensureDefaultHospitals();
     const query = {};
-    const currentUser = req.user?.id ? await userModel.findById(req.user.id).select("isAdmin") : null;
+    const currentUser = req.user?.id ? await userModel.findById(req.user.id).select("isAdmin role hospitalId") : null;
 
     if (!currentUser?.isAdmin) {
       query.verificationStatus = "Verified";
+    } else if (currentUser.hospitalId && currentUser.role !== "Super Admin") {
+      query.hospitalId = currentUser.hospitalId;
     }
 
     const {
@@ -323,7 +334,9 @@ export const getAllDoctor = async (req, res) => {
       ];
     }
 
-    if (req.query.hospitalId) query.hospitalId = req.query.hospitalId;
+    if (req.query.hospitalId && (!currentUser?.isAdmin || currentUser.role === "Super Admin" || !currentUser.hospitalId)) {
+      query.hospitalId = req.query.hospitalId;
+    }
     const hospitalText = hospital || hospitalName;
     if (hospitalText) query.hospitalName = buildSearchRegex(hospitalText);
     if (doctorName) query.name = buildSearchRegex(doctorName);
@@ -469,8 +482,8 @@ export const updateDoctor = async (req, res) => {
     if (signatureBase64) {
       data.signatureImage = signatureBase64;
     }
-    const doctor = await doctorModel.findByIdAndUpdate(
-      id,
+    const doctor = await doctorModel.findOneAndUpdate(
+      scopedDoctorQuery(req, { _id: id }),
       { $set: data },
       { new: true, runValidators: true }
     );
@@ -528,7 +541,7 @@ export const deleteDoctor = async (req, res) => {
         message: "Pleae add doctor id",
       });
     }
-    const doctor = await doctorModel.findByIdAndDelete(id);
+    const doctor = await doctorModel.findOneAndDelete(scopedDoctorQuery(req, { _id: id }));
     if (doctor) {
       await createNotification({
         type: "doctor_deleted",
@@ -572,8 +585,8 @@ export const updateAvailableStatus = async (req, res) => {
         message: "please provide available status",
       });
     }
-    const doctor = await doctorModel.findByIdAndUpdate(
-      id,
+    const doctor = await doctorModel.findOneAndUpdate(
+      scopedDoctorQuery(req, { _id: id }),
       { $set: { available: availableStatus } },
       { new: true }
     );
@@ -649,7 +662,11 @@ export const updateDoctorVerificationStatus = async (req, res) => {
       },
     };
 
-    const doctor = await doctorModel.findByIdAndUpdate(id, update, { new: true });
+    const doctorQuery = { _id: id };
+    if (req.user?.isAdmin && !req.user?.isSuperAdmin) {
+      doctorQuery.hospitalId = req.user.hospitalId || null;
+    }
+    const doctor = await doctorModel.findOneAndUpdate(doctorQuery, update, { new: true });
 
     if (!doctor) {
       return res.status(404).send({
@@ -712,11 +729,14 @@ export const uploadDoctorDocuments = async (req, res) => {
       });
     }
 
-    doctor.verificationLogs.push({
+      doctor.verificationStatus = "Pending";
+      doctor.verificationDate = undefined;
+      doctor.verificationNotes = "Documents uploaded and awaiting hospital admin review.";
+      doctor.verificationLogs.push({
       status: "Pending",
       note: "Doctor uploaded verification documents.",
-      changedBy: req.user?.id,
-      changedByName: "Doctor/Admin",
+      changedBy: req.doctor?._id || req.user?.id,
+      changedByName: doctor.name || "Doctor",
       createdAt: new Date(),
     });
 

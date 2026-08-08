@@ -13,6 +13,7 @@ import reviewRoutes from "./routes/reviewRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import galleryRoutes from "./routes/galleryRoutes.js";
 import hospitalRoutes from "./routes/hospitalRoutes.js";
+import hospitalAdminRoutes from "./routes/hospitalAdminRoutes.js";
 
 //conig env var
 dotenv.config();
@@ -38,6 +39,7 @@ app.use("/api/v1/review", reviewRoutes);
 app.use("/api/v1/notification", notificationRoutes);
 app.use("/api/v1/gallery", galleryRoutes);
 app.use("/api/v1/hospital", hospitalRoutes);
+app.use("/api/v1/hospital-admin", hospitalAdminRoutes);
 
 app.get("/", (req, res) => {
   res.send("<h1> Node Server Running </h1>");

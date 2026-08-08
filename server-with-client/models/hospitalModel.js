@@ -48,6 +48,22 @@ const hospitalSchema = new mongoose.Schema(
     opdTimings: { type: String, default: "Mon - Sat, 09:00 AM - 06:00 PM" },
     rating: { type: Number, min: 0, max: 5, default: 4.7 },
     reviewCount: { type: Number, min: 0, default: 0 },
+    subscriptionPlan: {
+      type: String,
+      enum: ["trial", "starter", "growth", "enterprise"],
+      default: "trial",
+    },
+    subscriptionStatus: {
+      type: String,
+      enum: ["trialing", "active", "past_due", "cancelled"],
+      default: "trialing",
+    },
+    subscriptionRenewAt: { type: Date },
+    platformSettings: {
+      brandingColor: { type: String, default: "#2563eb" },
+      allowOnlineConsultation: { type: Boolean, default: true },
+      requireDoctorVerification: { type: Boolean, default: true },
+    },
     isActive: { type: Boolean, default: true },
   },
   { timestamps: true }

@@ -21,6 +21,12 @@ import {
   updateDoctorAvailability,
   updateDoctorPanelProfile,
   loginDoctor,
+  signupDoctor,
+  getDoctorHistory,
+  forgotDoctorPassword,
+  changeDoctorPassword,
+  deleteDoctorReport,
+  updateDoctorNotificationSettings,
 } from "../controllers/doctorPanelController.js";
 
 const router = express.Router();
@@ -40,6 +46,10 @@ router.post(
 
 // DOCTOR LOGIN || POST
 router.post("/login", authRateLimit, loginDoctor);
+router.post("/signup", authRateLimit, signupDoctor);
+router.post("/forgot-password", authRateLimit, forgotDoctorPassword);
+
+router.get("/admin/history", userAuth, isAdmin, getDoctorHistory);
 
 //GET ALL DOCTOR || GET
 router.get("/get-all", optionalUserAuth, getAllDoctor);
@@ -52,7 +62,9 @@ router.get(
   getDoctorPatientHistory
 );
 router.patch("/panel/:doctorId/profile", doctorAuth, updateDoctorPanelProfile);
+router.patch("/panel/:doctorId/change-password", doctorAuth, writeRateLimit, changeDoctorPassword);
 router.patch("/panel/:doctorId/availability", doctorAuth, updateDoctorAvailability);
+router.patch("/panel/:doctorId/notification-settings", doctorAuth, updateDoctorNotificationSettings);
 router.patch(
   "/panel/:doctorId/appointment/:appointmentId/status",
   doctorAuth,
@@ -71,6 +83,7 @@ router.post(
   writeRateLimit,
   saveDoctorPrescription
 );
+router.delete("/panel/:doctorId/appointment/:appointmentId/report/:reportId", doctorAuth, writeRateLimit, deleteDoctorReport);
 
 //GET  DOCTOR  DETAILS || GET
 router.get("/get-details/:id", getDoctorDetails);
@@ -97,7 +110,7 @@ router.patch("/update-status/:id", userAuth, isAdmin, updateAvailableStatus);
 router.post(
   "/upload-documents/:id",
   writeRateLimit,
-  userAuth,
+  doctorAuth,
   uploadDocument,
   uploadDoctorDocuments
 );

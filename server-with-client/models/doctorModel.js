@@ -26,6 +26,7 @@ const doctorSchema = new mongoose.Schema(
       ],
     },
     department: { type: String, trim: true },
+    specialization: { type: String, trim: true },
     rating: { type: Number, min: 0, max: 5, default: 4.8 },
     reviewCount: { type: Number, min: 0, default: 0 },
     experience: { type: Number, required: [true, "experience is required"], min: 1, max: 60 },
@@ -71,6 +72,16 @@ const doctorSchema = new mongoose.Schema(
       enum: ["online", "offline"],
       default: "offline",
     },
+    isActive: { type: Boolean, default: true },
+    lastLoginAt: { type: Date },
+    loginHistory: [
+      {
+        loggedInAt: { type: Date, default: Date.now },
+        ip: { type: String, trim: true },
+        userAgent: { type: String, trim: true },
+        status: { type: String, enum: ["success", "failed"], default: "success" },
+      },
+    ],
     availabilitySchedule: {
       type: String,
       default: "Mon - Sat, 09:00 AM - 05:00 PM",
@@ -107,6 +118,20 @@ const doctorSchema = new mongoose.Schema(
       default: ["clinic", "video"],
     },
     languages: { type: [String], default: ["English", "Hindi"] },
+    notificationSettings: {
+      appointmentAlerts: { type: Boolean, default: true },
+      cancellationAlerts: { type: Boolean, default: true },
+      rescheduleAlerts: { type: Boolean, default: true },
+      completionAlerts: { type: Boolean, default: true },
+      securityAlerts: { type: Boolean, default: true },
+    },
+    breakTimes: [
+      {
+        day: { type: String, trim: true },
+        startTime: { type: String, trim: true },
+        endTime: { type: String, trim: true },
+      },
+    ],
     qualification: { type: String, trim: true },
     biography: { type: String, trim: true },
     qualificationTimeline: [

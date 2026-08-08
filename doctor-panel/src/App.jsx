@@ -1,13 +1,10 @@
 import React from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import Login from "./pages/Login";
-import Dashboard from "./pages/Dashboard";
 import ProtectedRoute from "./pages/ProtectedRoute";
-import Appointments from "./pages/Appointments";
-import AppointmentDetails from "./pages/AppointmentDetails";
-import Verification from "./pages/Verification";
+import DoctorPortal from "./pages/DoctorPortal";
 
 export default function App() {
   return (
@@ -27,42 +24,13 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route
-          path="/"
+          path="/*"
           element={
             <ProtectedRoute>
-              <Dashboard />
+              <DoctorPortal />
             </ProtectedRoute>
           }
         />
-
-        <Route
-          path="/appointments"
-          element={
-            <ProtectedRoute>
-              <Appointments />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/appointments/:id"
-          element={
-            <ProtectedRoute>
-              <AppointmentDetails />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/verification"
-          element={
-            <ProtectedRoute>
-              <Verification />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </React.Fragment>
   );
