@@ -8,6 +8,13 @@
     "start": "node server.js",
     "server": "nodemon server.js",
     "demo:seed": "node scripts/seedDemoData.js",
+    "portal:demo": "node scripts/seedPortalDemoData.js",
+    "isolation:seed": "node scripts/seedIsolationTestData.js",
+    "isolation:test": "node scripts/testIsolationData.js",
+    "hospital-admin-flow:test": "node scripts/testHospitalAdminManagement.js",
+    "catalog:test": "node scripts/testPublicCatalogFlow.js",
+    "admins:migrate-platform": "node scripts/migratePlatformAdmins.js",
+    "appointments:backfill-hospitals": "node scripts/backfillAppointmentHospitals.js",
     "profiles:unique-images": "node scripts/refreshUniqueProfileImages.js"
   },
   "keywords": [],

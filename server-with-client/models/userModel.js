@@ -17,13 +17,21 @@ const userSchema = new mongoose.Schema(
     dob: { type: String },
     gender: { type: String },
     isAdmin: { type: Boolean, default: false },
+    isActive: { type: Boolean, default: true },
     role: {
       type: String,
       enum: ["Patient", "Hospital Admin", "Super Admin", "Administrator", "Staff"],
       default: "Patient",
       trim: true,
     },
-    hospitalId: { type: mongoose.Schema.Types.ObjectId, ref: "hospital", index: true },
+    hospitalId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "hospital",
+      index: true,
+      required: function requiredHospitalForHospitalAdmin() {
+        return this.role === "Hospital Admin";
+      },
+    },
     adminSettings: {
       general: {
         hospitalName: { type: String, default: "Anand Hospital" },

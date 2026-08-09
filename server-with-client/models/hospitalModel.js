@@ -12,7 +12,10 @@ const contactSchema = new mongoose.Schema(
 const locationSchema = new mongoose.Schema(
   {
     address: { type: String, required: true, trim: true },
-    mapsUrl: { type: String, required: true, trim: true },
+    city: { type: String, trim: true, default: "" },
+    state: { type: String, trim: true, default: "" },
+    pincode: { type: String, trim: true, default: "" },
+    mapsUrl: { type: String, trim: true, default: "" },
     lat: { type: Number },
     lng: { type: Number },
   },

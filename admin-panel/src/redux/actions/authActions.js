@@ -8,8 +8,9 @@ export const login = createAsyncThunk(
     try {
       const res = await API.post("/user/login", { email, password });
 
-      if (!res?.data?.user?.isAdmin) {
-        return thunkApi.rejectWithValue("Only admin users can login here");
+      const user = res?.data?.user;
+      if (!user?.isAdmin || user.role !== "Super Admin") {
+        return thunkApi.rejectWithValue("Only HealPoint Super Admin users can login here");
       }
 
       localStorage.setItem("appData", JSON.stringify(res?.data));

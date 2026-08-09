@@ -48,12 +48,18 @@ const heroSlides = [
 ];
 
 const specialities = [
-  "Cardiology",
-  "Dermatology",
-  "Pediatrics",
-  "Dental",
-  "Neurology",
-  "Orthopedic",
+  { label: "Cardiology", query: "Cardiologist" },
+  { label: "Dermatology", query: "Dermatologist" },
+  { label: "Pediatrics", query: "Pediatrician" },
+  { label: "Dental", query: "Dentist" },
+  { label: "Neurology", query: "Neurologist" },
+  { label: "Orthopedic", query: "Orthopedic" },
+  { label: "Psychiatry", query: "Psychiatrist" },
+  { label: "ENT Specialist", query: "ENT Specialist" },
+  { label: "Eye Specialist", query: "Eye Specialist" },
+  { label: "General Physician", query: "General Physician" },
+  { label: "Surgeon", query: "Surgeon" },
+  { label: "Emergency Specialist", query: "Emergency Specialist" },
 ];
 
 const reasons = [
@@ -109,7 +115,7 @@ const faqs = [
 ];
 
 const Home = () => {
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm] = useState("");
   const [activeSlide, setActiveSlide] = useState(0);
   const [activeReview, setActiveReview] = useState(0);
   const [openFaq, setOpenFaq] = useState(0);
@@ -180,9 +186,9 @@ const Home = () => {
         </div>
         <div className="speciality-clean-grid">
           {specialities.map((speciality) => (
-            <Link className="speciality-clean-card magnetic" to="/doctors" key={speciality}>
+            <Link className="speciality-clean-card magnetic" to={`/doctors?q=${encodeURIComponent(speciality.query)}`} key={speciality.query}>
               <FaUserMd />
-              <strong>{speciality}</strong>
+              <strong>{speciality.label}</strong>
             </Link>
           ))}
         </div>

@@ -43,13 +43,21 @@ const notificationSchema = new mongoose.Schema(
     },
     link: { type: String },
     actorName: { type: String },
+    // A notification is always owned by one account.  Keeping the owner on the
+    // document prevents one portal from seeing another portal's alerts.
+    recipientId: { type: mongoose.Schema.Types.ObjectId, index: true },
+    recipientRole: {
+      type: String,
+      enum: ["Patient", "Doctor", "Hospital Admin", "Super Admin", "Administrator", "Staff"],
+      index: true,
+    },
     refModel: { type: String },
     refId: { type: mongoose.Schema.Types.ObjectId },
   },
   { timestamps: true }
 );
 
-notificationSchema.index({ isRead: 1, createdAt: -1 });
+notificationSchema.index({ recipientId: 1, isRead: 1, createdAt: -1 });
 
 const notificationModel = mongoose.model("notification", notificationSchema);
 

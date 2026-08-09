@@ -62,7 +62,9 @@ export const isAdmin = async (req, res, next) => {
       isAdmin: true,
       role: user.role,
       hospitalId: user.hospitalId,
-      isSuperAdmin: user.role === "Super Admin" || !user.hospitalId,
+      // A missing hospitalId is not enough to grant platform-wide access.
+      // Only the explicit Super Admin role may cross hospital boundaries.
+      isSuperAdmin: user.role === "Super Admin",
     };
     next();
   } catch (error) {
@@ -73,6 +75,41 @@ export const isAdmin = async (req, res, next) => {
       error,
     });
   }
+};
+
+// Global HealPoint administration is reserved for Super Admin accounts. Hospital-scoped
+// administration remains explicitly handled by its own routes.
+export const isSuperAdmin = (req, res, next) => {
+  if (!req.user?.isSuperAdmin || req.user?.role !== "Super Admin") {
+    return res.status(403).send({ success: false, message: "Super Admin access required" });
+  }
+  next();
+};
+
+export const isHospitalAdmin = (req, res, next) => {
+  if (
+    !req.user?.isAdmin ||
+    req.user?.role !== "Hospital Admin" ||
+    !req.user?.hospitalId
+  ) {
+    return res.status(403).send({
+      success: false,
+      message: "Hospital Admin access required",
+    });
+  }
+  req.hospitalAdmin = req.user;
+  next();
+};
+
+export const isPlatformOrHospitalAdmin = (req, res, next) => {
+  if (!req.user?.isAdmin) {
+    return res.status(403).send({ success: false, message: "Admin access required" });
+  }
+  if (!req.user.isSuperAdmin && (!req.user.hospitalId || req.user.role !== "Hospital Admin")) {
+    return res.status(403).send({ success: false, message: "Hospital Admin access required" });
+  }
+  req.hospitalAdmin = req.user?.isSuperAdmin ? null : req.user;
+  next();
 };
 
 export const doctorAuth = async (req, res, next) => {
@@ -128,5 +165,6 @@ export const doctorAuth = async (req, res, next) => {
 
 export const getHospitalScope = (req) => {
   if (!req.user?.isAdmin || req.user?.isSuperAdmin) return {};
+  if (req.user?.role !== "Hospital Admin") return { hospitalId: null };
   return req.user?.hospitalId ? { hospitalId: req.user.hospitalId } : { hospitalId: null };
 };

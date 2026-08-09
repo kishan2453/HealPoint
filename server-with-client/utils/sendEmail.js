@@ -7,9 +7,8 @@ export const sendEmail = async ({ to, subject, body }) => {
   const port = process.env.SMTP_PORT || 587;
 
   if (!user || !pass || !host) {
-    console.log("Email skipped: SMTP config missing");
-    console.log("Mock Email Sent ->", { to, subject, body });
-    return { skipped: true };
+    console.warn("Email not sent: SMTP_HOST, SMTP_USER and SMTP_PASS must be configured.");
+    return { delivered: false, reason: "smtp_not_configured" };
   }
 
   const transporter = nodemailer.createTransport({
@@ -23,7 +22,7 @@ export const sendEmail = async ({ to, subject, body }) => {
   });
 
   const info = await transporter.sendMail({
-    from: `"Anand Hospital" <${user}>`,
+    from: `"HealPoint" <${process.env.SMTP_FROM || user}>`,
     to,
     subject,
     html: body,

@@ -44,8 +44,6 @@ const doctorUpdateFields = [
   "gender",
   "phone",
   "address",
-  "hospitalId",
-  "hospitalName",
   "clinicInfo",
   "speciality",
   "specialization",
@@ -82,7 +80,7 @@ const validationMessage = (error) =>
     .join(", ");
 
 const scopedDoctorQuery = (req, query = {}) => {
-  if (req.user?.isAdmin && !req.user?.isSuperAdmin) {
+  if (req.user?.isAdmin && req.user?.role === "Hospital Admin") {
     return { ...query, hospitalId: req.user.hospitalId || null };
   }
   return query;
@@ -178,9 +176,12 @@ export const addDoctor = async (req, res) => {
     }
 
     const hospitals = await ensureDefaultHospitals();
+    const requestedHospitalId = req.user?.role === "Hospital Admin"
+      ? req.user.hospitalId
+      : hospitalId;
     const selectedHospital =
-      hospitalId && hospitalId !== "undefined"
-        ? await hospitalModel.findById(hospitalId)
+      requestedHospitalId && requestedHospitalId !== "undefined"
+        ? await hospitalModel.findById(requestedHospitalId)
         : hospitals[0];
 
     if (!selectedHospital) {
@@ -286,11 +287,35 @@ export const addDoctor = async (req, res) => {
 //Get All Doc
 export const getAllDoctor = async (req, res) => {
   try {
+    // Keep the public catalog backed by the complete doctor collection. The old
+    // active-hospital whitelist hid valid doctors whenever a hospital was
+    // archived or its reference was updated, which made the portal report an
+    // incorrect "no doctors found" state.
     await ensureDefaultHospitals();
     const query = {};
     const currentUser = req.user?.id ? await userModel.findById(req.user.id).select("isAdmin role hospitalId") : null;
 
+    if (currentUser?.role === "Super Admin") {
+      const [totalDoctors, verificationCounts] = await Promise.all([
+        doctorModel.countDocuments({}),
+        doctorModel.aggregate([{ $group: { _id: "$verificationStatus", count: { $sum: 1 } } }]),
+      ]);
+      return res.status(200).send({
+        success: true,
+        message: "Doctor records are private to hospital administrators",
+        privacyRestricted: true,
+        totalCount: totalDoctors,
+        verificationCounts,
+        doctors: [],
+      });
+    }
+
     if (!currentUser?.isAdmin) {
+      // Public users only browse active, verified doctors. Keep this condition
+      // explicit so pending/suspended records cannot silently enter booking.
+      // Legacy records may not have an isActive field; treat those as active
+      // unless they are explicitly disabled.
+      query.isActive = { $ne: false };
       query.verificationStatus = "Verified";
     } else if (currentUser.hospitalId && currentUser.role !== "Super Admin") {
       query.hospitalId = currentUser.hospitalId;
@@ -370,15 +395,18 @@ export const getAllDoctor = async (req, res) => {
     }
     if (minRating) query.rating = { $gte: Number(minRating) };
     
-    const doctors = await doctorModel
+    const [totalCount, doctors] = await Promise.all([
+      doctorModel.countDocuments(query),
+      doctorModel
       .find(query)
       .populate("hospitalId", "name slug logo coverImage location opdTimings rating reviewCount facilitiesInfo beds icuBeds emergencyFacility")
       .sort({ available: -1, rating: -1, reviewCount: -1, name: 1 })
-      .limit(Math.min(Number(req.query.limit) || 100, 200));
+      .limit(Math.min(Number(req.query.limit) || 100, 200)),
+    ]);
     res.status(200).send({
       success: true,
       message: "All Doctors List",
-      totalCount: doctors.length,
+      totalCount,
       doctors,
     });
   } catch (error) {
@@ -394,6 +422,9 @@ export const getAllDoctor = async (req, res) => {
 //get doc details
 export const getDoctorDetails = async (req, res) => {
   try {
+    if (req.user?.isSuperAdmin) {
+      return res.status(403).send({ success: false, message: "Super Admin cannot access private doctor records" });
+    }
     const { id } = req.params;
     if (!id) {
       return res.status(404).send({
@@ -402,16 +433,28 @@ export const getDoctorDetails = async (req, res) => {
       });
     }
     //find doc
-    const doctor = await doctorModel.findById(id).populate("hospitalId", "name slug logo coverImage location contact opdTimings facilitiesInfo beds icuBeds emergencyFacility");
+    const doctor = await doctorModel.findById(id).populate("hospitalId", "name slug logo coverImage location contact opdTimings facilitiesInfo beds icuBeds emergencyFacility isActive");
     if (!doctor) {
       return res.status(404).send({
         success: false,
         message: "No Doctor Found With This ID",
       });
     }
+    const isPublicDoctorRequest = !req.user?.isAdmin;
+    if (
+      isPublicDoctorRequest &&
+      (doctor.isActive === false ||
+        doctor.verificationStatus !== "Verified" ||
+        doctor.hospitalId?.isActive === false)
+    ) {
+      return res.status(404).send({
+        success: false,
+        message: "This doctor is not currently available in the public directory",
+      });
+    }
     const reviews = await reviewModel
       .find({ doctorId: id, isApproved: true, isHidden: false })
-      .populate("patientId", "name email image")
+      .populate("patientId", "name image")
       .sort({ createdAt: -1 })
       .limit(20);
 
@@ -666,6 +709,12 @@ export const updateDoctorVerificationStatus = async (req, res) => {
     if (req.user?.isAdmin && !req.user?.isSuperAdmin) {
       doctorQuery.hospitalId = req.user.hospitalId || null;
     }
+    if (!req.user?.isAdmin && (doctor.isActive === false || doctor.verificationStatus !== "Verified" || doctor.hospitalId?.isActive === false)) {
+      return res.status(404).send({
+        success: false,
+        message: "Doctor profile is not publicly available",
+      });
+    }
     const doctor = await doctorModel.findOneAndUpdate(doctorQuery, update, { new: true });
 
     if (!doctor) {
@@ -686,7 +735,9 @@ export const updateDoctorVerificationStatus = async (req, res) => {
       title: "Verification Status Updated",
       message: `Your verification status has been updated to ${status}.${note ? ` Note: ${note}` : ""}`,
       link: `/doctor/profile`, // Or a more specific link
-      recipient: doctor._id, // Assuming you have a way to notify a specific user/doctor
+      recipientId: doctor._id,
+      recipientRole: "Doctor",
+      hospitalId: doctor.hospitalId,
       actorName: "Admin",
     });
 

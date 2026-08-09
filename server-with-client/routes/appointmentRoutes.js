@@ -1,5 +1,5 @@
 import express from "express";
-import { isAdmin, userAuth } from "../middlewares/authMiddlewares.js";
+import { isAdmin, isHospitalAdmin, isPlatformOrHospitalAdmin, userAuth } from "../middlewares/authMiddlewares.js";
 import { writeRateLimit } from "../middlewares/security.js";
 import {
   bookAppointment,
@@ -25,22 +25,22 @@ router.post("/create", userAuth, writeRateLimit, bookAppointment);
 router.post("/upload-report/:id", userAuth, writeRateLimit, uploadMedicalReport);
 
 // ADD DOCTOR NOTES || POST
-router.post("/add-notes/:id", userAuth, isAdmin, writeRateLimit, addDoctorNotes);
+router.post("/add-notes/:id", userAuth, isAdmin, isHospitalAdmin, writeRateLimit, addDoctorNotes);
 
 //VERIFY ONLINE PAYMENT || POST
 router.post("/verify-payment", userAuth, writeRateLimit, verifyAppointmentPayment);
 
 //REFUND ONLINE PAYMENT || POST
-router.post("/refund/:id", userAuth, isAdmin, refundAppointmentPayment);
+router.post("/refund/:id", userAuth, isAdmin, isHospitalAdmin, refundAppointmentPayment);
 
 //GET ALL  || GET
-router.get("/get-all", userAuth, isAdmin, getAllAppointments);
+router.get("/get-all", userAuth, isAdmin, isPlatformOrHospitalAdmin, getAllAppointments);
 
 //GET DETAILS  || GET
-router.get("/get-details/:id", userAuth, isAdmin, getAppointmentDetails);
+router.get("/get-details/:id", userAuth, isAdmin, isHospitalAdmin, getAppointmentDetails);
 
 //update status || Patch
-router.patch("/update-status/:id", userAuth, isAdmin, writeRateLimit, updateAppointmentSattus);
+router.patch("/update-status/:id", userAuth, isAdmin, isHospitalAdmin, writeRateLimit, updateAppointmentSattus);
 
 //GET ALL USER APPOINTMENT  || GET
 router.get("/get-user-appointments/:id", userAuth, getUserAppointments);

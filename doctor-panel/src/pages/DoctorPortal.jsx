@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import {
   FaBell,
+  FaBars,
   FaCalendarAlt,
   FaCheckCircle,
   FaClock,
@@ -13,11 +14,13 @@ import {
   FaMoneyBillWave,
   FaNotesMedical,
   FaSignOutAlt,
+  FaSearch,
   FaStar,
   FaStethoscope,
   FaUpload,
   FaUserInjured,
   FaUserMd,
+  FaTimes,
 } from "react-icons/fa";
 import api from "../services/api";
 
@@ -50,6 +53,14 @@ const toDataUrl = (file) =>
     reader.readAsDataURL(file);
   });
 
+const imageSource = (value) => {
+  if (!value) return "";
+  if (/^(https?:|data:|blob:)/i.test(value)) return value;
+  const text = String(value).trim();
+  const mime = text.startsWith("iVBOR") ? "image/png" : text.startsWith("R0lG") ? "image/gif" : "image/jpeg";
+  return `data:${mime};base64,${text}`;
+};
+
 const statusLabel = {
   pending: "Pending",
   confirmed: "Accepted",
@@ -79,6 +90,7 @@ export default function DoctorPortal() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const activeView = useMemo(() => {
     const first = location.pathname.split("/").filter(Boolean)[0] || "dashboard";
@@ -195,8 +207,11 @@ export default function DoctorPortal() {
 
   if (loading) return <Loading />;
 
+  const doctorAvatar = imageSource(doctor.hdProfilePicture || doctor.image);
+  const doctorInitials = (doctor.name || "Doctor").split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase();
+
   return (
-    <div className="dp-shell">
+    <div className={`dp-shell${sidebarOpen ? " menu-open" : ""}`}>
       <aside className="dp-sidebar">
         <div className="dp-brand">
           <span><FaStethoscope /></span>
@@ -205,11 +220,15 @@ export default function DoctorPortal() {
             <small>Doctor Portal</small>
           </div>
         </div>
+        <div className="dp-doctor-identity">
+          {doctorAvatar ? <img src={doctorAvatar} alt={doctor.name || "Doctor"} /> : <span>{doctorInitials}</span>}
+          <div><strong>{doctor.name || "Doctor"}</strong><small>{doctor.speciality || doctor.department || "Specialist"}</small><em><i /> Online</em></div>
+        </div>
         <nav>
           {menuItems.map(([key, label, icon]) => (
-            <Link key={key} className={activeView === key ? "active" : ""} to={`/${key}`}>
+            <Link key={key} className={activeView === key ? "active" : ""} to={`/${key}`} onClick={() => setSidebarOpen(false)}>
               {icon}
-              {label}
+              <span>{label}</span>
             </Link>
           ))}
         </nav>
@@ -217,10 +236,17 @@ export default function DoctorPortal() {
           <FaSignOutAlt /> Logout
         </button>
       </aside>
+      {sidebarOpen && <button type="button" className="dp-sidebar-backdrop" aria-label="Close navigation" onClick={() => setSidebarOpen(false)} />}
 
       <main className="dp-main">
+        <div className="dp-topbar">
+          <button type="button" className="dp-menu-toggle" aria-label="Toggle navigation" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen((value) => !value)}>{sidebarOpen ? <FaTimes /> : <FaBars />}</button>
+          <label className="dp-global-search"><FaSearch /><input placeholder="Search patients, appointments..." aria-label="Search portal" /></label>
+          <div className="dp-topbar-actions"><button type="button" aria-label="Notifications" onClick={() => navigate("/notifications")}><FaBell /><i /></button><div className="dp-topbar-profile">{doctorAvatar ? <img src={doctorAvatar} alt="" /> : <span>{doctorInitials}</span>}<div><strong>{doctor.name || "Doctor"}</strong><small>{doctor.speciality || "Specialist"}</small></div></div></div>
+        </div>
         <header className="dp-header">
           <div>
+            <small className="dp-date-chip">{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "2-digit", month: "short", year: "numeric" })}</small>
             <span>{doctor.verificationStatus || "Pending"} Verification</span>
             <h1>{doctor.name || "Doctor"}</h1>
             <p>{doctor.speciality || doctor.department || "Specialist"} at {doctor.hospitalId?.name || doctor.hospitalName || "Hospital"}</p>
@@ -323,7 +349,7 @@ function AppointmentList({ appointments, compact = false, onStatus, onReschedule
     <div className="dp-list">
       {appointments.map((item) => (
         <article className="dp-appointment-row" key={item._id}>
-          {(item.patient?.image || item.userId?.image) ? <img className="dp-avatar" src={item.patient?.image || item.userId?.image} alt="Patient" /> : <div className="dp-avatar dp-avatar-fallback">{(item.patient?.name || item.userId?.name || "P").slice(0, 1)}</div>}
+          {(item.patient?.image || item.userId?.image) ? <img className="dp-avatar" src={imageSource(item.patient?.image || item.userId?.image)} alt="Patient" /> : <div className="dp-avatar dp-avatar-fallback">{(item.patient?.name || item.userId?.name || "P").slice(0, 1)}</div>}
           <div>
             <strong>{item.patient?.name || item.userId?.name || "Patient"}</strong>
             <span>{item.slotDate} at {item.slotTime} | {item.consultationType || "clinic"} | {item.patient?.gender || item.userId?.gender || "Gender unavailable"}</span>
@@ -566,6 +592,7 @@ function ProfileView({ doctor, doctorId, onSaved }) {
     fees: doctor.fees || "",
     about: doctor.about || "",
     image: doctor.image || "",
+    hdProfilePicture: doctor.hdProfilePicture || doctor.image || "",
     biography: doctor.biography || "",
     languages: (doctor.languages || []).join(", "),
     clinicInfo: doctor.clinicInfo || { name: doctor.hospitalName || "", address: "", phone: "", roomNo: "" },
@@ -583,12 +610,16 @@ function ProfileView({ doctor, doctorId, onSaved }) {
   };
   const imageUpload = async (event) => {
     const file = event.target.files?.[0];
-    if (file) setForm({ ...form, image: await toDataUrl(file) });
+    if (file) {
+      const highResolutionSource = await toDataUrl(file);
+      setForm({ ...form, image: highResolutionSource, hdProfilePicture: highResolutionSource });
+    }
   };
   return (
     <Panel title="Profile">
       <form className="dp-form grid" onSubmit={save}>
-        <label><span>Profile Photo</span><input type="file" accept="image/*" onChange={imageUpload} /></label>
+        <label><span>Profile Photo (HD upload)</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={imageUpload} /></label>
+        {imageSource(form.hdProfilePicture || form.image) && <img className="dp-profile-preview" src={imageSource(form.hdProfilePicture || form.image)} alt="Doctor profile preview" width="220" height="220" />}
         <label><span>Name</span><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
         <label><span>Phone</span><input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
         <label><span>Speciality</span><input value={form.speciality} onChange={(e) => setForm({ ...form, speciality: e.target.value })} /></label>

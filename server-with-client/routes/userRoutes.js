@@ -10,6 +10,8 @@ import {
   getStats,
   getUserDetails,
   listAdmins,
+  resetHospitalAdminPasswordById,
+  updateHospitalAdminStatus,
   updateAdmin,
   updateAdminProfile,
   updateAdminSettings,
@@ -25,7 +27,7 @@ import {
   sendAdminPasswordOTP,
   verifyAdminPasswordOTP
 } from "../controllers/userController.js";
-import { isAdmin, userAuth } from "../middlewares/authMiddlewares.js";
+import { isAdmin, isSuperAdmin, userAuth } from "../middlewares/authMiddlewares.js";
 import upload from "../middlewares/multer.js";
 import { authRateLimit, writeRateLimit } from "../middlewares/security.js";
 
@@ -61,28 +63,30 @@ router.patch("/update/:id", userAuth, writeRateLimit, upload.single("image"), up
 router.patch("/update-password/:id", userAuth, writeRateLimit, updatePassword);
 
 //GET ALL USERS || GET
-router.get("/get-all", userAuth, isAdmin, getAllUsers);
+router.get("/get-all", userAuth, isAdmin, isSuperAdmin, getAllUsers);
 
 //GET ALL STATS || GET
-router.get("/get-stats", userAuth, isAdmin, getStats);
+router.get("/get-stats", userAuth, isAdmin, isSuperAdmin, getStats);
 
 //GET ADMIN ANALYTICS || GET
-router.get("/analytics", userAuth, isAdmin, getAnalytics);
+router.get("/analytics", userAuth, isAdmin, isSuperAdmin, getAnalytics);
 
 //GET  USERS DETAILS  || GET
-router.get("/get-user/:id", userAuth, isAdmin, getUserDetails);
+router.get("/get-user/:id", userAuth, isAdmin, isSuperAdmin, getUserDetails);
 
 //GET LOGIN  USERS DETAILS  || GET
 router.get("/get-login-user/:id", userAuth, getLoginUser);
 
 //ADMIN ACCOUNT WORKSPACE
-router.get("/admin/profile", userAuth, isAdmin, getAdminProfile);
-router.patch("/admin/profile", userAuth, isAdmin, upload.single("image"), updateAdminProfile);
-router.patch("/admin/settings", userAuth, isAdmin, updateAdminSettings);
-router.patch("/admin/change-password", userAuth, isAdmin, adminChangePassword);
-router.get("/admin/admins", userAuth, isAdmin, listAdmins);
-router.post("/admin/admins", userAuth, isAdmin, createAdmin);
-router.patch("/admin/admins/:id", userAuth, isAdmin, updateAdmin);
-router.delete("/admin/admins/:id", userAuth, isAdmin, deleteAdmin);
+router.get("/admin/profile", userAuth, isAdmin, isSuperAdmin, getAdminProfile);
+router.patch("/admin/profile", userAuth, isAdmin, isSuperAdmin, upload.single("image"), updateAdminProfile);
+router.patch("/admin/settings", userAuth, isAdmin, isSuperAdmin, updateAdminSettings);
+router.patch("/admin/change-password", userAuth, isAdmin, isSuperAdmin, adminChangePassword);
+router.get("/admin/admins", userAuth, isAdmin, isSuperAdmin, listAdmins);
+router.post("/admin/admins", userAuth, isAdmin, isSuperAdmin, createAdmin);
+router.patch("/admin/admins/:id", userAuth, isAdmin, isSuperAdmin, updateAdmin);
+router.patch("/admin/admins/:id/status", userAuth, isAdmin, isSuperAdmin, updateHospitalAdminStatus);
+router.patch("/admin/admins/:id/reset-password", userAuth, isAdmin, isSuperAdmin, resetHospitalAdminPasswordById);
+router.delete("/admin/admins/:id", userAuth, isAdmin, isSuperAdmin, deleteAdmin);
 
 export default router;

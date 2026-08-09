@@ -9,7 +9,7 @@ import {
   FaCalendarCheck,
   FaComments,
   FaRupeeSign,
-  FaStar,
+  FaUserCog,
   FaStethoscope,
   FaUserInjured,
   FaChartLine,
@@ -121,7 +121,7 @@ const Home = () => {
       <section className="dashboard-hero appointment-admin-hero premium-banner">
         <div>
           <span className="eyebrow dynamic-greeting">{getGreeting()}, {user?.name || "Admin"} 👋</span>
-          <h2>Here is what's happening with your clinic today.</h2>
+          <h2>Here is what's happening across the HealPoint platform.</h2>
           <div className="banner-stats">
             <div className="banner-stat">
               <strong><CountUp end={analytics?.currentMonthAppointments || liveMonthlyStats.appointments || 0} /></strong>
@@ -133,14 +133,14 @@ const Home = () => {
             </div>
           </div>
         </div>
-        <button className="btn btn-primary premium-action" onClick={() => navigate("/all-appointments")}>
-          View Appointments
+        <button className="btn btn-primary premium-action" onClick={() => navigate("/hospitals")}>
+          Manage Hospitals
         </button>
       </section>
 
       <div className="metric-grid premium-metric-grid">
         {metricCards.map((card) => (
-          <article className="metric-card premium-card hover-lift" key={card.label}>
+        <article className="metric-card premium-card hover-lift" key={card.label}>
             <div className="metric-icon" style={{ backgroundColor: `${card.color}20`, color: card.color }}>
               {card.icon}
             </div>
@@ -251,12 +251,10 @@ const Home = () => {
             <span>Fast navigation</span>
           </div>
           <div className="quick-action-grid premium-action-grid">
-            <button className="btn btn-light premium-hover" onClick={() => navigate("/add-doctor")}>Add Doctor</button>
-            <button className="btn btn-light premium-hover" onClick={() => navigate("/all-doctors")}>Manage Doctors</button>
-            <button className="btn btn-light premium-hover" onClick={() => navigate("/all-users")}>View Patients</button>
-            <button className="btn btn-light premium-hover" onClick={() => navigate("/reviews")}><FaStar /> Reviews</button>
-            <button className="btn btn-light premium-hover" onClick={() => navigate("/messages")}><FaComments /> Messages</button>
-            <button className="btn btn-light premium-hover" onClick={() => navigate("/earnings")}><FaRupeeSign /> Earnings</button>
+            <button className="btn btn-light premium-hover" onClick={() => navigate("/hospitals")}>Hospitals</button>
+            <button className="btn btn-light premium-hover" onClick={() => navigate("/admin-management")}><FaUserCog /> Hospital Admins</button>
+            <button className="btn btn-light premium-hover" onClick={() => navigate("/settings")}>Platform Settings</button>
+            <button className="btn btn-light premium-hover" onClick={() => navigate("/notifications")}><FaComments /> Security & Audit Alerts</button>
           </div>
         </article>
       </section>

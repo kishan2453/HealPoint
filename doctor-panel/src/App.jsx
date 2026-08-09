@@ -5,6 +5,8 @@ import "react-toastify/dist/ReactToastify.css";
 import Login from "./pages/Login";
 import ProtectedRoute from "./pages/ProtectedRoute";
 import DoctorPortal from "./pages/DoctorPortal";
+import LogoutConfirmation from "./components/LogoutConfirmation";
+import "./PremiumWorkspace.css";
 
 export default function App() {
   return (
@@ -21,6 +23,7 @@ export default function App() {
         pauseOnHover
         theme="light"
       />
+      <LogoutConfirmation />
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route

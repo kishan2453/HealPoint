@@ -3,7 +3,6 @@ import doctorModel from "../models/doctorModel.js";
 import notificationModel from "../models/notificationModel.js";
 import reviewModel from "../models/reviewModel.js";
 import userModel from "../models/userModel.js";
-import webmessageModel from "../models/webMessage.js";
 import { createNotification } from "../utils/createNotification.js";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
@@ -144,6 +143,9 @@ export const signupDoctor = async (req, res) => {
       actorName: doctor.name,
       refModel: "doctor",
       refId: doctor._id,
+      recipientId: doctor._id,
+      recipientRole: "Doctor",
+      hospitalId: doctor.hospitalId,
     });
 
     res.status(201).send({
@@ -242,6 +244,20 @@ export const loginDoctor = async (req, res) => {
 
 export const getDoctorHistory = async (req, res) => {
   try {
+    if (req.user?.isSuperAdmin) {
+      const totalDoctors = await doctorModel.countDocuments({});
+      const verificationCounts = await doctorModel.aggregate([
+        { $group: { _id: "$verificationStatus", count: { $sum: 1 } } },
+      ]);
+      return res.status(200).send({
+        success: true,
+        message: "Doctor records are private to hospital administrators",
+        privacyRestricted: true,
+        totalDoctors,
+        verificationCounts,
+        doctors: [],
+      });
+    }
     const doctors = await doctorModel
       .find({})
       .select("name email phone hospitalId hospitalName department speciality specialization createdAt lastLoginAt loginHistory verificationStatus isActive onlineStatus")
@@ -387,10 +403,10 @@ const getDoctorOr404 = async (doctorId, res) => {
   return doctor;
 };
 
-const buildPatientHistory = async (patientId) => {
+const buildPatientHistory = async (patientId, doctorId, hospitalId) => {
   const patient = await userModel.findById(patientId).select("name email phone image dob gender address appointmentStats");
   const appointments = await appointmentModel
-    .find({ userId: patientId })
+    .find({ userId: patientId, doctorId, hospitalId })
     .populate("doctorId", "name speciality department")
     .populate("hospitalId", "name")
     .sort({ createdAt: -1 })
@@ -425,17 +441,20 @@ export const getDoctorPanel = async (req, res) => {
 
     const [appointments, reviews, notifications, messages] = await Promise.all([
       appointmentModel
-        .find({ doctorId })
+        .find({ doctorId: doctor._id, hospitalId: req.doctor.hospitalId })
         .populate("userId", "name email phone image dob gender address appointmentStats")
         .populate("doctorId", "name speciality department fees")
         .populate("hospitalId", "name slug logo location")
         .sort({ createdAt: -1 }),
       reviewModel.find({ doctorId }).populate("patientId", "name email image").sort({ createdAt: -1 }),
       notificationModel
-        .find({ $or: [{ refModel: "appointment" }, { refModel: "doctor", refId: doctorId }] })
+        .find({
+          recipientId: doctorId,
+          $or: [{ refModel: "appointment" }, { refModel: "doctor", refId: doctorId }],
+        })
         .sort({ createdAt: -1 })
         .limit(30),
-      webmessageModel.find({}).sort({ createdAt: -1 }).limit(20),
+      Promise.resolve([]),
     ]);
 
     const displayAppointments = appointments.map(getDisplayAppointment);
@@ -500,12 +519,12 @@ export const getDoctorPanel = async (req, res) => {
 export const getDoctorPatientHistory = async (req, res) => {
   try {
     const { doctorId, patientId } = req.params;
-    const hasAppointment = await appointmentModel.exists({ doctorId, userId: patientId });
+    const hasAppointment = await appointmentModel.exists({ doctorId, userId: patientId, hospitalId: req.doctor.hospitalId });
     if (!hasAppointment) {
       return res.status(404).send({ success: false, message: "No shared patient history found" });
     }
 
-    const history = await buildPatientHistory(patientId);
+    const history = await buildPatientHistory(patientId, req.doctor._id, req.doctor.hospitalId);
     res.status(200).send({ success: true, message: "Patient history fetched", history });
   } catch (error) {
     console.log(error);
@@ -522,7 +541,7 @@ export const updateDoctorAppointmentStatus = async (req, res) => {
       return res.status(400).send({ success: false, message: "Please provide a valid appointment status" });
     }
 
-    const appointment = await appointmentModel.findOne({ _id: appointmentId, doctorId });
+    const appointment = await appointmentModel.findOne({ _id: appointmentId, doctorId, hospitalId: req.doctor.hospitalId });
     if (!appointment) {
       return res.status(404).send({ success: false, message: "Appointment not found for this doctor" });
     }
@@ -566,6 +585,9 @@ export const updateDoctorAppointmentStatus = async (req, res) => {
       actorName: "Doctor",
       refModel: "appointment",
       refId: appointment._id,
+      recipientId: patient?._id,
+      recipientRole: "Patient",
+      hospitalId: appointment.hospitalId,
     });
 
     if (
@@ -582,6 +604,9 @@ export const updateDoctorAppointmentStatus = async (req, res) => {
         actorName: "Doctor",
         refModel: "appointment",
         refId: appointment._id,
+        recipientId: patient?._id,
+        recipientRole: "Patient",
+        hospitalId: appointment.hospitalId,
       });
     }
 
@@ -600,7 +625,7 @@ export const rescheduleDoctorAppointment = async (req, res) => {
       return res.status(400).send({ success: false, message: "Please provide date and time" });
     }
 
-    const appointment = await appointmentModel.findOne({ _id: appointmentId, doctorId });
+    const appointment = await appointmentModel.findOne({ _id: appointmentId, doctorId, hospitalId: req.doctor.hospitalId });
     if (!appointment) {
       return res.status(404).send({ success: false, message: "Appointment not found for this doctor" });
     }
@@ -608,6 +633,7 @@ export const rescheduleDoctorAppointment = async (req, res) => {
     const duplicate = await appointmentModel.findOne({
       _id: { $ne: appointment._id },
       doctorId,
+      hospitalId: req.doctor.hospitalId,
       slotDate,
       slotTime,
       status: { $in: ["pending", "confirmed", "rescheduled"] },
@@ -646,6 +672,9 @@ export const rescheduleDoctorAppointment = async (req, res) => {
       actorName: "Doctor",
       refModel: "appointment",
       refId: appointment._id,
+      recipientId: patient?._id,
+      recipientRole: "Patient",
+      hospitalId: appointment.hospitalId,
     });
 
     res.status(200).send({ success: true, message: "Appointment rescheduled", appointment });
@@ -659,7 +688,7 @@ export const saveDoctorPrescription = async (req, res) => {
   try {
     const { doctorId, appointmentId } = req.params;
     const { diagnosis, prescription, medicalNotes, followUpAdvice, reports = [] } = req.body;
-    const appointment = await appointmentModel.findOne({ _id: appointmentId, doctorId });
+    const appointment = await appointmentModel.findOne({ _id: appointmentId, doctorId, hospitalId: req.doctor.hospitalId });
     if (!appointment) {
       return res.status(404).send({ success: false, message: "Appointment not found for this doctor" });
     }
@@ -676,6 +705,7 @@ export const saveDoctorPrescription = async (req, res) => {
       );
     }
     await appointment.save();
+    const patient = await userModel.findById(appointment.userId).select("_id name");
 
     await createNotification({
       type: reports?.length ? "report_uploaded" : "prescription_uploaded",
@@ -686,6 +716,9 @@ export const saveDoctorPrescription = async (req, res) => {
       actorName: "Doctor",
       refModel: "appointment",
       refId: appointment._id,
+      recipientId: patient?._id,
+      recipientRole: "Patient",
+      hospitalId: appointment.hospitalId,
     });
 
     res.status(200).send({ success: true, message: "Prescription and reports saved", appointment });
@@ -698,7 +731,7 @@ export const saveDoctorPrescription = async (req, res) => {
 export const deleteDoctorReport = async (req, res) => {
   try {
     const { doctorId, appointmentId, reportId } = req.params;
-    const appointment = await appointmentModel.findOne({ _id: appointmentId, doctorId });
+    const appointment = await appointmentModel.findOne({ _id: appointmentId, doctorId, hospitalId: req.doctor.hospitalId });
     if (!appointment) return res.status(404).send({ success: false, message: "Appointment not found for this doctor" });
     const before = appointment.medicalReports.length;
     appointment.medicalReports = appointment.medicalReports.filter((report) => String(report._id) !== String(reportId));
@@ -729,10 +762,9 @@ export const updateDoctorPanelProfile = async (req, res) => {
       "consultationTypes",
       "slotDurationMinutes",
       "clinicInfo",
-      "hospitalId",
-      "hospitalName",
       "certificates",
       "image",
+      "hdProfilePicture",
       "dob",
       "gender",
       "biography",
@@ -745,8 +777,8 @@ export const updateDoctorPanelProfile = async (req, res) => {
       if (req.body[field] !== undefined) update[field] = req.body[field];
     });
 
-    const doctor = await doctorModel.findByIdAndUpdate(
-      doctorId,
+    const doctor = await doctorModel.findOneAndUpdate(
+      { _id: doctorId, hospitalId: req.doctor.hospitalId },
       { $set: update },
       { new: true, runValidators: true }
     );
@@ -773,7 +805,11 @@ export const updateDoctorAvailability = async (req, res) => {
     if (slotDurationMinutes !== undefined) update.slotDurationMinutes = Number(slotDurationMinutes);
     if (breakTimes !== undefined) update.breakTimes = breakTimes;
 
-    const doctor = await doctorModel.findByIdAndUpdate(doctorId, { $set: update }, { new: true, runValidators: true });
+    const doctor = await doctorModel.findOneAndUpdate(
+      { _id: doctorId, hospitalId: req.doctor.hospitalId },
+      { $set: update },
+      { new: true, runValidators: true }
+    );
     if (!doctor) return res.status(404).send({ success: false, message: "Doctor not found" });
 
     res.status(200).send({ success: true, message: "Availability updated", doctor });
@@ -789,7 +825,11 @@ export const updateDoctorNotificationSettings = async (req, res) => {
     const settingKeys = ["appointmentAlerts", "cancellationAlerts", "rescheduleAlerts", "completionAlerts", "securityAlerts"];
     const notificationSettings = {};
     settingKeys.forEach((key) => { if (req.body[key] !== undefined) notificationSettings[key] = Boolean(req.body[key]); });
-    const doctor = await doctorModel.findByIdAndUpdate(doctorId, { $set: { notificationSettings } }, { new: true, runValidators: true });
+    const doctor = await doctorModel.findOneAndUpdate(
+      { _id: doctorId, hospitalId: req.doctor.hospitalId },
+      { $set: { notificationSettings } },
+      { new: true, runValidators: true }
+    );
     if (!doctor) return res.status(404).send({ success: false, message: "Doctor not found" });
     res.status(200).send({ success: true, message: "Notification settings updated", notificationSettings: doctor.notificationSettings });
   } catch (error) {

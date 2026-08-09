@@ -10,13 +10,14 @@ import toast from "../../utils/notify";
 import { reset } from "../../redux/slice/authSlice";
 import {
   FaArrowRight,
+  FaArrowLeft,
   FaCalendarCheck,
   FaCheck,
   FaCheckCircle,
   FaChevronLeft,
   FaChevronRight,
   FaClock,
-  FaCreditCard,
+  FaHospital,
   FaRupeeSign,
   FaShieldAlt,
   FaStar,
@@ -25,6 +26,7 @@ import {
   FaVideo,
 } from "react-icons/fa";
 import { getDoctorPortrait } from "../../utils/doctorPortrait";
+import { imageSrc } from "../../utils/imageSrc";
 
 const generateSlots = (scheduleStr, slotDuration = 30) => {
   if (!scheduleStr) scheduleStr = "Mon - Sat, 09:00 AM - 05:00 PM";
@@ -73,11 +75,17 @@ const extractDate = (dateObj) => {
 
 const isIndianPhoneNumber = (phone) => {
   if (!phone) return false;
-  const normalized = String(phone).replace(/\D/g, "");
+  const digits = String(phone).replace(/\D/g, "");
+  const normalized = digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : digits;
   return /^[6-9]\d{9}$/.test(normalized);
 };
 
-const bookingSteps = ["Date", "Time", "Payment", "Confirm"];
+const normalizeIndianPhone = (phone = "") => {
+  const digits = String(phone).replace(/\D/g, "");
+  return digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : digits;
+};
+
+const bookingSteps = ["Date", "Time", "Confirm"];
 
 const profileTimeline = (items = [], fallback = []) => (items.length ? items : fallback);
 
@@ -90,18 +98,21 @@ const Appointments = () => {
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [consultationType, setConsultationType] = useState("clinic");
   const [bookingSuccess, setBookingSuccess] = useState(false);
+  const [bookingStarted, setBookingStarted] = useState(false);
   const [weekOffset, setWeekOffset] = useState(0);
   const [step, setStep] = useState(0);
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
   useEffect(() => {
+    setDocInfo(null);
+    setBookingStarted(false);
     dispatch(getDoctorDetails(id));
   }, [dispatch, id]);
 
   const { doctor } = useSelector((state) => state.doctor);
   const { error, user, loading } = useSelector((state) => state.auth);
-  const savedPatientPhone = String(user?.phone || "").replace(/\D/g, "");
+  const savedPatientPhone = normalizeIndianPhone(user?.phone);
   const isSavedPhoneValid = isIndianPhoneNumber(savedPatientPhone);
 
   useEffect(() => {
@@ -315,6 +326,45 @@ const Appointments = () => {
     );
   };
 
+  if (!docInfo) {
+    return <div className="container docinfo-container appointment-page doctor-profile-loading">Loading doctor profile from the database…</div>;
+  }
+
+  if (!bookingStarted) {
+    return (
+      <main className="patient-doctor-profile-page">
+        <button type="button" className="patient-profile-back" onClick={() => navigate("/doctors")}><FaArrowLeft /> Back to doctors</button>
+        <section className="patient-doctor-profile-card">
+          <div className="patient-doctor-profile-photo-wrap">
+            <img src={imageSrc(docInfo?.hdProfilePicture || docInfo?.image, getDoctorPortrait(docInfo))} alt={docInfo?.name || "Doctor"} width="360" height="420" />
+            <span className={docInfo?.available ? "patient-profile-availability available" : "patient-profile-availability unavailable"}>{docInfo?.available ? "Available for appointments" : "Currently unavailable"}</span>
+          </div>
+          <div className="patient-doctor-profile-copy">
+            <span className="patient-profile-kicker"><FaShieldAlt /> Verified care profile</span>
+            <h1>{docInfo?.name || "Doctor profile"}</h1>
+            <h2>{docInfo?.speciality || docInfo?.department || "Specialist"}</h2>
+            <p className="patient-profile-hospital"><FaHospital /> {docInfo?.hospitalId?.name || docInfo?.hospitalName || "Hospital details pending"}</p>
+            <div className="patient-profile-facts">
+              <span><strong>{docInfo?.degree || docInfo?.qualification || "Medical professional"}</strong><small>Qualification</small></span>
+              <span><strong>{docInfo?.experience || 0}+ years</strong><small>Experience</small></span>
+              <span><strong><FaStar /> {Number(docInfo?.rating || 0).toFixed(1)}</strong><small>Patient rating</small></span>
+              <span><strong>Rs {docInfo?.fees || 500}</strong><small>Consultation fee</small></span>
+            </div>
+            <p className="patient-profile-about">{docInfo?.about || docInfo?.biography || "Review this doctor’s care profile, availability and consultation details before booking."}</p>
+            <div className="patient-profile-chips">
+              <span><FaShieldAlt /> {docInfo?.verificationStatus || "Verified"}</span>
+              <span><FaClock /> {docInfo?.availabilitySchedule || "Availability shown during booking"}</span>
+              {(docInfo?.consultationTypes || []).map((type) => <span key={type}><FaVideo /> {type === "video" ? "Online consultation" : "In-clinic visit"}</span>)}
+            </div>
+            <button type="button" className="patient-profile-primary-cta" onClick={() => { setBookingStarted(true); window.scrollTo({ top: 0, behavior: "smooth" }); }} disabled={!docInfo?.available}>
+              <FaCalendarCheck /> {docInfo?.available ? "Book Appointment" : "Currently unavailable"} <FaArrowRight />
+            </button>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
   return (
     <div className="container docinfo-container appointment-page booking-wizard-page" style={{ minHeight: "55vh" }}>
       {bookingSuccess && (
@@ -328,11 +378,8 @@ const Appointments = () => {
       )}
 
       <section className="booking-doctor-header">
-        {docInfo?.coverBanner || docInfo?.hospitalId?.coverImage ? (
-          <img className="doctor-cover-banner" src={docInfo.coverBanner || docInfo.hospitalId.coverImage} alt={`${docInfo?.name || "Doctor"} cover`} />
-        ) : null}
         <img
-          src={docInfo?.hdProfilePicture || getDoctorPortrait(docInfo)}
+          src={imageSrc(docInfo?.hdProfilePicture || docInfo?.image, getDoctorPortrait(docInfo))}
           alt={docInfo?.name || "Doctor"}
           width={96}
           height={112}
@@ -351,6 +398,7 @@ const Appointments = () => {
             <span><FaRupeeSign /> {docInfo?.fees || 500}</span>
             <span><FaShieldAlt /> {docInfo?.verificationStatus === "Verified" ? "Verified" : "Verification pending"}</span>
           </div>
+          <p className="booking-doctor-hospital">{docInfo?.hospitalId?.name || docInfo?.hospitalName || "Hospital details pending"}</p>
         </div>
       </section>
 
@@ -465,53 +513,8 @@ const Appointments = () => {
 
         {step === 2 && (
           <div className="wizard-step-panel">
-            <span className="booking-kicker"><FaCreditCard /> Payment</span>
-            <h2>Select consultation and payment mode.</h2>
-            <div className="consultation-type-row clean-choice-row">
-              <button
-                className={consultationType === "clinic" ? "active" : ""}
-                type="button"
-                onClick={() => setConsultationType("clinic")}
-              >
-                <FaStethoscope /> In-clinic visit
-              </button>
-              <button
-                className={consultationType === "video" ? "active" : ""}
-                type="button"
-                onClick={() => setConsultationType("video")}
-              >
-                <FaVideo /> Video consult
-              </button>
-            </div>
-            <div className="payment-choice clean-payment-choice">
-              <label className={paymentMethod === "cash" ? "active" : ""}>
-                <input
-                  type="radio"
-                  name="paymentMethod"
-                  value="cash"
-                  checked={paymentMethod === "cash"}
-                  onChange={(event) => setPaymentMethod(event.target.value)}
-                />
-                Pay cash at appointment
-              </label>
-              <label className={paymentMethod === "online" ? "active" : ""}>
-                <input
-                  type="radio"
-                  name="paymentMethod"
-                  value="online"
-                  checked={paymentMethod === "online"}
-                  onChange={(event) => setPaymentMethod(event.target.value)}
-                />
-                Pay online with Razorpay
-              </label>
-            </div>
-          </div>
-        )}
-
-        {step === 3 && (
-          <div className="wizard-step-panel">
             <span className="booking-kicker"><FaCheckCircle /> Booking Confirmation</span>
-            <h2>Review appointment details.</h2>
+            <h2>Review and confirm your appointment.</h2>
             <div className="confirmation-summary">
               <span><strong>Doctor</strong>{docInfo?.name}</span>
               <span><strong>Date</strong>{formattedDate}</span>
@@ -519,6 +522,20 @@ const Appointments = () => {
               <span><strong>Type</strong>{consultationType === "clinic" ? "In-clinic visit" : "Video consult"}</span>
               <span><strong>Payment</strong>{paymentMethod === "cash" ? "Cash at hospital" : "Online Razorpay"}</span>
               <span><strong>Fee</strong>Rs {docInfo?.fees || 500}</span>
+            </div>
+            <div className="consultation-type-row clean-choice-row">
+              <button className={consultationType === "clinic" ? "active" : ""} type="button" onClick={() => setConsultationType("clinic")}><FaStethoscope /> In-clinic visit</button>
+              <button className={consultationType === "video" ? "active" : ""} type="button" onClick={() => setConsultationType("video")}><FaVideo /> Video consult</button>
+            </div>
+            <div className="payment-choice clean-payment-choice">
+              <label className={paymentMethod === "cash" ? "active" : ""}>
+                <input type="radio" name="paymentMethod" value="cash" checked={paymentMethod === "cash"} onChange={(event) => setPaymentMethod(event.target.value)} />
+                Pay cash at appointment
+              </label>
+              <label className={paymentMethod === "online" ? "active" : ""}>
+                <input type="radio" name="paymentMethod" value="online" checked={paymentMethod === "online"} onChange={(event) => setPaymentMethod(event.target.value)} />
+                Pay online with Razorpay
+              </label>
             </div>
             {!isSavedPhoneValid && (
               <p className="unavailable-alert">Add a valid phone number in your profile before confirming.</p>

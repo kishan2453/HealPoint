@@ -100,9 +100,9 @@ const NotificationsPage = () => {
     <Layout>
       <section className="page-intro notifications-hero">
         <div>
-          <span className="eyebrow">Hospital signal center</span>
+          <span className="eyebrow">Platform signal center</span>
           <h2>Notifications</h2>
-          <p>Live operational alerts from appointments, patients, doctors, reviews, and messages.</p>
+          <p>Platform security, lifecycle, and system alerts for the HealPoint network.</p>
         </div>
         <button className="btn btn-primary" onClick={markAll} disabled={!unreadCount}>
           <FaCheckDouble /> Mark all read

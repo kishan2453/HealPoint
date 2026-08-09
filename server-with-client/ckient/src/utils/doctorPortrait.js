@@ -25,8 +25,9 @@ const hashValue = (value = "") =>
     .reduce((total, char) => total + char.charCodeAt(0), 0);
 
 export const getDoctorPortrait = (doctor, index) => {
-  if (doctor?.image && !/^https:\/\/images\.unsplash\.com/i.test(doctor.image)) {
-    return imageSrc(doctor.image);
+  const source = doctor?.hdProfilePicture || doctor?.image;
+  if (source) {
+    return imageSrc(source);
   }
 
   const poolIndex =

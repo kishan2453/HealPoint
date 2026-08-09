@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { login } from "../../redux/actions/authActions";
 import { reset } from "../../redux/slice/authSlice";
-import { FaEye, FaEyeSlash, FaLock, FaUserShield } from "react-icons/fa";
+import { FaEye, FaEyeSlash, FaHeartbeat, FaLock, FaUserShield } from "react-icons/fa";
 import ForgotPasswordModal from "../../components/common/ForgotPasswordModal";
 
 const Login = () => {
@@ -53,8 +53,9 @@ const Login = () => {
 
     try {
       const session = JSON.parse(adminData);
-      if (!session?.token || !session?.user?.isAdmin) {
-        toast.error("Only admin users can access dashboard");
+      const isSuperAdmin = session?.user?.isAdmin && session.user.role === "Super Admin";
+      if (!session?.token || !isSuperAdmin) {
+        toast.error("Only HealPoint Super Admin users can access this portal");
         navigate("/", { replace: true });
         return;
       }
@@ -80,19 +81,25 @@ const Login = () => {
   }, [success, error, dispatch, navigate]);
   return (
     <>
-      <main className="admin-login-page">
+      <main className="admin-login-page hp-auth-page hp-auth-page-admin">
         <div className="login-orb one" />
         <div className="login-orb two" />
-        <section className="admin-login-card">
+        <div className="hp-auth-visual" aria-hidden="true">
+          <div className="hp-auth-visual-mark"><FaHeartbeat /></div>
+          <span>HealPoint platform control</span>
+          <strong>Manage the network.<br />Protect every journey.</strong>
+          <small>Hospitals · Doctors · Appointments · Platform intelligence</small>
+        </div>
+        <section className="admin-login-card hp-auth-card">
           <div className="login-logo">
             <FaUserShield />
           </div>
-          <span className="eyebrow">Secure admin access</span>
-          <h1>Anand Appointment Admin</h1>
-          <p>Sign in to manage doctors, appointments, patients, reviews, and earnings.</p>
+          <span className="eyebrow">HealPoint platform access</span>
+          <h1>HealPoint Super Admin</h1>
+          <p>Manage the HealPoint platform with secure, role-aware access.</p>
 
           <div className="form-group">
-            <label className="form-label">Admin email</label>
+            <label className="form-label">Super Admin email</label>
             <input
               type="email"
               className="form-control"

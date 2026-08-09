@@ -35,7 +35,7 @@ export const createReview = async (req, res) => {
     }
 
     const patient = req.user?.id ? await userModel.findById(req.user.id).select("name email image") : null;
-    const doctor = await doctorModel.findById(doctorId).select("name speciality");
+    const doctor = await doctorModel.findById(doctorId).select("name speciality hospitalId");
     const resolvedName = name || patient?.name;
     const resolvedEmail = email || patient?.email;
     const resolvedAvatar =
@@ -77,6 +77,9 @@ export const createReview = async (req, res) => {
       actorName: review.name,
       refModel: "review",
       refId: review._id,
+      recipientId: doctor._id,
+      recipientRole: "Doctor",
+      hospitalId: doctor.hospitalId,
     });
 
     res.status(201).send({
@@ -95,7 +98,7 @@ export const getPublicReviews = async (req, res) => {
     const reviews = await reviewModel
       .find({ isApproved: true, isHidden: false })
       .populate("doctorId", "name speciality")
-      .populate("patientId", "name email")
+      .populate("patientId", "name")
       .sort({ createdAt: -1 })
       .limit(12);
     res.status(200).send({ success: true, reviews });
@@ -107,8 +110,25 @@ export const getPublicReviews = async (req, res) => {
 
 export const getAllReviews = async (req, res) => {
   try {
+    if (req.user?.isSuperAdmin) {
+      const [totalCount, approvedCount, pendingCount, hiddenCount] = await Promise.all([
+        reviewModel.countDocuments({}),
+        reviewModel.countDocuments({ isApproved: true, isHidden: false }),
+        reviewModel.countDocuments({ isApproved: false }),
+        reviewModel.countDocuments({ isHidden: true }),
+      ]);
+      return res.status(200).send({
+        success: true,
+        message: "Review records are private to hospital administrators",
+        privacyRestricted: true,
+        totalCount,
+        summary: { approvedCount, pendingCount, hiddenCount },
+        reviews: [],
+      });
+    }
     const { search = "", status = "all" } = req.query;
-    const query = {};
+    const hospitalDoctors = await doctorModel.find({ hospitalId: req.user?.hospitalId }).select("_id").lean();
+    const query = { doctorId: { $in: hospitalDoctors.map((doctor) => doctor._id) } };
     if (status === "approved") query.isApproved = true;
     if (status === "pending") query.isApproved = false;
     if (status === "hidden") query.isHidden = true;
@@ -124,7 +144,7 @@ export const getAllReviews = async (req, res) => {
     const reviews = await reviewModel
       .find(query)
       .populate("doctorId", "name speciality")
-      .populate("patientId", "name email")
+      .populate("patientId", "name")
       .sort({ createdAt: -1 });
     res.status(200).send({ success: true, reviews, totalCount: reviews.length });
   } catch (error) {
@@ -140,6 +160,10 @@ export const updateReviewStatus = async (req, res) => {
     const update = {};
     if (typeof isApproved === "boolean") update.isApproved = isApproved;
     if (typeof isHidden === "boolean") update.isHidden = isHidden;
+    const reviewBeforeUpdate = await reviewModel.findById(id).populate("doctorId", "hospitalId");
+    if (!reviewBeforeUpdate || String(reviewBeforeUpdate.doctorId?.hospitalId) !== String(req.user?.hospitalId)) {
+      return res.status(404).send({ success: false, message: "Review not found for this hospital" });
+    }
     const review = await reviewModel.findByIdAndUpdate(id, { $set: update }, { new: true });
     if (!review) return res.status(404).send({ success: false, message: "Review not found" });
     await recalculateDoctorRating(review.doctorId);
@@ -168,6 +192,10 @@ export const updateReviewStatus = async (req, res) => {
 export const deleteReview = async (req, res) => {
   try {
     const { id } = req.params;
+    const reviewTarget = await reviewModel.findById(id).populate("doctorId", "hospitalId");
+    if (!reviewTarget || String(reviewTarget.doctorId?.hospitalId) !== String(req.user?.hospitalId)) {
+      return res.status(404).send({ success: false, message: "Review not found for this hospital" });
+    }
     const review = await reviewModel.findByIdAndDelete(id);
     await recalculateDoctorRating(review?.doctorId);
     if (review) {

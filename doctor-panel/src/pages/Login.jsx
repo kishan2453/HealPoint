@@ -6,6 +6,7 @@ import {
   FaEnvelope,
   FaEye,
   FaEyeSlash,
+  FaHeartbeat,
   FaLock,
   FaPhoneAlt,
   FaStethoscope,
@@ -13,6 +14,7 @@ import {
 } from "react-icons/fa";
 import api from "../services/api";
 import "./DoctorLogin.css";
+import "../PremiumAuth.css";
 
 const departments = [
   "Cardiology",
@@ -103,9 +105,15 @@ export default function Login() {
   };
 
   return (
-    <div className="login-page-container">
-      <section className="login-card doctor-auth-card">
-        <div className="doctor-auth-brand">
+    <div className="login-page-container hp-auth-page hp-auth-page-doctor">
+      <div className="hp-auth-visual" aria-hidden="true">
+        <div className="hp-auth-visual-mark"><FaHeartbeat /></div>
+        <span>HealPoint clinical workspace</span>
+        <strong>Manage your appointments<br />and patients.</strong>
+        <small>Focused tools for better consultations and calmer care.</small>
+      </div>
+      <section className="login-card doctor-auth-card hp-auth-card">
+        <div className="doctor-auth-brand hp-auth-brand">
           <span><FaUserMd /></span>
           <div>
             <h2>HealPoint Doctor Portal</h2>

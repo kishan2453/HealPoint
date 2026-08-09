@@ -7,6 +7,8 @@ import doctorModel from "../models/doctorModel.js";
 import appointmentModel from "../models/appointmentsModel.js";
 import reviewModel from "../models/reviewModel.js";
 import notificationModel from "../models/notificationModel.js";
+import hospitalModel from "../models/hospitalModel.js";
+import { defaultHospitals } from "../utils/defaultHospitals.js";
 
 dotenv.config();
 
@@ -635,14 +637,36 @@ const makePatients = async () => {
 const seed = async () => {
   await connectDB();
 
+  await Promise.all(defaultHospitals.map((hospital) => hospitalModel.updateOne({ slug: hospital.slug }, { $setOnInsert: hospital }, { upsert: true, runValidators: true })));
+  const activeHospitals = await hospitalModel.find({ isActive: true }).sort({ name: 1 });
+  if (!activeHospitals.length) throw new Error("No active hospitals are available for demo seeding");
+
   const patients = await makePatients();
-  const demoDoctors = buildDoctorRoster();
+  const doctorPassword = await bcrypt.hash("Doctor@123", 10);
+  const demoDoctors = buildDoctorRoster().map((doctor, index) => {
+    const hospital = activeHospitals[index % activeHospitals.length];
+    return {
+      ...doctor,
+      password: doctorPassword,
+      hospitalId: hospital._id,
+      hospitalName: hospital.name,
+      address: `${hospital.name}, ${doctor.department}, ${hospital.location?.city || "Ahmedabad"}`,
+      verificationStatus: "Verified",
+      isActive: true,
+      available: index % 7 !== 2,
+      consultationTypes: ["clinic", "video"],
+    };
+  });
+  const demoPatients = patients.map((patient, index) => ({
+    ...patient,
+    hospitalId: activeHospitals[index % activeHospitals.length]._id,
+  }));
   await doctorModel.updateMany(
     { speciality: { $regex: /^eye$/i } },
     { $set: { speciality: "Eye Specialist", department: "Vision Care" } }
   );
   const doctorEmails = demoDoctors.map((doctor) => doctor.email);
-  const patientEmails = patients.map((patient) => patient.email);
+  const patientEmails = demoPatients.map((patient) => patient.email);
 
   const existingDoctors = await doctorModel.find({ email: { $in: doctorEmails } }).select("_id");
   const existingPatients = await userModel.find({ email: { $in: patientEmails } }).select("_id");
@@ -676,7 +700,7 @@ const seed = async () => {
   );
 
   await Promise.all(
-    patients.map((patient) =>
+    demoPatients.map((patient) =>
       userModel.updateOne(
         { email: patient.email },
         { $set: patient },
@@ -687,10 +711,30 @@ const seed = async () => {
 
   const seededDoctors = await doctorModel.find({ email: { $in: doctorEmails } });
   const seededPatients = await userModel.find({ email: { $in: patientEmails } });
+  const adminPassword = "HospitalAdmin@123";
+  const adminPasswordHash = await bcrypt.hash(adminPassword, 10);
+  const demoAdmins = [];
+  for (const hospital of activeHospitals) {
+    const slug = hospital.slug.replace(/[^a-z0-9]+/g, ".");
+    const email = `demo.admin.${slug}@admins.healpoint.test`;
+    let admin = await userModel.findOne({ email });
+    if (!admin) {
+      const existingCount = await userModel.countDocuments({ hospitalId: hospital._id, isAdmin: true, role: "Hospital Admin" });
+      if (existingCount >= 3) {
+        console.warn(`Skipped demo admin for ${hospital.name}: hospital already has 3 admins`);
+        continue;
+      }
+      admin = await userModel.create({ name: `${hospital.name} Demo Admin`, email, password: adminPasswordHash, isAdmin: true, role: "Hospital Admin", hospitalId: hospital._id, isActive: true, phone: "9000000000" });
+    } else {
+      await userModel.updateOne({ _id: admin._id }, { $set: { name: `${hospital.name} Demo Admin`, password: adminPasswordHash, isAdmin: true, role: "Hospital Admin", hospitalId: hospital._id, isActive: true, phone: "9000000000" } });
+      admin = await userModel.findById(admin._id);
+    }
+    demoAdmins.push(admin);
+  }
 
   const appointments = Array.from({ length: 96 }, (_, index) => {
-    const patient = seededPatients[index % seededPatients.length];
     const doctor = seededDoctors[(index * 3) % seededDoctors.length];
+    const patient = seededPatients[index % seededPatients.length];
     const dayOffset = index < 32 ? index % 18 : index < 72 ? -((index % 42) + 1) : -((index % 80) + 8);
     const slotDate = addDays(new Date(), dayOffset);
     const status = index < 32 ? "pending" : index < 78 ? "completed" : "cancel";
@@ -701,6 +745,8 @@ const seed = async () => {
     return {
       userId: patient._id,
       doctorId: doctor._id,
+      hospitalId: doctor.hospitalId,
+      hospitalName: doctor.hospitalName,
       slotDate: formatSlotDate(slotDate),
       slotTime: `${String(9 + (index % 9)).padStart(2, "0")}:${index % 2 ? "30" : "00"} ${9 + (index % 9) >= 12 ? "PM" : "AM"}`,
       amount: String(doctor.fees),
@@ -731,8 +777,11 @@ const seed = async () => {
 
   const reviewDocs = reviews.map(([name, title, rating, comment], index) => {
     const patient = seededPatients.find((item) => item.name === name) || seededPatients[index];
+    const doctor = seededDoctors[index % seededDoctors.length];
     return {
       patientId: patient._id,
+      doctorId: doctor._id,
+      doctorName: doctor.name,
       name,
       email: patient.email,
       rating,
@@ -791,6 +840,55 @@ const seed = async () => {
       updatedAt: review.updatedAt,
     })),
   ];
+  notifications.push(...insertedAppointments.slice(0, 24).map((appointment) => {
+    const doctor = seededDoctors.find((item) => String(item._id) === String(appointment.doctorId));
+    return {
+      type: "appointment_new",
+      title: "Demo appointment request",
+      message: `Demo appointment for ${appointment.slotDate} at ${appointment.slotTime}.`,
+      priority: "normal",
+      link: `/doctor-panel/${doctor?._id || ""}`,
+      actorName: "HealPoint Demo",
+      recipientId: doctor?._id,
+      recipientRole: "Doctor",
+      hospitalId: appointment.hospitalId,
+      refModel: "appointment",
+      refId: appointment._id,
+      isRead: false,
+    };
+  }).filter((notification) => notification.recipientId));
+  notifications.push(...insertedAppointments.slice(0, 24).map((appointment) => {
+    const patient = seededPatients.find((item) => String(item._id) === String(appointment.userId));
+    const doctor = seededDoctors.find((item) => String(item._id) === String(appointment.doctorId));
+    return {
+      type: "appointment_reminder",
+      title: "Your HealPoint appointment",
+      message: `${doctor?.name || "Your doctor"} appointment is scheduled for ${appointment.slotDate} at ${appointment.slotTime}.`,
+      priority: "normal",
+      link: `/user/appointments/${appointment._id}`,
+      actorName: "HealPoint",
+      recipientId: patient?._id,
+      recipientRole: "Patient",
+      hospitalId: appointment.hospitalId,
+      refModel: "appointment",
+      refId: appointment._id,
+      isRead: false,
+    };
+  }).filter((notification) => notification.recipientId));
+  notifications.push(...demoAdmins.flatMap((admin) => insertedAppointments.filter((appointment) => String(appointment.hospitalId) === String(admin.hospitalId)).slice(0, 4).map((appointment) => ({
+    type: "appointment_new",
+    title: "Demo hospital appointment",
+    message: `A demo appointment is scheduled for ${appointment.slotDate} at ${appointment.slotTime}.`,
+    priority: "normal",
+    link: "/appointments",
+    actorName: "HealPoint Demo",
+    recipientId: admin._id,
+    recipientRole: "Hospital Admin",
+    hospitalId: appointment.hospitalId,
+    refModel: "appointment",
+    refId: appointment._id,
+    isRead: false,
+  }))));
   await notificationModel.insertMany(notifications);
 
   console.log("Demo data seeded successfully");
@@ -799,6 +897,8 @@ const seed = async () => {
   console.log(`Appointments refreshed: ${insertedAppointments.length}`);
   console.log(`Reviews refreshed: ${reviewDocs.length}`);
   console.log(`Notifications refreshed: ${notifications.length}`);
+  console.log(`Demo Hospital Admins ready: ${demoAdmins.length}`);
+  console.log("Development credentials: doctors Doctor@123 | patients Patient@123 | hospital admins HospitalAdmin@123");
 
   await mongoose.disconnect();
 };

@@ -32,6 +32,9 @@ const appointmentSchema = new mongoose.Schema(
     hospitalId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "hospital",
+      required: [true, "Every appointment must belong to a hospital"],
+      index: true,
+      immutable: true,
     },
     hospitalName: { type: String, trim: true },
     slotDate: { type: String, required: true },
@@ -70,7 +73,7 @@ const appointmentSchema = new mongoose.Schema(
     ],
     reminders: [
       {
-        type: { type: String, enum: ["one_day_before", "two_hours_before"] },
+        type: { type: String, enum: ["one_day_before", "one_hour_before", "two_hours_before"] },
         message: { type: String },
         remindAt: { type: Date },
         channel: { type: String, default: "notification_center" },

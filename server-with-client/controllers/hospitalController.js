@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 import hospitalModel from "../models/hospitalModel.js";
 import doctorModel from "../models/doctorModel.js";
+import userModel from "../models/userModel.js";
+import appointmentModel from "../models/appointmentsModel.js";
 import reviewModel from "../models/reviewModel.js";
 import { defaultHospitals } from "../utils/defaultHospitals.js";
 
@@ -47,9 +49,13 @@ export const ensureDefaultHospitals = async () => {
   return hospitalModel.find({ isActive: true }).sort({ name: 1 });
 };
 
-const enrichHospitals = async (hospitals) => {
+const enrichHospitals = async (hospitals, publicCatalog = false) => {
+  const doctorQuery = {
+    hospitalId: { $in: hospitals.map((hospital) => hospital._id) },
+    ...(publicCatalog ? { isActive: true, verificationStatus: "Verified" } : {}),
+  };
   const doctors = await doctorModel
-    .find({ hospitalId: { $in: hospitals.map((hospital) => hospital._id) } })
+    .find(doctorQuery)
     .select("name speciality department image rating reviewCount hospitalId available fees");
 
   return hospitals.map((hospital) => {
@@ -83,6 +89,48 @@ const enrichHospitals = async (hospitals) => {
   });
 };
 
+const platformHospitalSummaries = async (hospitals) => {
+  return Promise.all(
+    hospitals.map(async (hospital) => {
+      const hospitalId = hospital._id;
+      const [doctorCount, patientCount, appointmentCount] = await Promise.all([
+        doctorModel.countDocuments({ hospitalId }),
+        userModel.countDocuments({ hospitalId, isAdmin: { $ne: true } }),
+        appointmentModel.countDocuments({ hospitalId }),
+      ]);
+      return {
+        _id: hospitalId,
+        hospitalId: hospitalId,
+        name: hospital.name,
+        slug: hospital.slug,
+        location: {
+          address: hospital.location?.address || "",
+          city: hospital.location?.city || "",
+          state: hospital.location?.state || "",
+          pincode: hospital.location?.pincode || "",
+          mapsUrl: hospital.location?.mapsUrl || "",
+        },
+        contact: {
+          email: hospital.contact?.email || "",
+          phone: hospital.contact?.reception || hospital.contact?.emergency || "",
+        },
+        logo: hospital.logo,
+        isActive: hospital.isActive,
+        subscriptionPlan: hospital.subscriptionPlan,
+        subscriptionStatus: hospital.subscriptionStatus,
+        subscriptionRenewAt: hospital.subscriptionRenewAt,
+        doctorCount,
+        patientCount,
+        appointmentCount,
+        availableDoctorCount: (await doctorModel.countDocuments({ hospitalId, available: true })),
+        departments: hospital.departments || [],
+        createdAt: hospital.createdAt,
+        updatedAt: hospital.updatedAt,
+      };
+    })
+  );
+};
+
 const distanceKm = (from, to) => {
   if (!from?.lat || !from?.lng || !to?.lat || !to?.lng) return null;
   const radius = 6371;
@@ -98,8 +146,20 @@ const distanceKm = (from, to) => {
 
 export const getAllHospitals = async (req, res) => {
   try {
-    const hospitals = await ensureDefaultHospitals();
+    const hospitals = req.user?.isSuperAdmin
+      ? await hospitalModel.find({}).sort({ name: 1 })
+      : await ensureDefaultHospitals();
     const enrichedHospitals = await enrichHospitals(hospitals);
+    if (req.user?.isSuperAdmin) {
+      const summaries = await platformHospitalSummaries(hospitals);
+      return res.status(200).send({
+        success: true,
+        message: "Platform hospital directory",
+        totalCount: summaries.length,
+        hospitals: summaries,
+        privacyRestricted: true,
+      });
+    }
 
     res.status(200).send({
       success: true,
@@ -110,6 +170,22 @@ export const getAllHospitals = async (req, res) => {
   } catch (error) {
     console.log(error);
     res.status(500).send({ success: false, message: "Error in get all hospitals API", error });
+  }
+};
+
+export const getPublicHospitals = async (req, res) => {
+  try {
+    const hospitals = await ensureDefaultHospitals();
+    const enrichedHospitals = await enrichHospitals(hospitals, true);
+    return res.status(200).send({
+      success: true,
+      message: "Active hospitals for patients",
+      totalCount: enrichedHospitals.length,
+      hospitals: enrichedHospitals,
+    });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).send({ success: false, message: "Error in public hospital catalog API", error });
   }
 };
 
@@ -124,6 +200,15 @@ export const getHospitalDetails = async (req, res) => {
     }
 
     const [enrichedHospital] = await enrichHospitals([hospital]);
+    if (req.user?.isSuperAdmin) {
+      const [summary] = await platformHospitalSummaries([hospital]);
+      return res.status(200).send({
+        success: true,
+        message: "Platform hospital details",
+        hospital: summary,
+        privacyRestricted: true,
+      });
+    }
     const reviews = await reviewModel
       .find({ isApproved: true, isHidden: false })
       .populate("doctorId", "name hospitalId")
@@ -145,6 +230,28 @@ export const getHospitalDetails = async (req, res) => {
   } catch (error) {
     console.log(error);
     res.status(500).send({ success: false, message: "Error in get hospital details API", error });
+  }
+};
+
+export const getPublicHospitalDetails = async (req, res) => {
+  try {
+    const activeHospitals = await ensureDefaultHospitals();
+    const { id } = req.params;
+    const query = mongoose.Types.ObjectId.isValid(id) ? { _id: id, isActive: true } : { slug: id, isActive: true };
+    const hospital = activeHospitals.find((item) => String(item._id) === String(id) || item.slug === id) || await hospitalModel.findOne(query);
+    if (!hospital || hospital.isActive === false) {
+      return res.status(404).send({ success: false, message: "Active hospital not found" });
+    }
+
+    const [enrichedHospital] = await enrichHospitals([hospital], true);
+    return res.status(200).send({
+      success: true,
+      message: "Active hospital details fetched successfully",
+      hospital: enrichedHospital,
+    });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).send({ success: false, message: "Error in public hospital details API", error });
   }
 };
 
@@ -172,6 +279,24 @@ export const compareHospitals = async (req, res) => {
 
     const hospitals = await hospitalModel.find(query).limit(6).sort({ rating: -1 });
     const enrichedHospitals = await enrichHospitals(hospitals);
+    if (req.user?.isSuperAdmin) {
+      return res.status(200).send({
+        success: true,
+        message: "Platform hospital comparison",
+        hospitals: enrichedHospitals.map((hospital) => ({
+          _id: hospital._id,
+          name: hospital.name,
+          slug: hospital.slug,
+          isActive: hospital.isActive,
+          subscriptionPlan: hospital.subscriptionPlan,
+          subscriptionStatus: hospital.subscriptionStatus,
+          doctorCount: hospital.doctorCount,
+          availableDoctorCount: hospital.availableDoctorCount,
+          departments: hospital.departments,
+        })),
+        privacyRestricted: true,
+      });
+    }
     const origin =
       req.query.lat && req.query.lng
         ? { lat: Number(req.query.lat), lng: Number(req.query.lng) }

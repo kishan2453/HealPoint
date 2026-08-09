@@ -107,17 +107,13 @@ const Layout = ({ children }) => {
   const pageTitle = useMemo(() => {
     const map = {
       "/home": "Dashboard",
+      "/hospitals": "Hospital Management",
+      "/hospital-admins": "Hospital Admins",
       "/earnings": "Earnings Dashboard",
       "/notifications": "Notifications",
-      "/messages": "Messages",
       "/gallery-management": "Gallery Management",
-      "/reviews": "Reviews",
-      "/all-users": "Patient List",
-      "/all-doctors": "Doctor List",
-      "/all-appointments": "Appointments",
-      "/add-doctor": "Add Doctor",
     };
-    return map[location.pathname] || "Admin Workspace";
+    return map[location.pathname] || "Super Admin Workspace";
   }, [location.pathname]);
 
   return (
@@ -138,7 +134,7 @@ const Layout = ({ children }) => {
               Back
             </AdminActionButton>
             <div>
-              <p>Anand Hospital Admin</p>
+              <p>HealPoint Super Admin</p>
               <h1>{pageTitle}</h1>
             </div>
           </div>
@@ -159,7 +155,7 @@ const Layout = ({ children }) => {
                 <div className="notification-dropdown-head">
                   <div>
                     <strong>Notifications</strong>
-                    <small>{unreadCount} unread hospital alerts</small>
+                    <small>{unreadCount} unread platform alerts</small>
                   </div>
                   <AdminActionButton
                     icon={<FaCheckDouble />}
@@ -296,7 +292,7 @@ const Layout = ({ children }) => {
                 Cancel
               </button>
               <button type="button" className="btn btn-danger" onClick={confirmLogout}>
-                Logout
+                Yes, Logout
               </button>
             </div>
           </div>

@@ -8,7 +8,7 @@ import {
   replyWebMessage,
   updateMessageReadStatus,
 } from "../controllers/webMessageController.js";
-import { isAdmin, optionalUserAuth, userAuth } from "../middlewares/authMiddlewares.js";
+import { isHospitalAdmin, optionalUserAuth, userAuth } from "../middlewares/authMiddlewares.js";
 
 const router = express.Router();
 
@@ -16,7 +16,7 @@ const router = express.Router();
 router.post("/create", optionalUserAuth, createMessage);
 
 //GET ALL MESSAGE || GET
-router.get("/get-all", userAuth, isAdmin, getAllMessages);
+router.get("/get-all", userAuth, isHospitalAdmin, getAllMessages);
 
 //GET PATIENT MESSAGE REPLIES || GET
 router.get("/my-messages", userAuth, getMyWebMessages);
@@ -25,13 +25,13 @@ router.get("/my-messages", userAuth, getMyWebMessages);
 router.delete("/my-messages/:id", userAuth, deleteMyWebMessage);
 
 //UPDATE READ STATUS || PATCH
-router.patch("/read/:id", userAuth, isAdmin, updateMessageReadStatus);
+router.patch("/read/:id", userAuth, isHospitalAdmin, updateMessageReadStatus);
 
 //SAVE ADMIN REPLY || PATCH
-router.patch("/reply/:id", userAuth, isAdmin, replyWebMessage);
-router.patch("/replay/:id", userAuth, isAdmin, replyWebMessage);
+router.patch("/reply/:id", userAuth, isHospitalAdmin, replyWebMessage);
+router.patch("/replay/:id", userAuth, isHospitalAdmin, replyWebMessage);
 
 //DELETE MSG || DELEET
-router.delete("/delete/:id", userAuth, isAdmin, deleteWebMessage);
+router.delete("/delete/:id", userAuth, isHospitalAdmin, deleteWebMessage);
 
 export default router;

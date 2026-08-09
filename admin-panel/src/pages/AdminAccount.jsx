@@ -40,17 +40,6 @@ const getImageSrc = (image) => {
   return `data:image/jpeg;base64,${image}`;
 };
 
-const formatDateTime = (value) =>
-  value
-    ? new Date(value).toLocaleString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "Not available";
-
 const PasswordField = ({ label, value, onChange, placeholder }) => {
   const [visible, setVisible] = useState(false);
   return (
@@ -79,7 +68,7 @@ const AdminAccount = ({ defaultTab = "profile" }) => {
   const [activeTab, setActiveTab] = useState(defaultTab);
   const [loading, setLoading] = useState(false);
   const [admins, setAdmins] = useState([]);
-  const [doctorHistory, setDoctorHistory] = useState([]);
+  const [doctorHistorySummary, setDoctorHistorySummary] = useState([]);
   const [profile, setProfile] = useState({
     name: "",
     email: "",
@@ -161,7 +150,7 @@ const AdminAccount = ({ defaultTab = "profile" }) => {
   const fetchDoctorHistory = async () => {
     try {
       const { data } = await API.get("/doctor/admin/history");
-      setDoctorHistory(data.doctors || []);
+      setDoctorHistorySummary(data.verificationCounts || []);
     } catch (error) {
       toast.error(error?.response?.data?.message || "Unable to load doctor history");
     }
@@ -431,59 +420,20 @@ const AdminAccount = ({ defaultTab = "profile" }) => {
               </div>
               <div className="admin-settings-card doctor-history-settings">
                 <div className="doctor-history-head">
-                  <h3><FaUserMd /> Doctor History</h3>
+                  <h3><FaUserMd /> Platform Doctor Status Summary</h3>
                   <button type="button" className="btn btn-light" onClick={fetchDoctorHistory}>
                     Refresh
                   </button>
                 </div>
-                <div className="admin-table-scroll">
-                  <table className="table admin-account-table doctor-history-table">
-                    <thead>
-                      <tr>
-                        <th>Doctor Name</th>
-                        <th>Email</th>
-                        <th>Hospital</th>
-                        <th>Department</th>
-                        <th>Registration Date</th>
-                        <th>Last Login</th>
-                        <th>IP Address</th>
-                        <th>Account Status</th>
-                        <th>Active</th>
-                        <th>Login History</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {doctorHistory.map((doctor) => {
-                        const latestLogin = doctor.loginHistory?.[0];
-                        return (
-                          <tr key={doctor._id}>
-                            <td>{doctor.name}</td>
-                            <td>{doctor.email}</td>
-                            <td>{doctor.hospitalId?.name || doctor.hospitalName || "Not assigned"}</td>
-                            <td>{doctor.department || doctor.speciality || "Not assigned"}</td>
-                            <td>{formatDateTime(doctor.createdAt)}</td>
-                            <td>{formatDateTime(doctor.lastLoginAt || latestLogin?.loggedInAt)}</td>
-                            <td>{latestLogin?.ip || "Not available"}</td>
-                            <td>
-                              <span className={`verification-badge ${String(doctor.verificationStatus || "pending").toLowerCase()}`}>
-                                {doctor.verificationStatus || "Pending"}
-                              </span>
-                            </td>
-                            <td>{doctor.isActive === false ? "Inactive" : "Active"}</td>
-                            <td>
-                              {(doctor.loginHistory || []).slice(0, 3).map((entry, index) => (
-                                <small className="doctor-login-chip" key={`${entry.loggedInAt}-${index}`}>
-                                  {formatDateTime(entry.loggedInAt)} - {entry.status || "success"}
-                                </small>
-                              ))}
-                              {!doctor.loginHistory?.length && "No login yet"}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                  {!doctorHistory.length && <p>No doctor registrations found yet.</p>}
+                <div className="notification-stats">
+                  {doctorHistorySummary.length ? doctorHistorySummary.map((item) => (
+                    <article className="metric-card" key={item._id || item.status}>
+                      <p>{item._id || "Unknown"}</p>
+                      <strong>{item.count || 0}</strong>
+                    </article>
+                  )) : (
+                    <p>Doctor status counts are not available yet.</p>
+                  )}
                 </div>
               </div>
               <button type="submit" className="btn btn-primary admin-account-submit" disabled={loading}>

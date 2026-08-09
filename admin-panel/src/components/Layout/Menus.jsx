@@ -2,16 +2,13 @@ import React from "react";
 import { NavLink } from "react-router-dom";
 import {
   FaBell,
-  FaCalendarCheck,
-  FaChartLine,
-  FaComments,
   FaHome,
   FaImages,
-  FaStar,
   FaSignOutAlt,
-  FaStethoscope,
-  FaUserInjured,
-  FaUserCheck,
+  FaHospital,
+  FaChartLine,
+  FaCog,
+  FaUserCog,
 } from "react-icons/fa";
 import AdminActionButton from "../common/AdminActionButton";
 
@@ -19,10 +16,10 @@ const Menus = ({ onLogoutRequest }) => {
   return (
     <div className="admin-menu-wrap">
       <div className="admin-brand">
-        <div className="admin-brand-icon">A</div>
+        <div className="admin-brand-icon">H</div>
         <div>
-          <h4>Anand Hospital</h4>
-          <span>Appointment Admin</span>
+          <h4>HealPoint</h4>
+          <span>Super Admin Portal</span>
         </div>
       </div>
       <ul className="nav admin-nav-list">
@@ -32,23 +29,23 @@ const Menus = ({ onLogoutRequest }) => {
           </NavLink>
         </li>
         <li className="nav-item">
-          <NavLink className="nav-link" to={"/all-appointments"}>
-            <FaCalendarCheck /> Appointments
+          <NavLink className="nav-link" to={"/hospitals"}>
+            <FaHospital /> Hospitals
           </NavLink>
         </li>
         <li className="nav-item">
-          <NavLink className="nav-link" to={"/all-doctors"}>
-            <FaStethoscope /> Doctors
+          <NavLink className="nav-link" to={"/hospital-admins"}>
+            <FaUserCog /> Hospital Admins
           </NavLink>
         </li>
         <li className="nav-item">
-          <NavLink className="nav-link" to={"/doctors/verification"}>
-            <FaUserCheck /> Verify Doctors
+          <NavLink className="nav-link" to={"/home"}>
+            <FaChartLine /> Platform Analytics
           </NavLink>
         </li>
         <li className="nav-item">
-          <NavLink className="nav-link" to={"/earnings"}>
-            <FaChartLine /> Earnings
+          <NavLink className="nav-link" to={"/settings"}>
+            <FaCog /> Settings
           </NavLink>
         </li>
         <li className="nav-item">
@@ -57,23 +54,8 @@ const Menus = ({ onLogoutRequest }) => {
           </NavLink>
         </li>
         <li className="nav-item">
-          <NavLink className="nav-link" to={"/messages"}>
-            <FaComments /> Messages
-          </NavLink>
-        </li>
-        <li className="nav-item">
           <NavLink className="nav-link" to={"/notifications"}>
             <FaBell /> Notifications
-          </NavLink>
-        </li>
-        <li className="nav-item">
-          <NavLink className="nav-link" to={"/all-users"}>
-            <FaUserInjured /> Patients
-          </NavLink>
-        </li>
-        <li className="nav-item">
-          <NavLink className="nav-link" to={"/reviews"}>
-            <FaStar /> Reviews
           </NavLink>
         </li>
         <li className="nav-item admin-logout-item">

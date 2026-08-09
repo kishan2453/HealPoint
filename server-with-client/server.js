@@ -14,9 +14,12 @@ import notificationRoutes from "./routes/notificationRoutes.js";
 import galleryRoutes from "./routes/galleryRoutes.js";
 import hospitalRoutes from "./routes/hospitalRoutes.js";
 import hospitalAdminRoutes from "./routes/hospitalAdminRoutes.js";
+import hospitalAdminDoctorRoutes from "./routes/hospitalAdminDoctorRoutes.js";
+import { deliverDueAppointmentReminders } from "./utils/appointmentReminders.js";
 
 //conig env var
 dotenv.config();
+
 
 //database
 connectDB();
@@ -40,6 +43,7 @@ app.use("/api/v1/notification", notificationRoutes);
 app.use("/api/v1/gallery", galleryRoutes);
 app.use("/api/v1/hospital", hospitalRoutes);
 app.use("/api/v1/hospital-admin", hospitalAdminRoutes);
+app.use("/api/v1/hospital-admin/doctors", hospitalAdminDoctorRoutes);
 
 app.get("/", (req, res) => {
   res.send("<h1> Node Server Running </h1>");
@@ -66,3 +70,6 @@ app.listen(PORT, () => {
       .white
   );
 });
+
+// Runs in the backend process; no client-side timers or dummy reminders.
+setInterval(() => deliverDueAppointmentReminders().catch((error) => console.error("Reminder worker:", error.message)), 60 * 1000);

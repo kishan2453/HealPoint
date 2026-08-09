@@ -1,12 +1,15 @@
 import userModel from "../models/userModel.js";
 import doctorModel from "../models/doctorModel.js";
+import hospitalModel from "../models/hospitalModel.js";
 import appointmentModel from "../models/appointmentsModel.js";
 import { buildAppointmentDisplayId } from "../utils/appointmentDisplayId.js";
 import reviewModel from "../models/reviewModel.js";
 import bcrypt, { hash } from "bcryptjs";
 import JWT from "jsonwebtoken";
 import { createNotification } from "../utils/createNotification.js";
+import { sendEmail } from "../utils/sendEmail.js";
 import crypto from "crypto";
+import mongoose from "mongoose";
 
 const strongPasswordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
 const passwordMessage =
@@ -19,7 +22,19 @@ const sanitizeUser = (user) => {
 };
 
 const getAdminHospitalId = (req) =>
-  req.user?.isAdmin && !req.user?.isSuperAdmin ? req.user.hospitalId : null;
+  req.user?.isAdmin && req.user?.role === "Hospital Admin" ? req.user.hospitalId : null;
+
+const validateHospitalAssignment = async (hospitalId, excludeAdminId = null) => {
+  if (!hospitalId) return { ok: false, status: 400, message: "Select an existing hospital" };
+  if (!mongoose.isValidObjectId(hospitalId)) return { ok: false, status: 400, message: "Select a valid existing hospital" };
+  const hospital = await hospitalModel.findById(hospitalId).select("_id name isActive");
+  if (!hospital) return { ok: false, status: 404, message: "Selected hospital was not found" };
+  const query = { hospitalId: hospital._id, isAdmin: true, role: "Hospital Admin" };
+  if (excludeAdminId) query._id = { $ne: excludeAdminId };
+  const adminCount = await userModel.countDocuments(query);
+  if (adminCount >= 3) return { ok: false, status: 409, message: "Each hospital can have a maximum of 3 Hospital Admins" };
+  return { ok: true, hospital };
+};
 
 const getClientInfo = (req) => {
   const userAgent = req.get("user-agent") || "";
@@ -98,6 +113,23 @@ export const userRegister = async (req, res) => {
       actorName: user.name,
       refModel: "user",
       refId: user._id,
+    });
+    await createNotification({
+      type: "patient_registered",
+      title: "Welcome to HealPoint",
+      message: "Your patient account is ready. You can now book appointments securely.",
+      recipientId: user._id,
+      recipientRole: "Patient",
+      link: "/profile",
+      refModel: "user",
+      refId: user._id,
+    });
+    // sendEmail is imported below with the OTP utilities; module imports are
+    // hoisted, so registration and reset use the same configured provider.
+    await sendEmail({
+      to: user.email,
+      subject: "Welcome to HealPoint",
+      body: `<h1>Welcome to HealPoint, ${user.name}</h1><p>Your patient account has been created successfully.</p>`,
     });
 
     res.status(201).send({
@@ -189,9 +221,19 @@ export const userLogin = async (req, res) => {
     await user.save();
 
     //token
-    const token = JWT.sign({ id: user?._id }, process.env.JWT_SECRET, {
+    const token = JWT.sign(
+      {
+        id: user?._id,
+        role: user.role,
+        hospitalId: user.hospitalId,
+        isAdmin: user.isAdmin,
+        isSuperAdmin: user.role === "Super Admin",
+      },
+      process.env.JWT_SECRET,
+      {
       expiresIn: "7d",
-    });
+      }
+    );
     res.status(200).send({
       success: true,
       message: "login Successfully",
@@ -251,6 +293,9 @@ export const updateUser = async (req, res) => {
         message: "User Id Not FOund",
       });
     }
+    if (String(id) !== String(req.user?.id)) {
+      return res.status(403).send({ success: false, message: "You can only update your own profile" });
+    }
     const { name, phone, dob, gender, address } = req.body;
     const photoToBase64 = req.file && req.file.buffer.toString("base64");
     const updateData = { name, dob, address, phone, gender };
@@ -305,6 +350,9 @@ export const updatePassword = async (req, res) => {
         success: false,
         message: "user id not dounf",
       });
+    }
+    if (String(id) !== String(req.user?.id)) {
+      return res.status(403).send({ success: false, message: "You can only update your own password" });
     }
     //req.body
     const { oldPassword, newPassword } = req.body;
@@ -367,6 +415,16 @@ export const updatePassword = async (req, res) => {
 //GET ALL USERS
 export const getAllUsers = async (req, res) => {
   try {
+    if (req.user?.isSuperAdmin) {
+      const totalPatients = await userModel.countDocuments({ isAdmin: { $ne: true } });
+      return res.status(200).send({
+        success: true,
+        message: "Patient records are private to their hospital and patient portal",
+        privacyRestricted: true,
+        totalCount: totalPatients,
+        users: [],
+      });
+    }
     let userQuery = {};
     let appointmentQuery = {};
     if (req.user?.isAdmin && !req.user?.isSuperAdmin) {
@@ -442,6 +500,9 @@ export const getAllUsers = async (req, res) => {
 //GET USER DETAILS & APPOINTMENT DETAILS
 export const getUserDetails = async (req, res) => {
   try {
+    if (req.user?.isSuperAdmin) {
+      return res.status(403).send({ success: false, message: "Super Admin cannot access private patient records" });
+    }
     const { id } = req.params;
     if (!id) {
       return res.status(404).send({
@@ -507,11 +568,23 @@ export const getUserDetails = async (req, res) => {
 //GET STATS
 export const getStats = async (req, res) => {
   try {
-    const users = await userModel.find({});
-    const doctors = await doctorModel.find({});
+    const hospitalId = getAdminHospitalId(req);
+    const patientQuery = hospitalId
+      ? { hospitalId, isAdmin: { $ne: true } }
+      : { isAdmin: { $ne: true } };
+    const doctorQuery = hospitalId ? { hospitalId } : {};
+    const appointmentQuery = hospitalId ? { hospitalId } : {};
+    const [totalPatients, totalDoctors, totalHospitals, totalAppointments, missedAppointments] = await Promise.all([
+      userModel.countDocuments(patientQuery),
+      doctorModel.countDocuments(doctorQuery),
+      hospitalModel.countDocuments(hospitalId ? { _id: hospitalId } : {}),
+      appointmentModel.countDocuments(appointmentQuery),
+      appointmentModel.countDocuments({ ...appointmentQuery, status: "missed" }),
+    ]);
     const appoinmtents = await appointmentModel.aggregate([
       {
         $match: {
+          ...appointmentQuery,
           $or: [
             { paymentStatus: "paid" },
             { paymentMethod: "cash", status: "completed" },
@@ -523,13 +596,15 @@ export const getStats = async (req, res) => {
       },
     ]);
     const total = appoinmtents.length > 0 ? appoinmtents[0].totalEarning : 0;
-    const missedAppointments = await appointmentModel.countDocuments({ status: "missed" });
     res.status(200).send({
       success: true,
       message: "All Stats",
       stats: {
-        totalUsers: users.length,
-        totalDoctors: doctors.length,
+        totalUsers: totalPatients,
+        totalPatients,
+        totalDoctors,
+        totalHospitals,
+        totalAppointments,
         earnings: total,
         missedAppointments,
       },
@@ -547,6 +622,31 @@ export const getStats = async (req, res) => {
 export const getAnalytics = async (req, res) => {
   try {
     const { range = "7d" } = req.query;
+    if (req.user?.isSuperAdmin) {
+      const [totalHospitals, activeHospitals, totalDoctors, totalPatients, totalAppointments] = await Promise.all([
+        hospitalModel.countDocuments({}),
+        hospitalModel.countDocuments({ isActive: true }),
+        doctorModel.countDocuments({}),
+        userModel.countDocuments({ isAdmin: { $ne: true } }),
+        appointmentModel.countDocuments({}),
+      ]);
+      const appointmentStatusCounts = await appointmentModel.aggregate([
+        { $group: { _id: "$status", count: { $sum: 1 } } },
+      ]);
+      return res.status(200).send({
+        success: true,
+        message: "Platform analytics fetched successfully",
+        analytics: {
+          totalHospitals,
+          activeHospitals,
+          totalDoctors,
+          totalPatients,
+          totalAppointments,
+          appointmentStatusCounts,
+          privacyRestricted: true,
+        },
+      });
+    }
     const hospitalId = getAdminHospitalId(req);
     const scopedAppointmentMatch = hospitalId ? { hospitalId } : {};
     const scopedDoctorMatch = hospitalId ? { hospitalId } : {};
@@ -959,7 +1059,10 @@ export const getLoginUser = async (req, res) => {
         message: "Please provide user id",
       });
     }
-    const user = await userModel.findById(id);
+    if (String(id) !== String(req.user?.id)) {
+      return res.status(403).send({ success: false, message: "You can only access your own profile" });
+    }
+    const user = await userModel.findById(id).select("-password");
     if (!user) {
       return res.status(404).send({
         success: false,
@@ -1088,11 +1191,12 @@ export const updateAdminSettings = async (req, res) => {
 export const listAdmins = async (req, res) => {
   try {
     const query = req.user?.isSuperAdmin
-      ? { isAdmin: true }
-      : { isAdmin: true, hospitalId: req.user?.hospitalId || null };
+      ? { isAdmin: true, role: "Hospital Admin", hospitalId: { $exists: true, $ne: null } }
+      : { isAdmin: true, role: "Hospital Admin", hospitalId: req.user?.hospitalId || null };
     const admins = await userModel
       .find(query)
       .select("-password")
+      .populate("hospitalId", "name slug isActive")
       .sort({ createdAt: -1 });
     res.status(200).send({
       success: true,
@@ -1107,7 +1211,7 @@ export const listAdmins = async (req, res) => {
 
 export const createAdmin = async (req, res) => {
   try {
-    const { name, email, password, currentPassword, role = "Hospital Admin", hospitalId } = req.body;
+    const { name, email, password, currentPassword, hospitalId } = req.body;
     const verified = await verifyCurrentAdminPassword(req.user.id, currentPassword);
     if (!verified.ok) {
       return res.status(verified.status).send({ success: false, message: verified.message });
@@ -1118,6 +1222,10 @@ export const createAdmin = async (req, res) => {
     if (!strongPasswordRegex.test(password)) {
       return res.status(400).send({ success: false, message: passwordMessage });
     }
+
+    const assignedHospitalId = req.user?.isSuperAdmin ? hospitalId : req.user?.hospitalId;
+    const assignment = await validateHospitalAssignment(assignedHospitalId);
+    if (!assignment.ok) return res.status(assignment.status).send({ success: false, message: assignment.message });
 
     const normalizedEmail = email.toLowerCase().trim();
     const exists = await userModel.findOne({ email: normalizedEmail });
@@ -1132,8 +1240,9 @@ export const createAdmin = async (req, res) => {
       email: normalizedEmail,
       password: hashedPassword,
       isAdmin: true,
-      role: role.trim(),
-      hospitalId: req.user?.isSuperAdmin ? hospitalId || undefined : req.user?.hospitalId,
+      role: "Hospital Admin",
+      hospitalId: assignedHospitalId,
+      isActive: true,
     });
 
     res.status(201).send({
@@ -1150,7 +1259,7 @@ export const createAdmin = async (req, res) => {
 export const updateAdmin = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, email, phone, role, hospitalId, currentPassword } = req.body;
+    const { name, email, phone, hospitalId, currentPassword } = req.body;
     const verified = await verifyCurrentAdminPassword(req.user.id, currentPassword);
     if (!verified.ok) {
       return res.status(verified.status).send({ success: false, message: verified.message });
@@ -1160,12 +1269,15 @@ export const updateAdmin = async (req, res) => {
     }
 
     const target = await userModel.findById(id);
-    if (!target?.isAdmin) {
+    if (!target?.isAdmin || target.role !== "Hospital Admin" || !target.hospitalId) {
       return res.status(404).send({ success: false, message: "Admin not found" });
     }
     if (!req.user?.isSuperAdmin && String(target.hospitalId || "") !== String(req.user?.hospitalId || "")) {
       return res.status(403).send({ success: false, message: "Hospital admins can only manage their own hospital admins" });
     }
+    const assignedHospitalId = req.user?.isSuperAdmin ? hospitalId : req.user?.hospitalId;
+    const assignment = await validateHospitalAssignment(assignedHospitalId, target._id);
+    if (!assignment.ok) return res.status(assignment.status).send({ success: false, message: assignment.message });
     const normalizedEmail = email.toLowerCase().trim();
     const duplicate = await userModel.findOne({ email: normalizedEmail, _id: { $ne: id } });
     if (duplicate) {
@@ -1175,8 +1287,8 @@ export const updateAdmin = async (req, res) => {
     target.name = name.trim();
     target.email = normalizedEmail;
     target.phone = phone?.trim() || "";
-    target.role = role.trim();
-    target.hospitalId = req.user?.isSuperAdmin ? hospitalId || undefined : req.user?.hospitalId;
+    target.role = "Hospital Admin";
+    target.hospitalId = assignedHospitalId;
     await target.save();
 
     res.status(200).send({
@@ -1219,6 +1331,29 @@ export const deleteAdmin = async (req, res) => {
   }
 };
 
+export const updateHospitalAdminStatus = async (req, res) => {
+  try {
+    const target = await userModel.findOne({ _id: req.params.id, isAdmin: true, role: "Hospital Admin" });
+    if (!target) return res.status(404).send({ success: false, message: "Hospital Admin not found" });
+    if (typeof req.body.isActive !== "boolean") return res.status(400).send({ success: false, message: "isActive must be true or false" });
+    target.isActive = req.body.isActive;
+    await target.save();
+    res.send({ success: true, message: `Hospital Admin ${target.isActive ? "activated" : "suspended"}`, admin: sanitizeUser(target) });
+  } catch (error) { res.status(500).send({ success: false, message: "Unable to update Hospital Admin status" }); }
+};
+
+export const resetHospitalAdminPasswordById = async (req, res) => {
+  try {
+    const { password } = req.body || {};
+    if (!strongPasswordRegex.test(password || "")) return res.status(400).send({ success: false, message: passwordMessage });
+    const target = await userModel.findOne({ _id: req.params.id, isAdmin: true, role: "Hospital Admin" });
+    if (!target) return res.status(404).send({ success: false, message: "Hospital Admin not found" });
+    target.password = await bcrypt.hash(password, 10);
+    await target.save();
+    res.send({ success: true, message: "Hospital Admin password reset successfully" });
+  } catch (error) { res.status(500).send({ success: false, message: "Unable to reset Hospital Admin password" }); }
+};
+
 export const adminChangePassword = async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body;
@@ -1248,7 +1383,6 @@ export const adminChangePassword = async (req, res) => {
 };
 
 import otpModel from "../models/otpModel.js";
-import { sendEmail } from "../utils/sendEmail.js";
 import { sendSms } from "../utils/sendSms.js";
 
 const generateOTP = () => {

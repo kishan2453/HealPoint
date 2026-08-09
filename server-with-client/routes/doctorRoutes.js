@@ -1,5 +1,5 @@
 import express from "express";
-import { doctorAuth, isAdmin, optionalUserAuth, userAuth } from "../middlewares/authMiddlewares.js";
+import { doctorAuth, isAdmin, isHospitalAdmin, isSuperAdmin, optionalUserAuth, userAuth } from "../middlewares/authMiddlewares.js";
 import upload, { uploadDocument } from "../middlewares/multer.js";
 import { authRateLimit, writeRateLimit } from "../middlewares/security.js";
 import {
@@ -37,6 +37,7 @@ router.post(
   writeRateLimit,
   userAuth,
   isAdmin,
+  isHospitalAdmin,
   upload.fields([
     { name: "image", maxCount: 1 },
     { name: "signatureImage", maxCount: 1 },
@@ -49,7 +50,7 @@ router.post("/login", authRateLimit, loginDoctor);
 router.post("/signup", authRateLimit, signupDoctor);
 router.post("/forgot-password", authRateLimit, forgotDoctorPassword);
 
-router.get("/admin/history", userAuth, isAdmin, getDoctorHistory);
+router.get("/admin/history", userAuth, isAdmin, isSuperAdmin, getDoctorHistory);
 
 //GET ALL DOCTOR || GET
 router.get("/get-all", optionalUserAuth, getAllDoctor);
@@ -93,6 +94,7 @@ router.patch(
   "/update/:id",
   userAuth,
   isAdmin,
+  isHospitalAdmin,
   upload.fields([
     { name: "image", maxCount: 1 },
     { name: "signatureImage", maxCount: 1 },
@@ -101,10 +103,10 @@ router.patch(
 );
 
 //DELETE DOCTOR || DELETE
-router.delete("/delete/:id", userAuth, isAdmin, deleteDoctor);
+router.delete("/delete/:id", userAuth, isAdmin, isHospitalAdmin, deleteDoctor);
 
 // DOCTOR AVILABLE STATUS  || PATCH
-router.patch("/update-status/:id", userAuth, isAdmin, updateAvailableStatus);
+router.patch("/update-status/:id", userAuth, isAdmin, isHospitalAdmin, updateAvailableStatus);
 
 // UPLOAD DOCTOR DOCUMENTS || POST
 router.post(
@@ -121,6 +123,7 @@ router.patch(
   writeRateLimit,
   userAuth,
   isAdmin,
+  isHospitalAdmin,
   updateDoctorVerificationStatus
 );
 
