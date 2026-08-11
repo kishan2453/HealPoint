@@ -1,4 +1,6 @@
-import appointmentModel, { APPOINTMENT_STATUSES } from "../models/appointmentsModel.js";
+import appointmentModel, {
+  APPOINTMENT_STATUSES,
+} from "../models/appointmentsModel.js";
 import doctorModel from "../models/doctorModel.js";
 import notificationModel from "../models/notificationModel.js";
 import reviewModel from "../models/reviewModel.js";
@@ -8,13 +10,18 @@ import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import hospitalModel from "../models/hospitalModel.js";
 import { ensureDefaultHospitals } from "./hospitalController.js";
+import { validateSlotTime } from "../utils/appointmentTimeValidation.js";
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const phoneRegex = /^[6-9]\d{9}$/;
 const strongPasswordRegex = /^.{6,}$/;
 
 const getClientInfo = (req) => ({
-  ip: req.headers["x-forwarded-for"]?.split(",")?.[0] || req.ip || req.socket?.remoteAddress || "",
+  ip:
+    req.headers["x-forwarded-for"]?.split(",")?.[0] ||
+    req.ip ||
+    req.socket?.remoteAddress ||
+    "",
   userAgent: req.get("user-agent") || "",
 });
 
@@ -69,46 +76,91 @@ export const signupDoctor = async (req, res) => {
       experience,
     } = req.body || {};
 
-    const normalizedEmail = String(email || "").trim().toLowerCase();
+    const normalizedEmail = String(email || "")
+      .trim()
+      .toLowerCase();
     const normalizedPhone = String(phone || "").replace(/\D/g, "");
-    const rawSpecialization = String(specialization || speciality || department || category).trim();
-    const doctorSpeciality = normalizeSpeciality(department || category || rawSpecialization);
-    const doctorDepartment = normalizeSpeciality(department || category || doctorSpeciality);
+    const rawSpecialization = String(
+      specialization || speciality || department || category,
+    ).trim();
+    const doctorSpeciality = normalizeSpeciality(
+      department || category || rawSpecialization,
+    );
+    const doctorDepartment = normalizeSpeciality(
+      department || category || doctorSpeciality,
+    );
 
-    if (!name?.trim() || !normalizedEmail || !password || !confirmPassword || !normalizedPhone || !hospitalId || !doctorDepartment || !doctorSpeciality || experience === undefined) {
-      return res.status(400).send({ success: false, message: "Please fill all required signup fields" });
+    if (
+      !name?.trim() ||
+      !normalizedEmail ||
+      !password ||
+      !confirmPassword ||
+      !normalizedPhone ||
+      !hospitalId ||
+      !doctorDepartment ||
+      !doctorSpeciality ||
+      experience === undefined
+    ) {
+      return res.status(400).send({
+        success: false,
+        message: "Please fill all required signup fields",
+      });
     }
 
     if (!emailRegex.test(normalizedEmail)) {
-      return res.status(400).send({ success: false, message: "Please enter a valid email address like doctor@gmail.com" });
+      return res.status(400).send({
+        success: false,
+        message: "Please enter a valid email address like doctor@gmail.com",
+      });
     }
 
     if (!phoneRegex.test(normalizedPhone)) {
-      return res.status(400).send({ success: false, message: "Please enter a valid 10-digit Indian mobile number" });
+      return res.status(400).send({
+        success: false,
+        message: "Please enter a valid 10-digit Indian mobile number",
+      });
     }
 
     if (!strongPasswordRegex.test(password)) {
-      return res.status(400).send({ success: false, message: "Password must be at least 6 characters" });
+      return res.status(400).send({
+        success: false,
+        message: "Password must be at least 6 characters",
+      });
     }
 
     if (password !== confirmPassword) {
-      return res.status(400).send({ success: false, message: "Password and confirm password do not match" });
+      return res.status(400).send({
+        success: false,
+        message: "Password and confirm password do not match",
+      });
     }
 
     const numericExperience = Number(experience);
-    if (!Number.isFinite(numericExperience) || numericExperience < 1 || numericExperience > 60) {
-      return res.status(400).send({ success: false, message: "Experience must be between 1 and 60 years" });
+    if (
+      !Number.isFinite(numericExperience) ||
+      numericExperience < 1 ||
+      numericExperience > 60
+    ) {
+      return res.status(400).send({
+        success: false,
+        message: "Experience must be between 1 and 60 years",
+      });
     }
 
     const exists = await doctorModel.findOne({ email: normalizedEmail });
     if (exists) {
-      return res.status(409).send({ success: false, message: "Doctor with this email already exists" });
+      return res.status(409).send({
+        success: false,
+        message: "Doctor with this email already exists",
+      });
     }
 
     await ensureDefaultHospitals();
     const hospital = await hospitalModel.findById(hospitalId);
     if (!hospital) {
-      return res.status(400).send({ success: false, message: "Please select a valid hospital" });
+      return res
+        .status(400)
+        .send({ success: false, message: "Please select a valid hospital" });
     }
 
     const doctor = await doctorModel.create({
@@ -150,19 +202,31 @@ export const signupDoctor = async (req, res) => {
 
     res.status(201).send({
       success: true,
-      message: "Doctor signup successful. Your account is pending admin verification.",
+      message:
+        "Doctor signup successful. Your account is pending admin verification.",
       doctor: sanitizeDoctor(doctor),
     });
   } catch (error) {
     if (error.code === 11000) {
-      return res.status(409).send({ success: false, message: "Doctor with this email already exists" });
+      return res.status(409).send({
+        success: false,
+        message: "Doctor with this email already exists",
+      });
     }
     if (error.name === "ValidationError") {
-      const message = Object.values(error.errors || {}).map((item) => item.message).join(", ");
-      return res.status(400).send({ success: false, message: message || "Doctor signup validation failed" });
+      const message = Object.values(error.errors || {})
+        .map((item) => item.message)
+        .join(", ");
+      return res.status(400).send({
+        success: false,
+        message: message || "Doctor signup validation failed",
+      });
     }
     console.log(error);
-    res.status(500).send({ success: false, message: `Error in doctor signup: ${error.message}` });
+    res.status(500).send({
+      success: false,
+      message: `Error in doctor signup: ${error.message}`,
+    });
   }
 };
 
@@ -177,7 +241,9 @@ export const loginDoctor = async (req, res) => {
     }
 
     const normalizedEmail = String(email).trim().toLowerCase();
-    const doctor = await doctorModel.findOne({ email: normalizedEmail }).select("+password");
+    const doctor = await doctorModel
+      .findOne({ email: normalizedEmail })
+      .select("+password");
 
     if (!doctor) {
       return res.status(404).send({
@@ -215,14 +281,22 @@ export const loginDoctor = async (req, res) => {
 
     doctor.lastLoginAt = new Date();
     doctor.loginHistory = [
-      { ...getClientInfo(req), status: "success", loggedInAt: doctor.lastLoginAt },
+      {
+        ...getClientInfo(req),
+        status: "success",
+        loggedInAt: doctor.lastLoginAt,
+      },
       ...(doctor.loginHistory || []),
     ].slice(0, 25);
     await doctor.save();
 
-    const token = jwt.sign({ id: doctor._id, doctorId: doctor._id, role: "doctor" }, process.env.JWT_SECRET, {
-      expiresIn: "7d",
-    });
+    const token = jwt.sign(
+      { id: doctor._id, doctorId: doctor._id, role: "doctor" },
+      process.env.JWT_SECRET,
+      {
+        expiresIn: "7d",
+      },
+    );
 
     doctor.password = undefined;
     const safeDoctor = sanitizeDoctor(doctor);
@@ -260,7 +334,9 @@ export const getDoctorHistory = async (req, res) => {
     }
     const doctors = await doctorModel
       .find({})
-      .select("name email phone hospitalId hospitalName department speciality specialization createdAt lastLoginAt loginHistory verificationStatus isActive onlineStatus")
+      .select(
+        "name email phone hospitalId hospitalName department speciality specialization createdAt lastLoginAt loginHistory verificationStatus isActive onlineStatus",
+      )
       .populate("hospitalId", "name")
       .sort({ createdAt: -1 });
 
@@ -271,30 +347,48 @@ export const getDoctorHistory = async (req, res) => {
     });
   } catch (error) {
     console.log(error);
-    res.status(500).send({ success: false, message: "Error fetching doctor history", error });
+    res.status(500).send({
+      success: false,
+      message: "Error fetching doctor history",
+      error,
+    });
   }
 };
 
 export const forgotDoctorPassword = async (req, res) => {
   try {
     const { email } = req.body || {};
-    const normalizedEmail = String(email || "").trim().toLowerCase();
+    const normalizedEmail = String(email || "")
+      .trim()
+      .toLowerCase();
     if (!emailRegex.test(normalizedEmail)) {
-      return res.status(400).send({ success: false, message: "Please enter a valid registered email address" });
+      return res.status(400).send({
+        success: false,
+        message: "Please enter a valid registered email address",
+      });
     }
 
-    const doctor = await doctorModel.findOne({ email: normalizedEmail }).select("email name");
+    const doctor = await doctorModel
+      .findOne({ email: normalizedEmail })
+      .select("email name");
     if (!doctor) {
-      return res.status(404).send({ success: false, message: "No doctor account found with this email" });
+      return res.status(404).send({
+        success: false,
+        message: "No doctor account found with this email",
+      });
     }
 
     res.status(200).send({
       success: true,
-      message: "Password reset request verified. Please contact the admin desk to issue a new password.",
+      message:
+        "Password reset request verified. Please contact the admin desk to issue a new password.",
     });
   } catch (error) {
     console.log(error);
-    res.status(500).send({ success: false, message: "Error processing forgot password request" });
+    res.status(500).send({
+      success: false,
+      message: "Error processing forgot password request",
+    });
   }
 };
 
@@ -303,29 +397,47 @@ export const changeDoctorPassword = async (req, res) => {
     const { doctorId } = req.params;
     const { currentPassword, newPassword, confirmPassword } = req.body || {};
     if (!currentPassword || !newPassword || !confirmPassword) {
-      return res.status(400).send({ success: false, message: "Please provide current, new and confirm password" });
+      return res.status(400).send({
+        success: false,
+        message: "Please provide current, new and confirm password",
+      });
     }
     if (newPassword !== confirmPassword) {
-      return res.status(400).send({ success: false, message: "New password and confirm password must match" });
+      return res.status(400).send({
+        success: false,
+        message: "New password and confirm password must match",
+      });
     }
     if (!strongPasswordRegex.test(newPassword)) {
-      return res.status(400).send({ success: false, message: "Password must be at least 6 characters" });
+      return res.status(400).send({
+        success: false,
+        message: "Password must be at least 6 characters",
+      });
     }
 
     const doctor = await doctorModel.findById(doctorId).select("+password");
-    if (!doctor) return res.status(404).send({ success: false, message: "Doctor not found" });
+    if (!doctor)
+      return res
+        .status(404)
+        .send({ success: false, message: "Doctor not found" });
 
     const isMatch = await bcrypt.compare(currentPassword, doctor.password);
     if (!isMatch) {
-      return res.status(401).send({ success: false, message: "Current password is incorrect" });
+      return res
+        .status(401)
+        .send({ success: false, message: "Current password is incorrect" });
     }
 
     doctor.password = newPassword;
     await doctor.save();
-    res.status(200).send({ success: true, message: "Password changed successfully" });
+    res
+      .status(200)
+      .send({ success: true, message: "Password changed successfully" });
   } catch (error) {
     console.log(error);
-    res.status(500).send({ success: false, message: "Error changing doctor password" });
+    res
+      .status(500)
+      .send({ success: false, message: "Error changing doctor password" });
   }
 };
 
@@ -393,7 +505,10 @@ const getDisplayAppointment = (appointment) => ({
 const getDoctorOr404 = async (doctorId, res) => {
   const doctor = await doctorModel
     .findById(doctorId)
-    .populate("hospitalId", "name slug logo coverImage location contact opdTimings facilitiesInfo");
+    .populate(
+      "hospitalId",
+      "name slug logo coverImage location contact opdTimings facilitiesInfo",
+    );
 
   if (!doctor) {
     res.status(404).send({ success: false, message: "Doctor not found" });
@@ -404,7 +519,9 @@ const getDoctorOr404 = async (doctorId, res) => {
 };
 
 const buildPatientHistory = async (patientId, doctorId, hospitalId) => {
-  const patient = await userModel.findById(patientId).select("name email phone image dob gender address appointmentStats");
+  const patient = await userModel
+    .findById(patientId)
+    .select("name email phone image dob gender address appointmentStats");
   const appointments = await appointmentModel
     .find({ userId: patientId, doctorId, hospitalId })
     .populate("doctorId", "name speciality department")
@@ -417,14 +534,15 @@ const buildPatientHistory = async (patientId, doctorId, hospitalId) => {
     appointments,
     previousReports: appointments.flatMap((appointment) =>
       (appointment.medicalReports || []).map((report) => {
-        const reportData = typeof report.toObject === "function" ? report.toObject() : report;
+        const reportData =
+          typeof report.toObject === "function" ? report.toObject() : report;
         return {
           ...reportData,
           appointmentId: appointment._id,
           slotDate: appointment.slotDate,
           doctorName: appointment.doctorId?.name,
         };
-      })
+      }),
     ),
   };
 };
@@ -442,15 +560,24 @@ export const getDoctorPanel = async (req, res) => {
     const [appointments, reviews, notifications, messages] = await Promise.all([
       appointmentModel
         .find({ doctorId: doctor._id, hospitalId: req.doctor.hospitalId })
-        .populate("userId", "name email phone image dob gender address appointmentStats")
+        .populate(
+          "userId",
+          "name email phone image dob gender address appointmentStats",
+        )
         .populate("doctorId", "name speciality department fees")
         .populate("hospitalId", "name slug logo location")
         .sort({ createdAt: -1 }),
-      reviewModel.find({ doctorId }).populate("patientId", "name email image").sort({ createdAt: -1 }),
+      reviewModel
+        .find({ doctorId })
+        .populate("patientId", "name email image")
+        .sort({ createdAt: -1 }),
       notificationModel
         .find({
           recipientId: doctorId,
-          $or: [{ refModel: "appointment" }, { refModel: "doctor", refId: doctorId }],
+          $or: [
+            { refModel: "appointment" },
+            { refModel: "doctor", refId: doctorId },
+          ],
         })
         .sort({ createdAt: -1 })
         .limit(30),
@@ -458,20 +585,40 @@ export const getDoctorPanel = async (req, res) => {
     ]);
 
     const displayAppointments = appointments.map(getDisplayAppointment);
-    const todayAppointments = displayAppointments.filter((item) => item.slotDate === today);
+    const todayAppointments = displayAppointments.filter(
+      (item) => item.slotDate === today,
+    );
     const upcomingAppointments = displayAppointments.filter((item) => {
       const date = parseSlotDate(item.slotDate);
-      return date && date >= now && ["pending", "confirmed", "rescheduled"].includes(item.status);
+      return (
+        date &&
+        date >= now &&
+        ["pending", "confirmed", "rescheduled"].includes(item.status)
+      );
     });
-    const pendingAppointments = displayAppointments.filter((item) => item.status === "pending");
-    const completedAppointments = displayAppointments.filter((item) => item.status === "completed");
-    const cancelledAppointments = displayAppointments.filter((item) => item.status === "cancel");
-    const monthlyEarnings = completedAppointments.reduce((months, appointment) => {
-      const date = parseSlotDate(appointment.slotDate) || new Date(appointment.createdAt);
-      const key = date.toLocaleString("en-IN", { month: "short", year: "numeric" });
-      months[key] = (months[key] || 0) + Number(appointment.amount || 0);
-      return months;
-    }, {});
+    const pendingAppointments = displayAppointments.filter(
+      (item) => item.status === "pending",
+    );
+    const completedAppointments = displayAppointments.filter(
+      (item) => item.status === "completed",
+    );
+    const cancelledAppointments = displayAppointments.filter(
+      (item) => item.status === "cancel",
+    );
+    const monthlyEarnings = completedAppointments.reduce(
+      (months, appointment) => {
+        const date =
+          parseSlotDate(appointment.slotDate) ||
+          new Date(appointment.createdAt);
+        const key = date.toLocaleString("en-IN", {
+          month: "short",
+          year: "numeric",
+        });
+        months[key] = (months[key] || 0) + Number(appointment.amount || 0);
+        return months;
+      },
+      {},
+    );
 
     res.status(200).send({
       success: true,
@@ -485,7 +632,10 @@ export const getDoctorPanel = async (req, res) => {
           completed: completedAppointments.length,
           cancelled: cancelledAppointments.length,
           reviews: reviews.length,
-          earnings: completedAppointments.reduce((total, item) => total + Number(item.amount || 0), 0),
+          earnings: completedAppointments.reduce(
+            (total, item) => total + Number(item.amount || 0),
+            0,
+          ),
         },
         todayAppointments,
         upcomingAppointments,
@@ -499,11 +649,17 @@ export const getDoctorPanel = async (req, res) => {
             appointmentId: appointment._id,
             patientName: appointment.patient?.name,
             slotDate: appointment.slotDate,
-          }))
+          })),
         ),
         earnings: {
-          total: completedAppointments.reduce((total, item) => total + Number(item.amount || 0), 0),
-          monthly: Object.entries(monthlyEarnings).map(([month, amount]) => ({ month, amount })),
+          total: completedAppointments.reduce(
+            (total, item) => total + Number(item.amount || 0),
+            0,
+          ),
+          monthly: Object.entries(monthlyEarnings).map(([month, amount]) => ({
+            month,
+            amount,
+          })),
         },
         notifications,
         messages,
@@ -512,23 +668,39 @@ export const getDoctorPanel = async (req, res) => {
     });
   } catch (error) {
     console.log(error);
-    res.status(500).send({ success: false, message: "Error in doctor panel API", error });
+    res
+      .status(500)
+      .send({ success: false, message: "Error in doctor panel API", error });
   }
 };
 
 export const getDoctorPatientHistory = async (req, res) => {
   try {
     const { doctorId, patientId } = req.params;
-    const hasAppointment = await appointmentModel.exists({ doctorId, userId: patientId, hospitalId: req.doctor.hospitalId });
+    const hasAppointment = await appointmentModel.exists({
+      doctorId,
+      userId: patientId,
+      hospitalId: req.doctor.hospitalId,
+    });
     if (!hasAppointment) {
-      return res.status(404).send({ success: false, message: "No shared patient history found" });
+      return res
+        .status(404)
+        .send({ success: false, message: "No shared patient history found" });
     }
 
-    const history = await buildPatientHistory(patientId, req.doctor._id, req.doctor.hospitalId);
-    res.status(200).send({ success: true, message: "Patient history fetched", history });
+    const history = await buildPatientHistory(
+      patientId,
+      req.doctor._id,
+      req.doctor.hospitalId,
+    );
+    res
+      .status(200)
+      .send({ success: true, message: "Patient history fetched", history });
   } catch (error) {
     console.log(error);
-    res.status(500).send({ success: false, message: "Error in patient history API", error });
+    res
+      .status(500)
+      .send({ success: false, message: "Error in patient history API", error });
   }
 };
 
@@ -538,12 +710,22 @@ export const updateDoctorAppointmentStatus = async (req, res) => {
     const { status, reason = "" } = req.body;
     const nextStatus = normalizeStatus(status);
     if (!APPOINTMENT_STATUSES.includes(nextStatus)) {
-      return res.status(400).send({ success: false, message: "Please provide a valid appointment status" });
+      return res.status(400).send({
+        success: false,
+        message: "Please provide a valid appointment status",
+      });
     }
 
-    const appointment = await appointmentModel.findOne({ _id: appointmentId, doctorId, hospitalId: req.doctor.hospitalId });
+    const appointment = await appointmentModel.findOne({
+      _id: appointmentId,
+      doctorId,
+      hospitalId: req.doctor.hospitalId,
+    });
     if (!appointment) {
-      return res.status(404).send({ success: false, message: "Appointment not found for this doctor" });
+      return res.status(404).send({
+        success: false,
+        message: "Appointment not found for this doctor",
+      });
     }
 
     appointment.status = nextStatus;
@@ -554,9 +736,14 @@ export const updateDoctorAppointmentStatus = async (req, res) => {
     }
     if (nextStatus === "cancel") {
       appointment.cancelledAt = new Date();
-      if (!["paid", "refunded"].includes(appointment.paymentStatus)) appointment.paymentStatus = "failed";
+      if (!["paid", "refunded"].includes(appointment.paymentStatus))
+        appointment.paymentStatus = "failed";
     }
-    appointment.statusHistory.push({ status: nextStatus, reason, actor: "Doctor" });
+    appointment.statusHistory.push({
+      status: nextStatus,
+      reason,
+      actor: "Doctor",
+    });
     appointment.appointmentHistory.push({
       event: nextStatus === "confirmed" ? "accepted" : nextStatus,
       toDate: appointment.slotDate,
@@ -610,10 +797,18 @@ export const updateDoctorAppointmentStatus = async (req, res) => {
       });
     }
 
-    res.status(200).send({ success: true, message: "Appointment status updated", appointment });
+    res.status(200).send({
+      success: true,
+      message: "Appointment status updated",
+      appointment,
+    });
   } catch (error) {
     console.log(error);
-    res.status(500).send({ success: false, message: "Error updating doctor appointment status", error });
+    res.status(500).send({
+      success: false,
+      message: "Error updating doctor appointment status",
+      error,
+    });
   }
 };
 
@@ -622,12 +817,34 @@ export const rescheduleDoctorAppointment = async (req, res) => {
     const { doctorId, appointmentId } = req.params;
     const { slotDate, slotTime, reason = "" } = req.body;
     if (!slotDate || !slotTime) {
-      return res.status(400).send({ success: false, message: "Please provide date and time" });
+      return res
+        .status(400)
+        .send({ success: false, message: "Please provide date and time" });
     }
 
-    const appointment = await appointmentModel.findOne({ _id: appointmentId, doctorId, hospitalId: req.doctor.hospitalId });
+    const appointment = await appointmentModel.findOne({
+      _id: appointmentId,
+      doctorId,
+      hospitalId: req.doctor.hospitalId,
+    });
     if (!appointment) {
-      return res.status(404).send({ success: false, message: "Appointment not found for this doctor" });
+      return res.status(404).send({
+        success: false,
+        message: "Appointment not found for this doctor",
+      });
+    }
+
+    // Server-side real-time validation for doctor reschedule
+    const timeValidationError = validateSlotTime({
+      slotDate,
+      slotTime,
+      doctor: req.doctor,
+    });
+    if (timeValidationError) {
+      return res.status(400).send({
+        success: false,
+        message: timeValidationError,
+      });
     }
 
     const duplicate = await appointmentModel.findOne({
@@ -639,7 +856,9 @@ export const rescheduleDoctorAppointment = async (req, res) => {
       status: { $in: ["pending", "confirmed", "rescheduled"] },
     });
     if (duplicate) {
-      return res.status(409).send({ success: false, message: "This slot is already booked" });
+      return res
+        .status(409)
+        .send({ success: false, message: "This slot is already booked" });
     }
 
     const oldDate = appointment.slotDate;
@@ -647,7 +866,11 @@ export const rescheduleDoctorAppointment = async (req, res) => {
     appointment.slotDate = slotDate;
     appointment.slotTime = slotTime;
     appointment.status = "rescheduled";
-    appointment.statusHistory.push({ status: "rescheduled", reason, actor: "Doctor" });
+    appointment.statusHistory.push({
+      status: "rescheduled",
+      reason,
+      actor: "Doctor",
+    });
     appointment.appointmentHistory.push({
       event: "rescheduled",
       fromDate: oldDate,
@@ -677,39 +900,67 @@ export const rescheduleDoctorAppointment = async (req, res) => {
       hospitalId: appointment.hospitalId,
     });
 
-    res.status(200).send({ success: true, message: "Appointment rescheduled", appointment });
+    res
+      .status(200)
+      .send({ success: true, message: "Appointment rescheduled", appointment });
   } catch (error) {
     console.log(error);
-    res.status(500).send({ success: false, message: "Error rescheduling appointment", error });
+    res.status(500).send({
+      success: false,
+      message: "Error rescheduling appointment",
+      error,
+    });
   }
 };
 
 export const saveDoctorPrescription = async (req, res) => {
   try {
     const { doctorId, appointmentId } = req.params;
-    const { diagnosis, prescription, medicalNotes, followUpAdvice, reports = [] } = req.body;
-    const appointment = await appointmentModel.findOne({ _id: appointmentId, doctorId, hospitalId: req.doctor.hospitalId });
+    const {
+      diagnosis,
+      prescription,
+      medicalNotes,
+      followUpAdvice,
+      reports = [],
+    } = req.body;
+    const appointment = await appointmentModel.findOne({
+      _id: appointmentId,
+      doctorId,
+      hospitalId: req.doctor.hospitalId,
+    });
     if (!appointment) {
-      return res.status(404).send({ success: false, message: "Appointment not found for this doctor" });
+      return res.status(404).send({
+        success: false,
+        message: "Appointment not found for this doctor",
+      });
     }
 
     if (diagnosis !== undefined) appointment.diagnosis = diagnosis;
     if (prescription !== undefined) appointment.prescription = prescription;
     if (medicalNotes !== undefined) appointment.medicalNotes = medicalNotes;
-    if (followUpAdvice !== undefined) appointment.followUpAdvice = followUpAdvice;
+    if (followUpAdvice !== undefined)
+      appointment.followUpAdvice = followUpAdvice;
     if (Array.isArray(reports) && reports.length) {
       appointment.medicalReports.push(
         ...reports
           .filter((report) => report?.name && report?.url)
-          .map((report) => ({ ...report, type: report.type || "doctor_report", uploadedAt: new Date() }))
+          .map((report) => ({
+            ...report,
+            type: report.type || "doctor_report",
+            uploadedAt: new Date(),
+          })),
       );
     }
     await appointment.save();
-    const patient = await userModel.findById(appointment.userId).select("_id name");
+    const patient = await userModel
+      .findById(appointment.userId)
+      .select("_id name");
 
     await createNotification({
       type: reports?.length ? "report_uploaded" : "prescription_uploaded",
-      title: reports?.length ? "Medical report uploaded" : "Prescription updated",
+      title: reports?.length
+        ? "Medical report uploaded"
+        : "Prescription updated",
       message: `Doctor updated notes, prescription, or reports for appointment ${appointment._id}.`,
       priority: "normal",
       link: `/doctor-panel/${doctorId}`,
@@ -721,26 +972,49 @@ export const saveDoctorPrescription = async (req, res) => {
       hospitalId: appointment.hospitalId,
     });
 
-    res.status(200).send({ success: true, message: "Prescription and reports saved", appointment });
+    res.status(200).send({
+      success: true,
+      message: "Prescription and reports saved",
+      appointment,
+    });
   } catch (error) {
     console.log(error);
-    res.status(500).send({ success: false, message: "Error saving prescription", error });
+    res
+      .status(500)
+      .send({ success: false, message: "Error saving prescription", error });
   }
 };
 
 export const deleteDoctorReport = async (req, res) => {
   try {
     const { doctorId, appointmentId, reportId } = req.params;
-    const appointment = await appointmentModel.findOne({ _id: appointmentId, doctorId, hospitalId: req.doctor.hospitalId });
-    if (!appointment) return res.status(404).send({ success: false, message: "Appointment not found for this doctor" });
+    const appointment = await appointmentModel.findOne({
+      _id: appointmentId,
+      doctorId,
+      hospitalId: req.doctor.hospitalId,
+    });
+    if (!appointment)
+      return res.status(404).send({
+        success: false,
+        message: "Appointment not found for this doctor",
+      });
     const before = appointment.medicalReports.length;
-    appointment.medicalReports = appointment.medicalReports.filter((report) => String(report._id) !== String(reportId));
-    if (appointment.medicalReports.length === before) return res.status(404).send({ success: false, message: "Report not found" });
+    appointment.medicalReports = appointment.medicalReports.filter(
+      (report) => String(report._id) !== String(reportId),
+    );
+    if (appointment.medicalReports.length === before)
+      return res
+        .status(404)
+        .send({ success: false, message: "Report not found" });
     await appointment.save();
-    res.status(200).send({ success: true, message: "Report deleted", appointment });
+    res
+      .status(200)
+      .send({ success: true, message: "Report deleted", appointment });
   } catch (error) {
     console.log(error);
-    res.status(500).send({ success: false, message: "Error deleting medical report" });
+    res
+      .status(500)
+      .send({ success: false, message: "Error deleting medical report" });
   }
 };
 
@@ -780,60 +1054,106 @@ export const updateDoctorPanelProfile = async (req, res) => {
     const doctor = await doctorModel.findOneAndUpdate(
       { _id: doctorId, hospitalId: req.doctor.hospitalId },
       { $set: update },
-      { new: true, runValidators: true }
+      { new: true, runValidators: true },
     );
-    if (!doctor) return res.status(404).send({ success: false, message: "Doctor not found" });
+    if (!doctor)
+      return res
+        .status(404)
+        .send({ success: false, message: "Doctor not found" });
 
-    res.status(200).send({ success: true, message: "Doctor profile updated", doctor });
+    res
+      .status(200)
+      .send({ success: true, message: "Doctor profile updated", doctor });
   } catch (error) {
     console.log(error);
-    res.status(500).send({ success: false, message: "Error updating doctor profile", error });
+    res.status(500).send({
+      success: false,
+      message: "Error updating doctor profile",
+      error,
+    });
   }
 };
 
 export const updateDoctorAvailability = async (req, res) => {
   try {
     const { doctorId } = req.params;
-    const { available, weeklySchedule, timeSlots, blockedHolidays, leaveDates, availabilitySchedule, slotDurationMinutes, breakTimes } = req.body;
+    const {
+      available,
+      weeklySchedule,
+      timeSlots,
+      blockedHolidays,
+      leaveDates,
+      availabilitySchedule,
+      slotDurationMinutes,
+      breakTimes,
+    } = req.body;
     const update = {};
     if (available !== undefined) update.available = Boolean(available);
     if (weeklySchedule !== undefined) update.weeklySchedule = weeklySchedule;
     if (timeSlots !== undefined) update.timeSlots = timeSlots;
     if (blockedHolidays !== undefined) update.blockedHolidays = blockedHolidays;
     if (leaveDates !== undefined) update.leaveDates = leaveDates;
-    if (availabilitySchedule !== undefined) update.availabilitySchedule = availabilitySchedule;
-    if (slotDurationMinutes !== undefined) update.slotDurationMinutes = Number(slotDurationMinutes);
+    if (availabilitySchedule !== undefined)
+      update.availabilitySchedule = availabilitySchedule;
+    if (slotDurationMinutes !== undefined)
+      update.slotDurationMinutes = Number(slotDurationMinutes);
     if (breakTimes !== undefined) update.breakTimes = breakTimes;
 
     const doctor = await doctorModel.findOneAndUpdate(
       { _id: doctorId, hospitalId: req.doctor.hospitalId },
       { $set: update },
-      { new: true, runValidators: true }
+      { new: true, runValidators: true },
     );
-    if (!doctor) return res.status(404).send({ success: false, message: "Doctor not found" });
+    if (!doctor)
+      return res
+        .status(404)
+        .send({ success: false, message: "Doctor not found" });
 
-    res.status(200).send({ success: true, message: "Availability updated", doctor });
+    res
+      .status(200)
+      .send({ success: true, message: "Availability updated", doctor });
   } catch (error) {
     console.log(error);
-    res.status(500).send({ success: false, message: "Error updating availability", error });
+    res
+      .status(500)
+      .send({ success: false, message: "Error updating availability", error });
   }
 };
 
 export const updateDoctorNotificationSettings = async (req, res) => {
   try {
     const { doctorId } = req.params;
-    const settingKeys = ["appointmentAlerts", "cancellationAlerts", "rescheduleAlerts", "completionAlerts", "securityAlerts"];
+    const settingKeys = [
+      "appointmentAlerts",
+      "cancellationAlerts",
+      "rescheduleAlerts",
+      "completionAlerts",
+      "securityAlerts",
+    ];
     const notificationSettings = {};
-    settingKeys.forEach((key) => { if (req.body[key] !== undefined) notificationSettings[key] = Boolean(req.body[key]); });
+    settingKeys.forEach((key) => {
+      if (req.body[key] !== undefined)
+        notificationSettings[key] = Boolean(req.body[key]);
+    });
     const doctor = await doctorModel.findOneAndUpdate(
       { _id: doctorId, hospitalId: req.doctor.hospitalId },
       { $set: { notificationSettings } },
-      { new: true, runValidators: true }
+      { new: true, runValidators: true },
     );
-    if (!doctor) return res.status(404).send({ success: false, message: "Doctor not found" });
-    res.status(200).send({ success: true, message: "Notification settings updated", notificationSettings: doctor.notificationSettings });
+    if (!doctor)
+      return res
+        .status(404)
+        .send({ success: false, message: "Doctor not found" });
+    res.status(200).send({
+      success: true,
+      message: "Notification settings updated",
+      notificationSettings: doctor.notificationSettings,
+    });
   } catch (error) {
     console.log(error);
-    res.status(500).send({ success: false, message: "Error updating notification settings" });
+    res.status(500).send({
+      success: false,
+      message: "Error updating notification settings",
+    });
   }
 };

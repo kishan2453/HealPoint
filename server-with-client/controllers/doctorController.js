@@ -1,9 +1,14 @@
+import mongoose from "mongoose";
 import doctorModel from "../models/doctorModel.js";
 import hospitalModel from "../models/hospitalModel.js";
 import reviewModel from "../models/reviewModel.js";
 import userModel from "../models/userModel.js";
 import { createNotification } from "../utils/createNotification.js";
-import { ensureDefaultHospitals } from "./hospitalController.js";
+import {
+  DISQUALIFIED_VERIFICATION_STATUSES,
+  ensureDefaultHospitals,
+  isPlaceholderDemoHospital,
+} from "./hospitalController.js";
 
 const specialityAliases = {
   cardiology: "Cardiologist",
@@ -86,11 +91,14 @@ const scopedDoctorQuery = (req, query = {}) => {
   return query;
 };
 
-const escapeRegex = (value = "") => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const escapeRegex = (value = "") =>
+  String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const toBoolean = (value) => {
   if (value === undefined) return undefined;
-  return ["true", "1", "yes", "available", "online"].includes(String(value).toLowerCase());
+  return ["true", "1", "yes", "available", "online"].includes(
+    String(value).toLowerCase(),
+  );
 };
 
 const buildSearchRegex = (value) => new RegExp(escapeRegex(value), "i");
@@ -176,9 +184,8 @@ export const addDoctor = async (req, res) => {
     }
 
     const hospitals = await ensureDefaultHospitals();
-    const requestedHospitalId = req.user?.role === "Hospital Admin"
-      ? req.user.hospitalId
-      : hospitalId;
+    const requestedHospitalId =
+      req.user?.role === "Hospital Admin" ? req.user.hospitalId : hospitalId;
     const selectedHospital =
       requestedHospitalId && requestedHospitalId !== "undefined"
         ? await hospitalModel.findById(requestedHospitalId)
@@ -232,7 +239,8 @@ export const addDoctor = async (req, res) => {
     }
 
     const passwordWasHashed =
-      savedDoctor.password !== password && (await savedDoctor.matchPassword(password));
+      savedDoctor.password !== password &&
+      (await savedDoctor.matchPassword(password));
     if (!passwordWasHashed) {
       await doctorModel.findByIdAndDelete(savedDoctor._id);
       return res.status(500).send({
@@ -291,14 +299,17 @@ export const getAllDoctor = async (req, res) => {
     // active-hospital whitelist hid valid doctors whenever a hospital was
     // archived or its reference was updated, which made the portal report an
     // incorrect "no doctors found" state.
-    await ensureDefaultHospitals();
     const query = {};
-    const currentUser = req.user?.id ? await userModel.findById(req.user.id).select("isAdmin role hospitalId") : null;
+    const currentUser = req.user?.id
+      ? await userModel.findById(req.user.id).select("isAdmin role hospitalId")
+      : null;
 
     if (currentUser?.role === "Super Admin") {
       const [totalDoctors, verificationCounts] = await Promise.all([
         doctorModel.countDocuments({}),
-        doctorModel.aggregate([{ $group: { _id: "$verificationStatus", count: { $sum: 1 } } }]),
+        doctorModel.aggregate([
+          { $group: { _id: "$verificationStatus", count: { $sum: 1 } } },
+        ]),
       ]);
       return res.status(200).send({
         success: true,
@@ -311,15 +322,32 @@ export const getAllDoctor = async (req, res) => {
     }
 
     if (!currentUser?.isAdmin) {
-      // Public users only browse active, verified doctors. Keep this condition
-      // explicit so pending/suspended records cannot silently enter booking.
-      // Legacy records may not have an isActive field; treat those as active
-      // unless they are explicitly disabled.
+      // Public users only browse doctors that are part of the active real
+      // hospital catalog. Deactivated (isActive === false) records and doctors
+      // with an explicitly disqualified verification status stay hidden, but
+      // "Pending" is NOT hidden — a doctor added by a Hospital Admin must
+      // appear on the patient side for that hospital exactly as the admin sees
+      // it. Legacy records may not have an isActive field; treat those as
+      // active unless they are explicitly disabled.
       query.isActive = { $ne: false };
-      query.verificationStatus = "Verified";
+      query.verificationStatus = {
+        $nin: DISQUALIFIED_VERIFICATION_STATUSES,
+      };
     } else if (currentUser.hospitalId && currentUser.role !== "Super Admin") {
       query.hospitalId = currentUser.hospitalId;
     }
+
+    // The patient catalog is scoped to hospitals that are actually live on the
+    // platform. This excludes placeholder/demo hospitals (e.g. "HealPoint Flow
+    // Hospital …"), archived hospitals and orphaned records that point at no
+    // hospital at all. ensureDefaultHospitals() also auto-attaches legacy
+    // orphan doctors to a real hospital before we compute the valid id list.
+    const activeHospitals = await ensureDefaultHospitals();
+    const validHospitalIds = activeHospitals.map((hospital) => hospital._id);
+    const isHospitalAdminScope =
+      currentUser?.isAdmin &&
+      currentUser.role !== "Super Admin" &&
+      currentUser.hospitalId;
 
     const {
       search,
@@ -359,14 +387,63 @@ export const getAllDoctor = async (req, res) => {
       ];
     }
 
-    if (req.query.hospitalId && (!currentUser?.isAdmin || currentUser.role === "Super Admin" || !currentUser.hospitalId)) {
-      query.hospitalId = req.query.hospitalId;
+    // Explicit hospital scoping for the patient catalog. The hospitalId query
+    // param is honoured ONLY when it points at a real, live, non-placeholder
+    // hospital — a stale or tampered id simply yields an empty result (the UI
+    // shows its empty state instead of a server error).
+    if (req.query.hospitalId && !isHospitalAdminScope) {
+      const rawHospitalId = String(req.query.hospitalId);
+      const isPublicHospitalScopeValid =
+        mongoose.Types.ObjectId.isValid(rawHospitalId) &&
+        validHospitalIds.some(
+          (hospitalId) => String(hospitalId) === String(rawHospitalId),
+        );
+      if (!isPublicHospitalScopeValid) {
+        return res.status(200).send({
+          success: true,
+          message: "All Doctors List",
+          totalCount: 0,
+          doctors: [],
+        });
+      }
+      query.hospitalId = new mongoose.Types.ObjectId(rawHospitalId);
+    } else if (!isHospitalAdminScope && !query.hospitalId) {
+      // No hospital chosen -> only doctors belonging to a live real hospital.
+      query.hospitalId = { $in: validHospitalIds };
     }
     const hospitalText = hospital || hospitalName;
     if (hospitalText) query.hospitalName = buildSearchRegex(hospitalText);
     if (doctorName) query.name = buildSearchRegex(doctorName);
-    if (department) query.department = buildSearchRegex(department);
-    if (specialization || speciality) query.speciality = buildSearchRegex(specialization || speciality);
+    // Departments are stored inconsistently across records: some keep the value
+    // in `department` ("Cardiology") while others only carry it on `speciality`
+    // ("Cardiologist"). Match all three text fields so choosing a department in
+    // the patient UI returns every doctor that actually belongs to it.
+    if (department) {
+      const departmentRx = buildSearchRegex(department);
+      query.$and = [
+        ...(query.$and || []),
+        {
+          $or: [
+            { department: departmentRx },
+            { speciality: departmentRx },
+            { specialization: departmentRx },
+          ],
+        },
+      ];
+    }
+    if (specialization || speciality) {
+      const specialityRx = buildSearchRegex(specialization || speciality);
+      query.$and = [
+        ...(query.$and || []),
+        {
+          $or: [
+            { speciality: specialityRx },
+            { specialization: specialityRx },
+            { department: specialityRx },
+          ],
+        },
+      ];
+    }
     if (language) query.languages = buildSearchRegex(language);
     if (gender) query.gender = buildSearchRegex(gender);
     if (location) {
@@ -380,8 +457,10 @@ export const getAllDoctor = async (req, res) => {
     const available = toBoolean(availability);
     if (available !== undefined) query.available = available;
 
-    if (toBoolean(onlineConsultation) === true) query.consultationTypes = "video";
-    if (toBoolean(offlineConsultation) === true) query.consultationTypes = "clinic";
+    if (toBoolean(onlineConsultation) === true)
+      query.consultationTypes = "video";
+    if (toBoolean(offlineConsultation) === true)
+      query.consultationTypes = "clinic";
 
     if (minExperience || maxExperience) {
       query.experience = {};
@@ -394,14 +473,17 @@ export const getAllDoctor = async (req, res) => {
       if (maxFee) query.fees.$lte = Number(maxFee);
     }
     if (minRating) query.rating = { $gte: Number(minRating) };
-    
+
     const [totalCount, doctors] = await Promise.all([
       doctorModel.countDocuments(query),
       doctorModel
-      .find(query)
-      .populate("hospitalId", "name slug logo coverImage location opdTimings rating reviewCount facilitiesInfo beds icuBeds emergencyFacility")
-      .sort({ available: -1, rating: -1, reviewCount: -1, name: 1 })
-      .limit(Math.min(Number(req.query.limit) || 100, 200)),
+        .find(query)
+        .populate(
+          "hospitalId",
+          "name slug logo coverImage location opdTimings rating reviewCount facilitiesInfo beds icuBeds emergencyFacility",
+        )
+        .sort({ available: -1, rating: -1, reviewCount: -1, name: 1 })
+        .limit(Math.min(Number(req.query.limit) || 200, 500)),
     ]);
     res.status(200).send({
       success: true,
@@ -423,17 +505,27 @@ export const getAllDoctor = async (req, res) => {
 export const getDoctorDetails = async (req, res) => {
   try {
     if (req.user?.isSuperAdmin) {
-      return res.status(403).send({ success: false, message: "Super Admin cannot access private doctor records" });
+      return res
+        .status(403)
+        .send({
+          success: false,
+          message: "Super Admin cannot access private doctor records",
+        });
     }
     const { id } = req.params;
-    if (!id) {
+    if (!id || !mongoose.Types.ObjectId.isValid(id)) {
       return res.status(404).send({
         success: false,
-        message: "Pleae add doctor id",
+        message: "Please provide a valid doctor id",
       });
     }
     //find doc
-    const doctor = await doctorModel.findById(id).populate("hospitalId", "name slug logo coverImage location contact opdTimings facilitiesInfo beds icuBeds emergencyFacility isActive");
+    const doctor = await doctorModel
+      .findById(id)
+      .populate(
+        "hospitalId",
+        "name slug logo coverImage location contact opdTimings facilitiesInfo beds icuBeds emergencyFacility isActive",
+      );
     if (!doctor) {
       return res.status(404).send({
         success: false,
@@ -444,12 +536,17 @@ export const getDoctorDetails = async (req, res) => {
     if (
       isPublicDoctorRequest &&
       (doctor.isActive === false ||
-        doctor.verificationStatus !== "Verified" ||
-        doctor.hospitalId?.isActive === false)
+        (doctor.verificationStatus &&
+          DISQUALIFIED_VERIFICATION_STATUSES.includes(
+            doctor.verificationStatus,
+          )) ||
+        doctor.hospitalId?.isActive === false ||
+        isPlaceholderDemoHospital(doctor.hospitalId))
     ) {
       return res.status(404).send({
         success: false,
-        message: "This doctor is not currently available in the public directory",
+        message:
+          "This doctor is not currently available in the public directory",
       });
     }
     const reviews = await reviewModel
@@ -491,7 +588,9 @@ export const updateDoctor = async (req, res) => {
     doctorUpdateFields.forEach((field) => {
       if (req.body[field] !== undefined) {
         data[field] =
-          field === "speciality" ? normalizeSpeciality(req.body[field]) : req.body[field];
+          field === "speciality"
+            ? normalizeSpeciality(req.body[field])
+            : req.body[field];
       }
     });
 
@@ -528,7 +627,7 @@ export const updateDoctor = async (req, res) => {
     const doctor = await doctorModel.findOneAndUpdate(
       scopedDoctorQuery(req, { _id: id }),
       { $set: data },
-      { new: true, runValidators: true }
+      { new: true, runValidators: true },
     );
 
     if (!doctor) {
@@ -584,7 +683,9 @@ export const deleteDoctor = async (req, res) => {
         message: "Pleae add doctor id",
       });
     }
-    const doctor = await doctorModel.findOneAndDelete(scopedDoctorQuery(req, { _id: id }));
+    const doctor = await doctorModel.findOneAndDelete(
+      scopedDoctorQuery(req, { _id: id }),
+    );
     if (doctor) {
       await createNotification({
         type: "doctor_deleted",
@@ -631,7 +732,7 @@ export const updateAvailableStatus = async (req, res) => {
     const doctor = await doctorModel.findOneAndUpdate(
       scopedDoctorQuery(req, { _id: id }),
       { $set: { available: availableStatus } },
-      { new: true }
+      { new: true },
     );
 
     if (!doctor) {
@@ -671,7 +772,14 @@ export const updateDoctorVerificationStatus = async (req, res) => {
   try {
     const { id } = req.params;
     const { status, note = "", requestedDocuments = [] } = req.body;
-    const validStatuses = ["Pending", "Verified", "Rejected", "Correction Requested", "Suspended", "Blocked"];
+    const validStatuses = [
+      "Pending",
+      "Verified",
+      "Rejected",
+      "Correction Requested",
+      "Suspended",
+      "Blocked",
+    ];
 
     if (!validStatuses.includes(status)) {
       return res.status(400).send({
@@ -680,7 +788,9 @@ export const updateDoctorVerificationStatus = async (req, res) => {
       });
     }
 
-    const admin = req.user?.id ? await userModel.findById(req.user.id).select("name email") : null;
+    const admin = req.user?.id
+      ? await userModel.findById(req.user.id).select("name email")
+      : null;
     const now = new Date();
     const setFields = {
       verificationStatus: status,
@@ -697,7 +807,10 @@ export const updateDoctorVerificationStatus = async (req, res) => {
           note,
           requestedDocuments: Array.isArray(requestedDocuments)
             ? requestedDocuments
-            : String(requestedDocuments).split(",").map((item) => item.trim()).filter(Boolean),
+            : String(requestedDocuments)
+                .split(",")
+                .map((item) => item.trim())
+                .filter(Boolean),
           changedBy: req.user?.id,
           changedByName: admin?.name || admin?.email || "Admin",
           createdAt: now,
@@ -709,13 +822,9 @@ export const updateDoctorVerificationStatus = async (req, res) => {
     if (req.user?.isAdmin && !req.user?.isSuperAdmin) {
       doctorQuery.hospitalId = req.user.hospitalId || null;
     }
-    if (!req.user?.isAdmin && (doctor.isActive === false || doctor.verificationStatus !== "Verified" || doctor.hospitalId?.isActive === false)) {
-      return res.status(404).send({
-        success: false,
-        message: "Doctor profile is not publicly available",
-      });
-    }
-    const doctor = await doctorModel.findOneAndUpdate(doctorQuery, update, { new: true });
+    const doctor = await doctorModel.findOneAndUpdate(doctorQuery, update, {
+      new: true,
+    });
 
     if (!doctor) {
       return res.status(404).send({
@@ -767,8 +876,8 @@ export const uploadDoctorDocuments = async (req, res) => {
     }
 
     if (req.files) {
-      req.files.forEach(file => {
-        const fieldName = file.fieldname.replace('[]', ''); // Handle array fields
+      req.files.forEach((file) => {
+        const fieldName = file.fieldname.replace("[]", ""); // Handle array fields
         const filePath = `/${file.path.replace(/\\/g, "/")}`; // Normalize path
 
         // Find the correct field in the doctor model and update it
@@ -780,10 +889,11 @@ export const uploadDoctorDocuments = async (req, res) => {
       });
     }
 
-      doctor.verificationStatus = "Pending";
-      doctor.verificationDate = undefined;
-      doctor.verificationNotes = "Documents uploaded and awaiting hospital admin review.";
-      doctor.verificationLogs.push({
+    doctor.verificationStatus = "Pending";
+    doctor.verificationDate = undefined;
+    doctor.verificationNotes =
+      "Documents uploaded and awaiting hospital admin review.";
+    doctor.verificationLogs.push({
       status: "Pending",
       note: "Doctor uploaded verification documents.",
       changedBy: req.doctor?._id || req.user?.id,

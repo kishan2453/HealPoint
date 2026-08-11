@@ -11,6 +11,15 @@ const userSchema = new mongoose.Schema(
       trim: true,
       lowercase: true,
     },
+    // Google Sign-In identity (patient portal). The Google password is never
+    // stored; googleId is the opaque Google subject identifier used to link a
+    // single Google account to one HealPoint user record.
+    googleId: { type: String, unique: true, sparse: true, trim: true },
+    authProvider: {
+      type: String,
+      enum: ["password", "google", "both"],
+      default: "password",
+    },
     image: { type: String },
     phone: { type: String, trim: true },
     address: { type: String, trim: true },
@@ -82,6 +91,18 @@ const userSchema = new mongoose.Schema(
       completedBookings: { type: Number, default: 0 },
       missedAppointments: { type: Number, default: 0 },
     },
+    // Favorite doctors are persisted per-account in the database so a user's
+    // saved care providers survive refresh, logout and re-login.
+    favorites: [
+      {
+        doctorId: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "doctor",
+          required: true,
+        },
+        addedAt: { type: Date, default: Date.now },
+      },
+    ],
   },
   { timestamps: true }
 );

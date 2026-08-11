@@ -37,10 +37,10 @@ const About = () => {
     <div className="about-page">
       <section className="about-hero">
         <div className="about-hero-copy">
-          <span className="about-kicker"><FaAward /> About Anand Hospital</span>
+          <span className="about-kicker"><FaAward /> About HealPoint</span>
           <h1>Premium healthcare booking with a calm digital experience.</h1>
           <p>
-            Anand Hospital combines trusted medical care with modern patient journeys,
+            HealPoint combines trusted medical care with modern patient journeys,
             giving families a clearer way to book, communicate, review, and stay connected
             with the right specialists.
           </p>
@@ -50,7 +50,7 @@ const About = () => {
           </div>
         </div>
         <div className="about-hero-media">
-          <img src={hospitalImage} alt="Anand Hospital care environment" />
+          <img src={hospitalImage} alt="HealPoint care environment" />
           <div className="about-media-note">
             <strong>Modern appointment booking experience</strong>
             <span>Built for clarity, trust, and fast patient action.</span>

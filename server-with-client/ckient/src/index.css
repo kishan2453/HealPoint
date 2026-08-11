@@ -3,31 +3,31 @@
 @import url("./pages/User/User.css");
 
 :root {
-  --color-primary: #0f766e;
-  --color-primary-dark: #115e59;
-  --color-secondary: #2563eb;
+  --color-primary: #2563eb;
+  --color-primary-dark: #1d4ed8;
+  --color-secondary: #7c3aed;
   --color-accent: #f59e0b;
-  --color-ink: #14213d;
+  --color-ink: #0f172a;
   --color-muted: #64748b;
-  --color-soft: #eef7f6;
+  --color-soft: #eff6ff;
   --color-surface: #ffffff;
-  --color-border: #dbe5ec;
+  --color-border: #e2e8f0;
   --shadow-sm: 0 10px 28px rgba(15, 23, 42, 0.08);
   --shadow-md: 0 18px 45px rgba(15, 23, 42, 0.12);
-  --radius: 8px;
+  --radius: 12px;
   --page-max: 1240px;
   --page-gutter: clamp(16px, 4vw, 40px);
   --section-y: clamp(48px, 7vw, 84px);
 }
 
 body.site-dark {
-  --color-primary: #2dd4bf;
-  --color-primary-dark: #14b8a6;
+  --color-primary: #2563eb;
+  --color-primary-dark: #3b82f6;
   --color-secondary: #60a5fa;
   --color-accent: #fbbf24;
   --color-ink: #eef6ff;
   --color-muted: #aab8ca;
-  --color-soft: #12343b;
+  --color-soft: #1e293b;
   --color-surface: #101b2d;
   --color-border: #253244;
   --shadow-sm: 0 10px 28px rgba(0, 0, 0, 0.28);
@@ -89,7 +89,7 @@ label {
 
 body.site-dark {
   background:
-    radial-gradient(circle at top left, rgba(45, 212, 191, 0.12), transparent 30rem),
+    radial-gradient(circle at top left, rgba(37, 99, 235, 0.12), transparent 30rem),
     radial-gradient(circle at 85% 10%, rgba(96, 165, 250, 0.12), transparent 28rem),
     linear-gradient(180deg, #08111f 0%, #0e1728 44%, #101b2d 100%);
 }
@@ -191,7 +191,7 @@ h6 {
   margin-top: 64px;
   padding: 48px 20px 24px;
   color: #dbeafe;
-  background: linear-gradient(135deg, #12343b 0%, #0f766e 58%, #1d4ed8 100%);
+  background: linear-gradient(135deg, #1e293b 0%, #2563eb 58%, #1d4ed8 100%);
   text-align: center;
 }
 
@@ -281,8 +281,8 @@ body.site-dark .d-flex.mt-5.justify-content-center {
 
 body.site-dark .review-container {
   background:
-    radial-gradient(circle at 20% 10%, rgba(45, 212, 191, 0.12), transparent 28rem),
-    linear-gradient(135deg, #08111f 0%, #101b2d 52%, #12343b 100%);
+    radial-gradient(circle at 20% 10%, rgba(37, 99, 235, 0.12), transparent 28rem),
+    linear-gradient(135deg, #08111f 0%, #101b2d 52%, #1e293b 100%);
 }
 
 body.site-dark .review-card,
@@ -407,7 +407,7 @@ body.site-dark textarea::placeholder {
 }
 
 .footer-card h3 {
-  color: #22d3ee !important;
+  color: #60a5fa !important;
 }
 
 .footer-container h1,

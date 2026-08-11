@@ -51,17 +51,17 @@ const FloatingAIAssistant = () => {
               transition={{ delay: 0.8 }}
             >
               <Link to="/doctors">
-                <motion.div whileHover={{ x: 5, backgroundColor: "rgba(15, 118, 110, 0.05)" }} style={{ padding: '8px', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <motion.div whileHover={{ x: 5, backgroundColor: "rgba(37, 99, 235, 0.05)" }} style={{ padding: '8px', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <FaCalendarCheck /> Book smart appointment
                 </motion.div>
               </Link>
               <Link to="/innovation-center">
-                <motion.div whileHover={{ x: 5, backgroundColor: "rgba(15, 118, 110, 0.05)" }} style={{ padding: '8px', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <motion.div whileHover={{ x: 5, backgroundColor: "rgba(37, 99, 235, 0.05)" }} style={{ padding: '8px', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <FaBrain /> Open innovation center
                 </motion.div>
               </Link>
               <Link to="/analytics-lab">
-                <motion.div whileHover={{ x: 5, backgroundColor: "rgba(15, 118, 110, 0.05)" }} style={{ padding: '8px', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <motion.div whileHover={{ x: 5, backgroundColor: "rgba(37, 99, 235, 0.05)" }} style={{ padding: '8px', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <FaChartLine /> View analytics lab
                 </motion.div>
               </Link>
@@ -76,7 +76,7 @@ const FloatingAIAssistant = () => {
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         animate={{ 
-          boxShadow: open ? "0 0 20px rgba(15, 118, 110, 0.5)" : "0 4px 15px rgba(0,0,0,0.1)"
+          boxShadow: open ? "0 0 20px rgba(37, 99, 235, 0.5)" : "0 4px 15px rgba(0,0,0,0.1)"
         }}
       >
         <motion.div

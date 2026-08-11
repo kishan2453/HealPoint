@@ -1,5 +1,10 @@
 import express from "express";
-import { isAdmin, isHospitalAdmin, isPlatformOrHospitalAdmin, userAuth } from "../middlewares/authMiddlewares.js";
+import {
+  isAdmin,
+  isHospitalAdmin,
+  isPlatformOrHospitalAdmin,
+  userAuth,
+} from "../middlewares/authMiddlewares.js";
 import { writeRateLimit } from "../middlewares/security.js";
 import {
   bookAppointment,
@@ -14,33 +19,84 @@ import {
   verifyAppointmentPayment,
   uploadMedicalReport,
   addDoctorNotes,
+  validateAppointmentSlot,
 } from "../controllers/appointmentsController.js";
 
 const router = express.Router();
+
+//VALIDATE SLOT || POST
+router.post(
+  "/validate-slot/:doctorId",
+  userAuth,
+  writeRateLimit,
+  validateAppointmentSlot,
+);
 
 //CREATE || POSt
 router.post("/create", userAuth, writeRateLimit, bookAppointment);
 
 // UPLOAD REPORT || POST
-router.post("/upload-report/:id", userAuth, writeRateLimit, uploadMedicalReport);
+router.post(
+  "/upload-report/:id",
+  userAuth,
+  writeRateLimit,
+  uploadMedicalReport,
+);
 
 // ADD DOCTOR NOTES || POST
-router.post("/add-notes/:id", userAuth, isAdmin, isHospitalAdmin, writeRateLimit, addDoctorNotes);
+router.post(
+  "/add-notes/:id",
+  userAuth,
+  isAdmin,
+  isHospitalAdmin,
+  writeRateLimit,
+  addDoctorNotes,
+);
 
 //VERIFY ONLINE PAYMENT || POST
-router.post("/verify-payment", userAuth, writeRateLimit, verifyAppointmentPayment);
+router.post(
+  "/verify-payment",
+  userAuth,
+  writeRateLimit,
+  verifyAppointmentPayment,
+);
 
 //REFUND ONLINE PAYMENT || POST
-router.post("/refund/:id", userAuth, isAdmin, isHospitalAdmin, refundAppointmentPayment);
+router.post(
+  "/refund/:id",
+  userAuth,
+  isAdmin,
+  isHospitalAdmin,
+  refundAppointmentPayment,
+);
 
 //GET ALL  || GET
-router.get("/get-all", userAuth, isAdmin, isPlatformOrHospitalAdmin, getAllAppointments);
+router.get(
+  "/get-all",
+  userAuth,
+  isAdmin,
+  isPlatformOrHospitalAdmin,
+  getAllAppointments,
+);
 
 //GET DETAILS  || GET
-router.get("/get-details/:id", userAuth, isAdmin, isHospitalAdmin, getAppointmentDetails);
+router.get(
+  "/get-details/:id",
+  userAuth,
+  isAdmin,
+  isHospitalAdmin,
+  getAppointmentDetails,
+);
 
 //update status || Patch
-router.patch("/update-status/:id", userAuth, isAdmin, isHospitalAdmin, writeRateLimit, updateAppointmentSattus);
+router.patch(
+  "/update-status/:id",
+  userAuth,
+  isAdmin,
+  isHospitalAdmin,
+  writeRateLimit,
+  updateAppointmentSattus,
+);
 
 //GET ALL USER APPOINTMENT  || GET
 router.get("/get-user-appointments/:id", userAuth, getUserAppointments);
@@ -49,13 +105,18 @@ router.get("/get-user-appointments/:id", userAuth, getUserAppointments);
 router.get(
   "/get-user-appointment-details/:id",
   userAuth,
-  getUserAppointmentDetails
+  getUserAppointmentDetails,
 );
 
 //CANCEL USER APPOINTMENT || POST
 router.post("/cancel/:id", userAuth, writeRateLimit, cancelAppointment);
 
 //RESCHEDULE APPOINTMENT || PATCH
-router.patch("/reschedule/:id", userAuth, writeRateLimit, rescheduleAppointment);
+router.patch(
+  "/reschedule/:id",
+  userAuth,
+  writeRateLimit,
+  rescheduleAppointment,
+);
 
 export default router;

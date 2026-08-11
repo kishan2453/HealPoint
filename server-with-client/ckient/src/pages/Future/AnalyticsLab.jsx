@@ -6,7 +6,7 @@ const filters = ["7D", "30D", "90D", "AI Forecast"];
 const bars = [42, 78, 54, 88, 66, 94, 72, 86, 58, 98, 76, 90];
 const insightRows = [
   { label: "Appointment conversion", value: "74%", trend: "+12.8" },
-  { label: "Revenue velocity", value: "₹8.4L", trend: "+18.1" },
+  { label: "Revenue velocity", value: "?8.4L", trend: "+18.1" },
   { label: "Review sentiment", value: "96%", trend: "+7.4" },
   { label: "No-show reduction", value: "31%", trend: "-9.2" },
 ];

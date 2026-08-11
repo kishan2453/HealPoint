@@ -5,8 +5,9 @@ const contactSchema = new mongoose.Schema(
     emergency: { type: String, required: true, trim: true },
     reception: { type: String, required: true, trim: true },
     email: { type: String, required: true, trim: true, lowercase: true },
+    website: { type: String, trim: true, default: "" },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const locationSchema = new mongoose.Schema(
@@ -19,7 +20,7 @@ const locationSchema = new mongoose.Schema(
     lat: { type: Number },
     lng: { type: Number },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const facilitySchema = new mongoose.Schema(
@@ -29,19 +30,26 @@ const facilitySchema = new mongoose.Schema(
     operationTheatre: { type: Boolean, default: true },
     facilities: { type: [String], default: [] },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const hospitalSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, unique: true, trim: true },
-    slug: { type: String, required: true, unique: true, trim: true, lowercase: true },
+    slug: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+      lowercase: true,
+    },
     logo: { type: String, required: true },
     coverImage: { type: String, required: true },
     about: { type: String, required: true, trim: true },
     location: { type: locationSchema, required: true },
     contact: { type: contactSchema, required: true },
     departments: { type: [String], default: [] },
+    services: { type: [String], default: [] },
     gallery: { type: [String], default: [] },
     hospitalImages: { type: [String], default: [] },
     facilitiesInfo: { type: facilitySchema, default: () => ({}) },
@@ -69,7 +77,7 @@ const hospitalSchema = new mongoose.Schema(
     },
     isActive: { type: Boolean, default: true },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 hospitalSchema.index({ isActive: 1, rating: -1 });

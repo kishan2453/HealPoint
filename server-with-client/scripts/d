@@ -1,0 +1,31 @@
+import dotenv from "dotenv";
+import mongoose from "mongoose";
+import connectDB from "../config/db.js";
+import doctorModel from "../models/doctorModel.js";
+import appointmentModel from "../models/appointmentsModel.js";
+
+dotenv.config();
+
+const run = async () => {
+  await connectDB();
+  const doctorA = await doctorModel.findOne({ email: "doctor.a@isolation.healpoint.test" }).lean();
+  if (!doctorA) {
+    console.error("doctor.a@isolation.healpoint.test NOT FOUND");
+    await mongoose.disconnect();
+    process.exit(1);
+  }
+  const appts = await appointmentModel.find({ doctorId: doctorA._id }).lean().limit(5);
+  console.log(JSON.stringify({
+    doctorAId: String(doctorA._id),
+    doctorAHospitalId: String(doctorA.hospitalId),
+    doctorAName: doctorA.name,
+    appointments: appts.map((a) => ({ id: String(a._id), doctorId: String(a.doctorId), hospitalId: String(a.hospitalId), slotDate: a.slotDate })),
+  }, null, 2));
+  await mongoose.disconnect();
+};
+
+run().catch(async (error) => {
+  console.error("FAILED:", error.message);
+  await mongoose.disconnect();
+  process.exit(1);
+});

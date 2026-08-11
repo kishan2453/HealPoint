@@ -191,22 +191,37 @@ const AllAppointments = () => {
       <!doctype html>
       <html>
         <head>
-          <title>Appointments Report</title>
+          <title>HealPoint — Appointments Report</title>
           <style>
-            body { color: #111827; font-family: Arial, sans-serif; margin: 24px; }
-            h1 { font-size: 22px; margin: 0 0 6px; }
-            p { color: #4B5563; margin: 0 0 18px; }
-            table { border-collapse: collapse; width: 100%; }
-            th, td { border: 1px solid #CBD5E1; font-size: 12px; padding: 9px; text-align: left; vertical-align: top; }
-            th { background: #EAF8FB; color: #0F172A; }
+            * { box-sizing: border-box; }
+            body { color: #111827; font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 26px; }
+            .brand { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 3px solid #12343b; padding-bottom: 12px; margin-bottom: 14px; }
+            .brand h1 { font-size: 22px; margin: 0; color: #12343b; letter-spacing: 0.5px; }
+            .brand p { color: #4B5563; margin: 3px 0 0; font-size: 12px; }
+            .brand .logo { color: #12343b; font-size: 11px; font-weight: 700; letter-spacing: 3px; text-align: right; text-transform: uppercase; }
+            .meta { display: flex; justify-content: space-between; align-items: center; color: #4B5563; font-size: 12px; margin: 0 0 16px; }
+            .meta strong { color: #111827; }
+            table { border-collapse: collapse; width: 100%; page-break-inside: auto; }
+            thead { display: table-header-group; }
+            tr { page-break-inside: avoid; }
+            th, td { border: 1px solid #CBD5E1; font-size: 11px; padding: 8px; text-align: left; vertical-align: top; }
+            th { background: #12343b; color: #ffffff; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; }
             tr:nth-child(even) td { background: #F8FAFC; }
+            .foot { display: flex; justify-content: space-between; gap: 16px; margin-top: 22px; padding-top: 12px; border-top: 1px solid #CBD5E1; color: #6B7280; font-size: 11px; }
             @page { margin: 14mm; size: landscape; }
           </style>
         </head>
         <body>
-          <h1>Appointments Report</h1>
-          <p>${filteredAppointments.length} appointment(s) exported on ${new Date().toLocaleString()}</p>
+          <div class="brand">
+            <div>
+              <h1>Appointments Report</h1>
+              <p>${filteredAppointments.length} appointment(s) exported on ${new Date().toLocaleString()}</p>
+            </div>
+            <div class="logo">HealPoint<br/>Doctor Appointment Management</div>
+          </div>
+          <div class="meta"><span>Generated: <strong>${new Date().toLocaleString()}</strong></span><span>Total: <strong>${filteredAppointments.length}</strong></span></div>
           <table>${printableRows}</table>
+          <div class="foot"><span>Confidential — for authorised hospital staff only.</span><span>HealPoint · Patient care at its heart</span></div>
         </body>
       </html>
     `);

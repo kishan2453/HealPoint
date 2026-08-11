@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -8,10 +8,12 @@ import {
 } from "../../redux/actions/authActions";
 import {
   FaArrowRight,
+  FaBell,
   FaCalendarCheck,
   FaClipboardList,
   FaComments,
   FaEnvelopeOpenText,
+  FaHeart,
   FaHeartbeat,
   FaIdCard,
   FaMoneyBillWave,
@@ -20,6 +22,7 @@ import {
   FaUserCircle,
 } from "react-icons/fa";
 import CountUp from "react-countup";
+import API from "../../Api/API";
 import "./User.css";
 
 const formatMoney = (value) => `Rs ${Number(value || 0).toLocaleString("en-IN")}`;
@@ -34,6 +37,16 @@ const getAppointmentDate = (appointment) =>
 const getAppointmentTime = (appointment) =>
   appointment?.slotTime || appointment?.bookingTime || "Time pending";
 
+const formatReminderTime = (value) =>
+  value
+    ? new Date(value).toLocaleString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "";
+
 const getGreeting = () => {
   const hour = new Date().getHours();
   if (hour < 12) return "Good Morning";
@@ -46,6 +59,7 @@ const PatientDashboard = () => {
   const { user, appointments, webMessages } = useSelector((state) => state.auth);
   const appointmentList = appointments || [];
   const messages = webMessages || [];
+  const [reminderNotifications, setReminderNotifications] = useState([]);
 
   useEffect(() => {
     const appData = JSON.parse(localStorage.getItem("appData") || "null");
@@ -58,6 +72,21 @@ const PatientDashboard = () => {
     }
   }, [dispatch]);
 
+  useEffect(() => {
+    const loadReminderNotifications = async () => {
+      try {
+        const { data } = await API.get(
+          "/notification/get-all?type=appointment_reminder&limit=10",
+        );
+        setReminderNotifications(data.notifications || []);
+      } catch {
+        // Reminders are non-critical; the dashboard still renders from
+        // appointment data even if the notification feed fails.
+      }
+    };
+    loadReminderNotifications();
+  }, []);
+
   const nextAppointment = useMemo(
     () =>
       appointmentList.find((appointment) =>
@@ -65,6 +94,26 @@ const PatientDashboard = () => {
       ) || appointmentList[0],
     [appointmentList]
   );
+
+  const remindersToShow = useMemo(() => {
+    const fromNotifications = (reminderNotifications || []).map((item) => ({
+      _id: item._id,
+      title: item.title || "Appointment reminder",
+      message: item.message,
+      at: item.createdAt,
+      link: item.link || "/user/appointments",
+    }));
+    const fromAppointment = (nextAppointment?.reminders || []).map(
+      (reminder, index) => ({
+        _id: `${nextAppointment?._id}-${index}`,
+        title: (reminder.type || "reminder").replace(/_/g, " "),
+        message: reminder.message,
+        at: reminder.remindAt,
+        link: `/user/appointments/${nextAppointment?._id}`,
+      }),
+    );
+    return [...fromNotifications, ...fromAppointment];
+  }, [reminderNotifications, nextAppointment]);
 
   const dashboardStats = useMemo(
     () => [
@@ -109,7 +158,7 @@ const PatientDashboard = () => {
     <main className="patient-dashboard-page">
       <section className="patient-dashboard-hero premium-patient-banner">
         <div>
-          <span className="eyebrow dynamic-greeting">{getGreeting()}, {user?.name || "Patient"} 👋</span>
+          <span className="eyebrow dynamic-greeting">{getGreeting()}, {user?.name || "Patient"} ??</span>
           <h1>Welcome to your personalized care command center.</h1>
           <p>Your appointments, replies, payments, and profile readiness in one premium workspace.</p>
         </div>
@@ -189,6 +238,44 @@ const PatientDashboard = () => {
           )}
         </article>
 
+        <article className="patient-care-card premium-card reminders-card">
+          <div className="patient-card-head">
+            <div>
+              <span>Stay on schedule</span>
+              <h2>Appointment Reminders</h2>
+            </div>
+            <div className="icon-badge" style={{ backgroundColor: "#f59e0b20", color: "#f59e0b" }}>
+              <FaBell />
+            </div>
+          </div>
+          {remindersToShow.length > 0 ? (
+            <ul className="patient-reminder-list">
+              {remindersToShow.slice(0, 5).map((reminder) => (
+                <li key={reminder._id}>
+                  <Link to={reminder.link || "/user/appointments"} className="patient-reminder-item">
+                    <FaBell className="reminder-item-icon" />
+                    <div>
+                      <strong>{reminder.title}</strong>
+                      <p>{reminder.message}</p>
+                      <small>{formatReminderTime(reminder.at)}</small>
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="patient-reply-preview muted text-center py-3">
+              <strong>No reminders yet</strong>
+              <p className="small text-muted">
+                Reminders appear here a day before your appointment.
+              </p>
+            </div>
+          )}
+          <Link className="patient-card-link premium-link-btn" to="/user/appointments">
+            View appointments <FaArrowRight />
+          </Link>
+        </article>
+
         <article className="patient-care-card premium-card">
           <div className="patient-card-head">
             <div>
@@ -257,6 +344,7 @@ const PatientDashboard = () => {
           <div className="patient-shortcut-list premium-shortcuts">
             <Link to="/doctors" className="hover-lift"><FaStethoscope /> Find specialist</Link>
             <Link to="/user/appointments" className="hover-lift"><FaCalendarCheck /> My appointments</Link>
+            <Link to="/user/favorites" className="hover-lift"><FaHeart /> My favorites</Link>
             <Link to="/contact" className="hover-lift"><FaEnvelopeOpenText /> Message replies</Link>
             <Link to="/reviews" className="hover-lift"><FaComments /> Patient reviews</Link>
           </div>

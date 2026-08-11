@@ -75,7 +75,7 @@ const PatentReviews = () => {
       .map((review) => ({
         id: review._id,
         name: review.name || review.patientId?.name || "Patient",
-        doctorName: review.doctorName || review.doctorId?.name || "Anand Hospital doctor",
+        doctorName: review.doctorName || review.doctorId?.name || "HealPoint doctor",
         rating: Number(review.rating || 5),
         title: review.title || "Trusted care",
         comment: review.comment || "A clean and helpful appointment experience.",
@@ -132,7 +132,7 @@ const PatentReviews = () => {
       <section className="reviews-hero">
         <div>
           <span className="reviews-eyebrow"><FaShieldAlt /> Patient confidence</span>
-          <h1>Real appointment experiences from Anand Hospital patients.</h1>
+          <h1>Real appointment experiences from HealPoint patients.</h1>
           <p>
             Browse patient feedback, doctor-specific reviews, ratings, and care
             experience signals before booking your consultation.

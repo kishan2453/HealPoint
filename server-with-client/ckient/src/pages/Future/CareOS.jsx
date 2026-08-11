@@ -24,7 +24,7 @@ const CareOS = () => {
             <span className="future-kicker"><FaMicrochip /> CareOS Intelligence Center</span>
             <h1>The AI operating system for future-ready hospital care.</h1>
             <p>
-              CareOS turns Anand Hospital into a cinematic command layer where patient experience,
+              CareOS turns HealPoint into a cinematic command layer where patient experience,
               appointments, care signals, communication, and admin intelligence feel connected in real time.
             </p>
             <div className="future-cta-row">

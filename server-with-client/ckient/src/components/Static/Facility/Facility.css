@@ -17,7 +17,7 @@
     border: 1px solid rgba(219, 229, 236, 0.85);
     border-radius: 8px;
     background:
-        radial-gradient(circle at 12% 0%, rgba(15, 118, 110, 0.18), transparent 18rem),
+        radial-gradient(circle at 12% 0%, rgba(37, 99, 235, 0.18), transparent 18rem),
         linear-gradient(135deg, rgba(238, 247, 246, 0.96), rgba(219, 234, 254, 0.72));
     box-shadow: var(--shadow-sm);
     backdrop-filter: blur(14px);
@@ -38,7 +38,7 @@
 body.site-dark .facility-container {
     border-color: var(--color-border);
     background:
-        radial-gradient(circle at 12% 0%, rgba(45, 212, 191, 0.16), transparent 18rem),
+        radial-gradient(circle at 12% 0%, rgba(37, 99, 235, 0.16), transparent 18rem),
         linear-gradient(135deg, rgba(16, 27, 45, 0.92), rgba(18, 52, 59, 0.72));
 }
 
@@ -47,7 +47,7 @@ body.site-dark .facility-container {
     height: 68px;
     margin-bottom: 12px;
     border-radius: 50%;
-    background-color: #eef7f6;
+    background-color: #eff6ff;
     color: var(--color-primary);
     font-size: 32px;
     display: flex;
@@ -58,7 +58,7 @@ body.site-dark .facility-container {
 .facility-container .card:hover{
     cursor: pointer;
     transform: translateY(-5px);
-    border-color: rgba(15, 118, 110, 0.35);
+    border-color: rgba(37, 99, 235, 0.35);
     box-shadow: var(--shadow-md);
 }
 

@@ -60,8 +60,8 @@ const GalleryPage = () => {
       <section 
         className="gallery-hero py-5 mb-5 text-center position-relative overflow-hidden" 
         style={{ 
-          background: "linear-gradient(135deg, rgba(15, 118, 110, 0.08) 0%, rgba(20, 184, 166, 0.02) 100%)",
-          borderBottom: "1px solid rgba(15, 118, 110, 0.1)",
+          background: "linear-gradient(135deg, rgba(37, 99, 235, 0.08) 0%, rgba(37, 99, 235, 0.02) 100%)",
+          borderBottom: "1px solid rgba(37, 99, 235, 0.1)",
           paddingTop: "5rem",
           paddingBottom: "4rem"
         }}
@@ -75,8 +75,8 @@ const GalleryPage = () => {
           <span 
             className="d-inline-flex align-items-center gap-2 mb-3 px-3 py-1 rounded-pill fw-bold" 
             style={{ 
-              color: "#0f766e", 
-              backgroundColor: "rgba(15, 118, 110, 0.1)",
+              color: "#2563eb", 
+              backgroundColor: "rgba(37, 99, 235, 0.1)",
               letterSpacing: "0.1em", 
               fontSize: "0.85rem",
               textTransform: "uppercase"
@@ -93,8 +93,8 @@ const GalleryPage = () => {
         </motion.div>
         
         {/* Decorative background elements */}
-        <div className="position-absolute rounded-circle" style={{ width: "300px", height: "300px", background: "rgba(20, 184, 166, 0.05)", top: "-100px", left: "-100px", filter: "blur(40px)", zIndex: 0 }}></div>
-        <div className="position-absolute rounded-circle" style={{ width: "400px", height: "400px", background: "rgba(15, 118, 110, 0.05)", bottom: "-150px", right: "-100px", filter: "blur(60px)", zIndex: 0 }}></div>
+        <div className="position-absolute rounded-circle" style={{ width: "300px", height: "300px", background: "rgba(37, 99, 235, 0.05)", top: "-100px", left: "-100px", filter: "blur(40px)", zIndex: 0 }}></div>
+        <div className="position-absolute rounded-circle" style={{ width: "400px", height: "400px", background: "rgba(37, 99, 235, 0.05)", bottom: "-150px", right: "-100px", filter: "blur(60px)", zIndex: 0 }}></div>
       </section>
 
       <div className="container px-4">
@@ -116,8 +116,8 @@ const GalleryPage = () => {
                 padding: "10px 24px", 
                 fontWeight: "600",
                 transition: "all 0.2s ease-in-out",
-                backgroundColor: activeCategory === cat ? "#0f766e" : "#ffffff",
-                borderColor: activeCategory === cat ? "#0f766e" : "#e2e8f0"
+                backgroundColor: activeCategory === cat ? "#2563eb" : "#ffffff",
+                borderColor: activeCategory === cat ? "#2563eb" : "#e2e8f0"
               }}
               onClick={() => setActiveCategory(cat)}
             >
@@ -129,7 +129,7 @@ const GalleryPage = () => {
         {/* Gallery Grid */}
         <motion.div 
           className="gallery-wrapper p-4 rounded-4 shadow-sm" 
-          style={{ minHeight: "400px", background: "#ffffff", border: "1px solid rgba(15, 118, 110, 0.08)" }}
+          style={{ minHeight: "400px", background: "#ffffff", border: "1px solid rgba(37, 99, 235, 0.08)" }}
           layout
         >
           <AnimatePresence mode="wait">
@@ -183,7 +183,7 @@ const GalleryPage = () => {
                           scale: 1.06,
                           rotateX: 4,
                           rotateY: -4,
-                          boxShadow: "0 35px 60px rgba(15, 118, 110, 0.4)",
+                          boxShadow: "0 35px 60px rgba(37, 99, 235, 0.4)",
                           transition: { duration: 0.4, ease: "easeOut" }
                         }}
                         whileTap={{ scale: 0.95 }}
@@ -196,8 +196,8 @@ const GalleryPage = () => {
                 />
               ) : (
                 <div className="text-center text-muted py-5 my-5 d-flex flex-column align-items-center">
-                  <div className="p-4 rounded-circle mb-3" style={{ background: "rgba(15, 118, 110, 0.05)" }}>
-                    <FaCameraRetro size={48} color="#0f766e" opacity={0.5} />
+                  <div className="p-4 rounded-circle mb-3" style={{ background: "rgba(37, 99, 235, 0.05)" }}>
+                    <FaCameraRetro size={48} color="#2563eb" opacity={0.5} />
                   </div>
                   <h4 className="fw-bold text-dark">{loading ? "Loading gallery" : "No photos found"}</h4>
                   <p>{loading ? "Fetching the latest hospital photos..." : "No photos available for this category yet."}</p>

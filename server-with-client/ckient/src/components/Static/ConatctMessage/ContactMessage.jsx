@@ -29,7 +29,7 @@ const contactCards = [
   },
   {
     title: "Email Support",
-    value: "support@anandcare.com",
+    value: "support@healpoint.health",
     detail: "Share enquiries and follow-up questions",
   },
 ];
@@ -151,7 +151,7 @@ const ContactMessage = () => {
     <section className="contact-section">
       <div className="contact-shell">
         <header className="contact-hero">
-          <span className="contact-eyebrow">Contact Anand Care</span>
+          <span className="contact-eyebrow">Contact HealPoint</span>
           <h1>Connect with verified healthcare support.</h1>
           <p>Book consultations, ask appointment questions, and get routed to the right care desk.</p>
         </header>
@@ -170,7 +170,7 @@ const ContactMessage = () => {
           <div className="map-panel">
             <div>
               <span className="contact-eyebrow">Visit us</span>
-              <h2>Anand Care Location</h2>
+              <h2>HealPoint Location</h2>
               <p>Use the map for directions, nearby routes, and arrival planning.</p>
             </div>
             <LocationMap />

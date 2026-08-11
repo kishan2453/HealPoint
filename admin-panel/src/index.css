@@ -324,7 +324,7 @@ body .admin-login-page .icon-btn:focus-visible {
 }
 
 :root {
-  --admin-primary: #2dd4bf;
+  --admin-primary: #2563eb;
   --admin-secondary: #60a5fa;
   --admin-blue: #2563EB;
   --admin-bg: #07111f;
@@ -332,12 +332,12 @@ body .admin-login-page .icon-btn:focus-visible {
   --admin-ink: #eff6ff;
   --admin-muted: #a7b7cc;
   --admin-border: rgba(148, 163, 184, 0.2);
-  --admin-soft: rgba(45, 212, 191, 0.1);
+  --admin-soft: rgba(37, 99, 235, 0.1);
   --admin-danger: #dc2626;
   --admin-warning: #f59e0b;
   --admin-shadow: 0 24px 70px rgba(0, 0, 0, 0.26);
   --admin-radius: 8px;
-  --admin-glow: 0 0 42px rgba(45, 212, 191, 0.16);
+  --admin-glow: 0 0 42px rgba(37, 99, 235, 0.16);
 }
 
 * {
@@ -349,7 +349,7 @@ body {
   margin: 0;
   color: var(--admin-ink);
   background:
-    radial-gradient(circle at 12% 8%, rgba(45, 212, 191, 0.16), transparent 26rem),
+    radial-gradient(circle at 12% 8%, rgba(37, 99, 235, 0.16), transparent 26rem),
     radial-gradient(circle at 86% 10%, rgba(96, 165, 250, 0.14), transparent 28rem),
     linear-gradient(135deg, #07111f 0%, #0b1220 48%, #0f172a 100%);
   font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -399,7 +399,7 @@ body.admin-dark {
   --admin-ink: #eff6ff;
   --admin-muted: #aab6c5;
   --admin-border: #253244;
-  --admin-soft: #12343b;
+  --admin-soft: #1e293b;
   --admin-shadow: 0 18px 45px rgba(0, 0, 0, 0.28);
 }
 
@@ -445,7 +445,7 @@ p {
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 8px;
   background:
-    radial-gradient(circle at 20% 0%, rgba(45, 212, 191, 0.18), transparent 15rem),
+    radial-gradient(circle at 20% 0%, rgba(37, 99, 235, 0.18), transparent 15rem),
     linear-gradient(180deg, #08111f 0%, #0c1b2d 52%, #10213c 100%);
   color: #fff;
   overflow: hidden;
@@ -655,8 +655,8 @@ p {
   display: grid;
   place-items: center;
   background:
-    radial-gradient(circle at 50% 40%, rgba(45, 212, 191, 0.22), transparent 24rem),
-    linear-gradient(135deg, #020617, #07111f 52%, #12343b);
+    radial-gradient(circle at 50% 40%, rgba(37, 99, 235, 0.22), transparent 24rem),
+    linear-gradient(135deg, #020617, #07111f 52%, #1e293b);
   transition: opacity 0.42s ease, visibility 0.42s ease;
 }
 
@@ -687,9 +687,9 @@ p {
   height: 82px;
   border-radius: 8px;
   color: #fff;
-  background: linear-gradient(135deg, #0f766e, #2563eb);
+  background: linear-gradient(135deg, #2563eb, #2563eb);
   font-size: 2.4rem;
-  box-shadow: 0 0 36px rgba(45, 212, 191, 0.28);
+  box-shadow: 0 0 36px rgba(37, 99, 235, 0.28);
 }
 
 .admin-preloader-core span {
@@ -723,7 +723,7 @@ p {
   width: 62%;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #2dd4bf, #60a5fa, #bbf7d0);
+  background: linear-gradient(90deg, #2563eb, #60a5fa, #bbf7d0);
   animation: adminProgress 1.3s ease-in-out infinite;
 }
 
@@ -756,7 +756,7 @@ p {
 .dashboard-hero {
   color: #fff;
   background:
-    linear-gradient(135deg, rgba(15, 118, 110, 0.95), rgba(37, 99, 235, 0.9)),
+    linear-gradient(135deg, rgba(37, 99, 235, 0.95), rgba(37, 99, 235, 0.9)),
     var(--admin-surface) !important;
 }
 
@@ -838,7 +838,7 @@ p {
   overflow: hidden;
   background:
     radial-gradient(circle at 14% 12%, rgba(187, 247, 208, 0.26), transparent 20rem),
-    linear-gradient(135deg, rgba(7, 17, 31, 0.98), rgba(15, 118, 110, 0.94), rgba(37, 99, 235, 0.9)),
+    linear-gradient(135deg, rgba(7, 17, 31, 0.98), rgba(37, 99, 235, 0.94), rgba(37, 99, 235, 0.9)),
     var(--admin-surface) !important;
 }
 
@@ -937,7 +937,7 @@ p {
   inset: 0;
   content: "";
   opacity: 0;
-  background: linear-gradient(120deg, transparent, rgba(45, 212, 191, 0.12), transparent);
+  background: linear-gradient(120deg, transparent, rgba(37, 99, 235, 0.12), transparent);
   transform: translateX(-100%);
   transition: transform 0.5s ease, opacity 0.5s ease;
 }
@@ -1197,7 +1197,7 @@ p {
 
 .earnings-hero {
   background:
-    radial-gradient(circle at 14% 12%, rgba(45, 212, 191, 0.18), transparent 20rem),
+    radial-gradient(circle at 14% 12%, rgba(37, 99, 235, 0.18), transparent 20rem),
     radial-gradient(circle at 88% 8%, rgba(96, 165, 250, 0.14), transparent 18rem),
     var(--admin-surface) !important;
 }
@@ -1216,8 +1216,8 @@ p {
   border: 1px solid color-mix(in srgb, var(--admin-primary) 35%, var(--admin-border));
   border-radius: 999px;
   color: var(--admin-ink);
-  background: rgba(45, 212, 191, 0.09);
-  box-shadow: 0 0 28px rgba(45, 212, 191, 0.12);
+  background: rgba(37, 99, 235, 0.09);
+  box-shadow: 0 0 28px rgba(37, 99, 235, 0.12);
   font-size: 0.78rem;
   font-weight: 900;
 }
@@ -1248,7 +1248,7 @@ p {
   inset: 0;
   content: "";
   opacity: 0;
-  background: linear-gradient(120deg, transparent, rgba(45, 212, 191, 0.12), transparent);
+  background: linear-gradient(120deg, transparent, rgba(37, 99, 235, 0.12), transparent);
   transform: translateX(-100%);
   transition: transform 0.52s ease, opacity 0.52s ease;
 }
@@ -1522,7 +1522,7 @@ p {
 }
 
 .btn-primary:hover {
-  background: #115e59;
+  background: #1d4ed8;
 }
 
 .btn-danger {
@@ -1564,7 +1564,7 @@ input:focus,
 textarea:focus {
   border-color: var(--admin-primary) !important;
   outline: none;
-  box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.12) !important;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12) !important;
 }
 
 .filters-row {
@@ -1694,16 +1694,16 @@ textarea:focus {
   padding: 24px;
   overflow: hidden;
   background:
-    radial-gradient(circle at 15% 15%, rgba(15, 118, 110, 0.28), transparent 28%),
+    radial-gradient(circle at 15% 15%, rgba(37, 99, 235, 0.28), transparent 28%),
     radial-gradient(circle at 82% 72%, rgba(37, 99, 235, 0.2), transparent 26%),
-    linear-gradient(135deg, #07111f, #13233b 48%, #0f766e);
+    linear-gradient(135deg, #07111f, #13233b 48%, #2563eb);
 }
 
 body.admin-dark .admin-login-page {
   background:
-    radial-gradient(circle at 15% 15%, rgba(45, 212, 191, 0.22), transparent 28%),
+    radial-gradient(circle at 15% 15%, rgba(37, 99, 235, 0.22), transparent 28%),
     radial-gradient(circle at 82% 72%, rgba(96, 165, 250, 0.18), transparent 26%),
-    linear-gradient(135deg, #020617, #0b1220 52%, #12343b);
+    linear-gradient(135deg, #020617, #0b1220 52%, #1e293b);
 }
 
 .login-orb {
@@ -1724,7 +1724,7 @@ body.admin-dark .admin-login-page {
 .login-orb.two {
   right: 10%;
   bottom: 8%;
-  background: rgba(16, 185, 129, 0.18);
+  background: rgba(34, 197, 94, 0.18);
   animation-delay: 1.5s;
 }
 
@@ -2041,9 +2041,9 @@ body.admin-dark .admin-login-page {
 }
 
 .notification-card.unread {
-  border-color: rgba(15, 118, 110, 0.45);
+  border-color: rgba(37, 99, 235, 0.45);
   background:
-    linear-gradient(135deg, rgba(15, 118, 110, 0.08), transparent),
+    linear-gradient(135deg, rgba(37, 99, 235, 0.08), transparent),
     color-mix(in srgb, var(--admin-surface) 90%, transparent);
 }
 
@@ -2214,7 +2214,7 @@ body.admin-dark .admin-login-page {
   }
   50% {
     transform: translateY(-6px);
-    box-shadow: 0 30px 66px rgba(45, 212, 191, 0.34);
+    box-shadow: 0 30px 66px rgba(37, 99, 235, 0.34);
   }
 }
 
@@ -2773,7 +2773,7 @@ body[data-theme] .admin-shell .admin-sidebar button.admin-logout:focus-visible {
   border-radius: 8px;
   background:
     linear-gradient(135deg, rgba(15, 52, 67, 0.96), rgba(20, 33, 61, 0.94)),
-    #0F3443;
+    #1E293B;
   box-shadow: var(--admin-shadow);
 }
 
@@ -3284,7 +3284,7 @@ body[data-theme] .admin-shell .admin-sidebar button.admin-logout:focus-visible {
   border-radius: 8px;
   background:
     linear-gradient(135deg, rgba(15, 52, 67, 0.96), rgba(20, 33, 61, 0.94)),
-    #0F3443;
+    #1E293B;
   box-shadow: var(--admin-shadow);
 }
 
@@ -3540,7 +3540,7 @@ body[data-theme] .admin-shell .admin-sidebar button.admin-logout:focus-visible {
   border-radius: 8px;
   background:
     linear-gradient(135deg, rgba(15, 52, 67, 0.96), rgba(20, 33, 61, 0.94)),
-    #0F3443;
+    #1E293B;
   box-shadow: var(--admin-shadow);
 }
 
@@ -4913,7 +4913,7 @@ body.admin-dark {
   --admin-secondary: #2563eb;
   --admin-bg: #081120;
   --admin-surface: #0f172a;
-  --admin-surface-raised: #112240;
+  --admin-surface-raised: #1e293b;
   --admin-ink: #ffffff;
   --admin-muted: #cbd5e1;
   --admin-border: rgba(255, 255, 255, 0.08);
@@ -4926,12 +4926,12 @@ body.admin-dark {
     linear-gradient(180deg, #081120 0%, #0f172a 54%, #081120 100%);
   --admin-hero-bg:
     radial-gradient(circle at 88% 12%, rgba(0, 194, 255, 0.14), transparent 20rem),
-    linear-gradient(135deg, #081120 0%, #0f172a 52%, #112240 100%);
+    linear-gradient(135deg, #081120 0%, #0f172a 52%, #1e293b 100%);
   --admin-sidebar-bg:
     radial-gradient(circle at 18% 0%, rgba(0, 194, 255, 0.12), transparent 18rem),
-    linear-gradient(180deg, #081120 0%, #0f172a 54%, #112240 100%);
+    linear-gradient(180deg, #081120 0%, #0f172a 54%, #1e293b 100%);
   --admin-field-bg: #081120;
-  --admin-table-head: #112240;
+  --admin-table-head: #1e293b;
   color-scheme: dark;
 }
 
@@ -5147,7 +5147,7 @@ textarea:focus {
   z-index: 2;
   padding: 15px 14px;
   color: #ffffff !important;
-  background: #112240 !important;
+  background: #1e293b !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
   font-size: 0.78rem;
   font-weight: 900;
@@ -5172,7 +5172,7 @@ textarea:focus {
 
 .table tbody tr:hover td,
 .table tbody tr:hover th {
-  background: #112240 !important;
+  background: #1e293b !important;
 }
 
 .table a {
@@ -5182,7 +5182,7 @@ textarea:focus {
 .table img {
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
   border-radius: 10px;
-  background: #112240 !important;
+  background: #1e293b !important;
 }
 
 .status-pill.completed,
@@ -5248,7 +5248,7 @@ body.admin-dark {
   --admin-secondary: #4169ff;
   --admin-bg: #050814;
   --admin-surface: #0a1020;
-  --admin-surface-raised: #101936;
+  --admin-surface-raised: #1e293b;
   --admin-ink: #f8fbff;
   --admin-muted: #b8c7dc;
   --admin-border: rgba(148, 183, 255, 0.14);
@@ -5261,12 +5261,12 @@ body.admin-dark {
     linear-gradient(180deg, #050814 0%, #081126 48%, #050814 100%);
   --admin-hero-bg:
     radial-gradient(circle at 88% 12%, rgba(0, 212, 255, 0.14), transparent 20rem),
-    linear-gradient(135deg, #050814 0%, #081126 52%, #101936 100%);
+    linear-gradient(135deg, #050814 0%, #081126 52%, #1e293b 100%);
   --admin-sidebar-bg:
     radial-gradient(circle at 18% 0%, rgba(0, 212, 255, 0.12), transparent 18rem),
-    linear-gradient(180deg, #050814 0%, #081126 54%, #101936 100%);
+    linear-gradient(180deg, #050814 0%, #081126 54%, #1e293b 100%);
   --admin-field-bg: #070b18;
-  --admin-table-head: #101936;
+  --admin-table-head: #1e293b;
 }
 
 body {
@@ -5321,7 +5321,7 @@ body {
 .review-admin-card:hover,
 .message-list-item:hover {
   border-color: rgba(0, 212, 255, 0.34) !important;
-  background: linear-gradient(180deg, #101936 0%, #0a1020 100%) !important;
+  background: linear-gradient(180deg, #1e293b 0%, #0a1020 100%) !important;
   box-shadow: var(--admin-shadow), var(--admin-glow) !important;
 }
 
@@ -5370,7 +5370,7 @@ textarea:focus {
 }
 
 .table thead th {
-  background: #101936 !important;
+  background: #1e293b !important;
 }
 
 .table tbody td,
@@ -5390,7 +5390,7 @@ textarea:focus {
 .transaction-row,
 .department-row,
 .specialization-hero {
-  background: #101936 !important;
+  background: #1e293b !important;
   border-color: var(--admin-border) !important;
 }
 
@@ -5764,7 +5764,7 @@ body[data-theme="dark"] {
   --dash-muted: #c5d2e3;
   --dash-border: rgba(166, 197, 255, 0.16);
   --dash-primary: #60a5fa;
-  --dash-cyan: #22d3ee;
+  --dash-cyan: #60a5fa;
   --dash-sidebar: linear-gradient(180deg, #020617 0%, #081126 56%, #111c34 100%);
   --dash-hero:
     radial-gradient(circle at 84% 8%, rgba(34, 211, 238, 0.12), transparent 22rem),
@@ -6028,7 +6028,7 @@ body[data-theme] .admin-login-page .admin-login-card small {
 
 /* Emergency contrast fix: admin auth and global visibility */
 :root {
-  --admin-primary: #00C2FF;
+  --admin-primary: #3B82F6;
   --admin-secondary: #38BDF8;
   --admin-teal: #14B8A6;
   --admin-bg: #081120;
@@ -6040,8 +6040,8 @@ body[data-theme] .admin-login-page .admin-login-card small {
   --admin-field-bg: #0F172A;
   --admin-page-bg:
     radial-gradient(circle at 13% 15%, rgba(0, 194, 255, 0.14), transparent 18rem),
-    radial-gradient(circle at 84% 80%, rgba(20, 184, 166, 0.12), transparent 18rem),
-    linear-gradient(135deg, #081120 0%, #0F172A 55%, #112240 100%);
+    radial-gradient(circle at 84% 80%, rgba(37, 99, 235, 0.12), transparent 18rem),
+    linear-gradient(135deg, #081120 0%, #0F172A 55%, #1e293b 100%);
   --admin-shadow: 0 24px 70px rgba(0, 0, 0, 0.34);
 }
 
@@ -6151,17 +6151,17 @@ body {
 
 .admin-login-card .login-submit {
   color: #FFFFFF !important;
-  background: linear-gradient(135deg, #1E3A5F 0%, #00C2FF 52%, #14B8A6 100%) !important;
+  background: linear-gradient(135deg, #1E293B 0%, #3B82F6 52%, #14B8A6 100%) !important;
   box-shadow: 0 14px 30px rgba(0, 194, 255, 0.2) !important;
 }
 
 .login-logo {
   color: #FFFFFF !important;
-  background: linear-gradient(135deg, #00C2FF, #14B8A6) !important;
+  background: linear-gradient(135deg, #3B82F6, #14B8A6) !important;
 }
 
 .admin-login-card input[type="checkbox"] {
-  accent-color: #00C2FF;
+  accent-color: #3B82F6;
 }
 
 /* Dashboard contrast guard */
@@ -6204,7 +6204,7 @@ body {
 
 /* Fresh admin theme: indigo, emerald, clean contrast */
 :root {
-  --admin-primary: #0EA5A4;
+  --admin-primary: #3B82F6;
   --admin-secondary: #315FBA;
   --admin-teal: #10B981;
   --admin-bg: #F6F8FB;
@@ -6215,11 +6215,11 @@ body {
   --admin-border: rgba(23, 32, 51, 0.12);
   --admin-field-bg: #FFFFFF;
   --admin-page-bg:
-    radial-gradient(circle at 84% 0%, rgba(16, 185, 129, 0.08), transparent 26rem),
+    radial-gradient(circle at 84% 0%, rgba(34, 197, 94, 0.08), transparent 26rem),
     radial-gradient(circle at 10% 8%, rgba(49, 95, 186, 0.07), transparent 24rem),
     linear-gradient(180deg, #FFFFFF 0%, #F6F8FB 52%, #EDF4F7 100%);
-  --admin-hero-bg: linear-gradient(135deg, #172033 0%, #22314D 56%, #0F766E 100%);
-  --admin-sidebar-bg: linear-gradient(180deg, #172033 0%, #22314D 54%, #0F766E 100%);
+  --admin-hero-bg: linear-gradient(135deg, #172033 0%, #22314D 56%, #2563EB 100%);
+  --admin-sidebar-bg: linear-gradient(180deg, #172033 0%, #22314D 54%, #2563EB 100%);
   --admin-shadow: 0 14px 34px rgba(23, 32, 51, 0.08);
 }
 
@@ -6268,8 +6268,8 @@ body {
 .admin-login-card .login-submit,
 .btn-primary,
 .btn-success {
-  background: linear-gradient(135deg, #087F7F 0%, #0EA5A4 56%, #315FBA 100%) !important;
-  box-shadow: 0 12px 26px rgba(14, 165, 164, 0.18) !important;
+  background: linear-gradient(135deg, #087F7F 0%, #3B82F6 56%, #315FBA 100%) !important;
+  box-shadow: 0 12px 26px rgba(37, 99, 235, 0.18) !important;
 }
 
 .dashboard-hero,
@@ -6302,7 +6302,7 @@ body {
 .admin-brand-icon,
 .login-logo,
 .admin-ai-button {
-  background: linear-gradient(135deg, #0EA5A4, #315FBA) !important;
+  background: linear-gradient(135deg, #3B82F6, #315FBA) !important;
 }
 
 /* Fixed premium admin theme: no light/dark switching */
@@ -6310,21 +6310,21 @@ body {
 body,
 body.admin-dark {
   --admin-primary: #38BDF8;
-  --admin-secondary: #00C2FF;
+  --admin-secondary: #3B82F6;
   --admin-teal: #14B8A6;
   --admin-bg: #081120;
   --admin-surface: #111827;
-  --admin-raised: #112240;
+  --admin-raised: #1e293b;
   --admin-ink: #FFFFFF;
   --admin-muted: #CBD5E1;
   --admin-border: rgba(255, 255, 255, 0.1);
   --admin-field-bg: #0F172A;
   --admin-page-bg:
     radial-gradient(circle at 78% 0%, rgba(56, 189, 248, 0.1), transparent 28rem),
-    radial-gradient(circle at 8% 10%, rgba(20, 184, 166, 0.08), transparent 24rem),
+    radial-gradient(circle at 8% 10%, rgba(37, 99, 235, 0.08), transparent 24rem),
     linear-gradient(180deg, #081120 0%, #0F172A 52%, #101827 100%);
-  --admin-hero-bg: linear-gradient(135deg, #081120 0%, #112240 58%, #1E3A5F 100%);
-  --admin-sidebar-bg: linear-gradient(180deg, #081120 0%, #0F172A 54%, #112240 100%);
+  --admin-hero-bg: linear-gradient(135deg, #081120 0%, #1e293b 58%, #1E293B 100%);
+  --admin-sidebar-bg: linear-gradient(180deg, #081120 0%, #0F172A 54%, #1e293b 100%);
   --admin-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
   color-scheme: dark;
 }
@@ -6427,7 +6427,7 @@ textarea::placeholder,
 .login-logo,
 .admin-ai-button {
   color: #FFFFFF !important;
-  background: linear-gradient(135deg, #1E3A5F 0%, #00C2FF 52%, #14B8A6 100%) !important;
+  background: linear-gradient(135deg, #1E293B 0%, #3B82F6 52%, #14B8A6 100%) !important;
   box-shadow: 0 14px 30px rgba(0, 194, 255, 0.18) !important;
 }
 
@@ -6444,8 +6444,8 @@ textarea::placeholder,
 
 /* Doctor appointment platform refinement */
 :root {
-  --admin-primary: #0F9488;
-  --admin-secondary: #2F80ED;
+  --admin-primary: #2563EB;
+  --admin-secondary: #2563EB;
   --admin-bg: #F6FAFB;
   --admin-surface: #FFFFFF;
   --admin-ink: #102033;
@@ -6454,10 +6454,10 @@ textarea::placeholder,
   --admin-soft: #EEF8F7;
   --admin-shadow: 0 14px 32px rgba(16, 32, 51, 0.09);
   --admin-page-bg: #F6FAFB;
-  --admin-hero-bg: linear-gradient(135deg, #0F766E 0%, #0E7490 56%, #2F80ED 100%);
-  --admin-sidebar-bg: linear-gradient(180deg, #0F3443 0%, #0F766E 100%);
+  --admin-hero-bg: linear-gradient(135deg, #2563EB 0%, #1D4ED8 56%, #2563EB 100%);
+  --admin-sidebar-bg: linear-gradient(180deg, #1E293B 0%, #2563EB 100%);
   --admin-field-bg: #FFFFFF;
-  --admin-table-head: #0F3443;
+  --admin-table-head: #1E293B;
 }
 
 .appointment-admin-hero {
@@ -6522,9 +6522,9 @@ textarea::placeholder,
 
 /* Premium earnings dashboard polish only */
 .earnings-hero {
-  border-color: rgba(14, 165, 164, 0.18) !important;
+  border-color: rgba(37, 99, 235, 0.18) !important;
   background:
-    radial-gradient(circle at 88% 12%, rgba(20, 184, 166, 0.16), transparent 18rem),
+    radial-gradient(circle at 88% 12%, rgba(37, 99, 235, 0.16), transparent 18rem),
     linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 58%, #ECFEFF 100%) !important;
   box-shadow: 0 18px 46px rgba(15, 23, 42, 0.09) !important;
 }
@@ -6545,9 +6545,9 @@ textarea::placeholder,
 .earnings-hero .eyebrow {
   display: inline-flex;
   padding: 7px 11px;
-  border: 1px solid rgba(14, 165, 164, 0.18);
+  border: 1px solid rgba(37, 99, 235, 0.18);
   border-radius: 999px;
-  color: #0F766E;
+  color: #2563EB;
   background: #ECFEFF;
 }
 
@@ -6571,8 +6571,8 @@ textarea::placeholder,
 
 .earnings-hero .segmented-control button.active {
   color: #FFFFFF;
-  background: linear-gradient(135deg, #0EA5A4, #14B8A6);
-  box-shadow: 0 8px 18px rgba(14, 165, 164, 0.18);
+  background: linear-gradient(135deg, #3B82F6, #14B8A6);
+  box-shadow: 0 8px 18px rgba(37, 99, 235, 0.18);
 }
 
 .custom-range-row {
@@ -6593,7 +6593,7 @@ textarea::placeholder,
 
 .live-sync-pill {
   background: rgba(236, 254, 255, 0.88);
-  box-shadow: 0 12px 28px rgba(14, 165, 164, 0.11);
+  box-shadow: 0 12px 28px rgba(37, 99, 235, 0.11);
 }
 
 .earnings-metric-grid {
@@ -6607,14 +6607,14 @@ textarea::placeholder,
   border: 1px solid #D8E4EC !important;
   border-radius: 18px !important;
   background:
-    radial-gradient(circle at 92% 12%, rgba(20, 184, 166, 0.09), transparent 8rem),
+    radial-gradient(circle at 92% 12%, rgba(37, 99, 235, 0.09), transparent 8rem),
     #FFFFFF !important;
   box-shadow: 0 14px 34px rgba(15, 23, 42, 0.07) !important;
 }
 
 .earnings-metric-grid .live-metric-card:hover {
   transform: translateY(-5px);
-  border-color: rgba(14, 165, 164, 0.32) !important;
+  border-color: rgba(37, 99, 235, 0.32) !important;
   box-shadow: 0 24px 58px rgba(15, 23, 42, 0.12) !important;
 }
 
@@ -6622,8 +6622,8 @@ textarea::placeholder,
   width: 44px;
   height: 44px;
   border-radius: 14px;
-  background: linear-gradient(135deg, #0EA5A4, #10B981) !important;
-  box-shadow: 0 12px 26px rgba(14, 165, 164, 0.18) !important;
+  background: linear-gradient(135deg, #3B82F6, #10B981) !important;
+  box-shadow: 0 12px 26px rgba(37, 99, 235, 0.18) !important;
 }
 
 .earnings-metric-grid .live-metric-card p {
@@ -6745,14 +6745,14 @@ textarea::placeholder,
 
 .smooth-chart-shell circle {
   fill: #FFFFFF;
-  stroke: #0EA5A4;
+  stroke: #3B82F6;
   stroke-width: 3;
   cursor: pointer;
   transition: r 0.18s ease, filter 0.18s ease;
 }
 
 .smooth-chart-shell circle:hover {
-  filter: drop-shadow(0 4px 10px rgba(14, 165, 164, 0.26));
+  filter: drop-shadow(0 4px 10px rgba(37, 99, 235, 0.26));
 }
 
 .smooth-chart-labels {
@@ -6799,7 +6799,7 @@ textarea::placeholder,
 
 .revenue-heatmap span:hover {
   transform: translateY(-3px);
-  box-shadow: 0 10px 22px rgba(14, 165, 164, 0.16);
+  box-shadow: 0 10px 22px rgba(37, 99, 235, 0.16);
 }
 
 .top-booked-panel {
@@ -6836,8 +6836,8 @@ textarea::placeholder,
   width: 38px;
   height: 38px;
   border-radius: 12px;
-  color: #0F766E;
-  background: #CCFBF1;
+  color: #2563EB;
+  background: #DBEAFE;
   font-weight: 950;
 }
 
@@ -6873,7 +6873,7 @@ textarea::placeholder,
 
 .top-booked-info small {
   flex: 0 0 auto;
-  color: #0EA5A4 !important;
+  color: #3B82F6 !important;
   font-weight: 900;
 }
 
@@ -6888,7 +6888,7 @@ textarea::placeholder,
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #0EA5A4, #2563EB);
+  background: linear-gradient(90deg, #3B82F6, #2563EB);
   animation: progressGrow 0.8s ease both;
 }
 
@@ -6957,7 +6957,7 @@ textarea::placeholder,
 }
 
 .department-row span {
-  color: #0EA5A4 !important;
+  color: #3B82F6 !important;
   font-weight: 900;
 }
 
@@ -6972,7 +6972,7 @@ textarea::placeholder,
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #0EA5A4, #10B981);
+  background: linear-gradient(90deg, #3B82F6, #10B981);
   animation: departmentGrow 0.8s ease both;
 }
 
@@ -6988,7 +6988,7 @@ textarea::placeholder,
 }
 
 .specialization-hero svg {
-  color: #0EA5A4;
+  color: #3B82F6;
   font-size: 2.4rem;
 }
 
@@ -7029,7 +7029,7 @@ textarea::placeholder,
   height: 38px;
   padding: 10px;
   border-radius: 12px;
-  color: #0EA5A4;
+  color: #3B82F6;
   background: #ECFEFF;
 }
 
@@ -7065,7 +7065,7 @@ textarea::placeholder,
   height: 9px;
   border-radius: 999px;
   background: #10B981;
-  box-shadow: 0 0 0 7px rgba(16, 185, 129, 0.12);
+  box-shadow: 0 0 0 7px rgba(34, 197, 94, 0.12);
   animation: adminPulse 1.5s ease infinite;
 }
 
@@ -7122,19 +7122,19 @@ textarea::placeholder,
 
 /* Final clean admin system */
 :root {
-  --admin-primary: #0f766e;
+  --admin-primary: #2563eb;
   --admin-secondary: #1f4f8f;
   --admin-bg: #f6fafb;
   --admin-surface: #ffffff;
   --admin-ink: #101828;
   --admin-muted: #5f6f82;
   --admin-border: #d8e2ea;
-  --admin-soft: #eef7f6;
+  --admin-soft: #eff6ff;
   --admin-shadow: 0 10px 24px rgba(16, 24, 40, 0.07);
   --admin-glow: 0 0 0 rgba(255, 255, 255, 0);
   --admin-page-bg: #f6fafb;
-  --admin-hero-bg: linear-gradient(135deg, #0f1f33 0%, #123251 58%, #0f766e 100%);
-  --admin-sidebar-bg: #0f1f33;
+  --admin-hero-bg: linear-gradient(135deg, #1e293b 0%, #123251 58%, #2563eb 100%);
+  --admin-sidebar-bg: #1e293b;
 }
 
 body {
@@ -7188,23 +7188,22 @@ body {
 
 /* Restore admin layout structure; polish only */
 :root {
-  --admin-primary: #0f766e;
+  --admin-primary: #2563eb;
   --admin-secondary: #2563eb;
   --admin-bg: #eef4f8;
   --admin-surface: rgba(255, 255, 255, 0.96);
   --admin-ink: #0f172a;
   --admin-muted: #475569;
   --admin-border: #cbd8e3;
-  --admin-soft: #eef7f6;
+  --admin-soft: #eff6ff;
   --admin-shadow: 0 18px 45px rgba(15, 23, 42, 0.12);
   --admin-page-bg:
     linear-gradient(180deg, #eef4f8 0%, #f8fbfd 42%, #edf7f6 100%);
   --admin-hero-bg:
-    linear-gradient(135deg, #0f1f33 0%, #143a5f 56%, #0f766e 100%);
-  --admin-sidebar-bg:
-    linear-gradient(180deg, #07111f 0%, #0b1f35 52%, #10213c 100%);
+    linear-gradient(135deg, #1e293b 0%, #143a5f 56%, #2563eb 100%);
+  --admin-sidebar-bg: #ffffff;
   --admin-field-bg: #ffffff;
-  --admin-table-head: #102033;
+  --admin-table-head: #eff6ff;
 }
 
 body {
@@ -7349,7 +7348,7 @@ body {
 
 .table tbody tr:hover td,
 .table tbody tr:hover th {
-  background: #eef7f6;
+  background: #eff6ff;
 }
 
 .table a {
@@ -7359,7 +7358,7 @@ body {
 
 .table img {
   border: 1px solid #dbe5ee;
-  background: #eef7f6;
+  background: #eff6ff;
 }
 
 .status-pill,
@@ -7462,7 +7461,7 @@ body {
 /* Final unified Anand OS theme layer */
 :root,
 body.admin-dark {
-  --admin-primary: #2dd4bf;
+  --admin-primary: #2563eb;
   --admin-secondary: #60a5fa;
   --admin-blue: #2563EB;
   --admin-bg: #07111f;
@@ -7470,15 +7469,15 @@ body.admin-dark {
   --admin-ink: #eff6ff;
   --admin-muted: #a7b7cc;
   --admin-border: rgba(148, 163, 184, 0.2);
-  --admin-soft: rgba(45, 212, 191, 0.1);
+  --admin-soft: rgba(37, 99, 235, 0.1);
   --admin-shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
-  --admin-glow: 0 0 42px rgba(45, 212, 191, 0.16);
+  --admin-glow: 0 0 42px rgba(37, 99, 235, 0.16);
 }
 
 body {
   color: var(--admin-ink);
   background:
-    radial-gradient(circle at 12% 8%, rgba(45, 212, 191, 0.16), transparent 26rem),
+    radial-gradient(circle at 12% 8%, rgba(37, 99, 235, 0.16), transparent 26rem),
     radial-gradient(circle at 86% 10%, rgba(96, 165, 250, 0.14), transparent 28rem),
     linear-gradient(135deg, #07111f 0%, #0b1220 48%, #0f172a 100%);
 }
@@ -7488,7 +7487,7 @@ body {
 .admin-login-page,
 .admin-preloader {
   background:
-    radial-gradient(circle at 16% 0%, rgba(45, 212, 191, 0.2), transparent 18rem),
+    radial-gradient(circle at 16% 0%, rgba(37, 99, 235, 0.2), transparent 18rem),
     linear-gradient(180deg, #07111f 0%, #0b1f35 52%, #10213c 100%) !important;
 }
 
@@ -7528,7 +7527,7 @@ body {
 .earnings-hero,
 .notifications-hero {
   background:
-    radial-gradient(circle at 14% 12%, rgba(45, 212, 191, 0.18), transparent 20rem),
+    radial-gradient(circle at 14% 12%, rgba(37, 99, 235, 0.18), transparent 20rem),
     radial-gradient(circle at 88% 8%, rgba(96, 165, 250, 0.14), transparent 18rem),
     var(--admin-surface) !important;
 }
@@ -7581,7 +7580,7 @@ body {
 
 .segmented-control button.active {
   color: #fff;
-  border-color: rgba(45, 212, 191, 0.44);
+  border-color: rgba(37, 99, 235, 0.44);
   background: linear-gradient(135deg, var(--admin-primary), var(--admin-secondary));
 }
 
@@ -7600,7 +7599,7 @@ select:focus,
 input:focus,
 textarea:focus {
   border-color: var(--admin-primary) !important;
-  box-shadow: 0 0 0 4px rgba(45, 212, 191, 0.12) !important;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12) !important;
 }
 
 .table thead th {
@@ -7663,7 +7662,7 @@ textarea:focus {
 
 /* Balanced light/dark theme correction */
 :root {
-  --admin-primary: #0f766e;
+  --admin-primary: #2563eb;
   --admin-secondary: #2563eb;
   --admin-blue: #2563EB;
   --admin-bg: #f7fbff;
@@ -7671,27 +7670,27 @@ textarea:focus {
   --admin-ink: #102033;
   --admin-muted: #64748b;
   --admin-border: rgba(148, 163, 184, 0.26);
-  --admin-soft: rgba(15, 118, 110, 0.08);
+  --admin-soft: rgba(37, 99, 235, 0.08);
   --admin-shadow: 0 18px 48px rgba(15, 23, 42, 0.1);
-  --admin-glow: 0 0 34px rgba(45, 212, 191, 0.11);
+  --admin-glow: 0 0 34px rgba(37, 99, 235, 0.11);
   --admin-page-bg:
-    radial-gradient(circle at 12% 8%, rgba(45, 212, 191, 0.14), transparent 26rem),
+    radial-gradient(circle at 12% 8%, rgba(37, 99, 235, 0.14), transparent 26rem),
     radial-gradient(circle at 86% 10%, rgba(96, 165, 250, 0.12), transparent 28rem),
     linear-gradient(135deg, #f7fbff 0%, #eef7fb 48%, #f8fbff 100%);
   --admin-hero-bg:
-    radial-gradient(circle at 14% 12%, rgba(45, 212, 191, 0.14), transparent 20rem),
+    radial-gradient(circle at 14% 12%, rgba(37, 99, 235, 0.14), transparent 20rem),
     radial-gradient(circle at 88% 8%, rgba(96, 165, 250, 0.12), transparent 18rem),
     rgba(255, 255, 255, 0.84);
   --admin-sidebar-bg:
-    radial-gradient(circle at 16% 0%, rgba(45, 212, 191, 0.14), transparent 18rem),
+    radial-gradient(circle at 16% 0%, rgba(37, 99, 235, 0.14), transparent 18rem),
     linear-gradient(180deg, #f8fbff 0%, #eef7fb 52%, #eef4ff 100%);
   --admin-field-bg: rgba(255, 255, 255, 0.78);
-  --admin-table-head: rgba(15, 32, 51, 0.92);
+  --admin-table-head: #eff6ff;
   color-scheme: light;
 }
 
 body.admin-dark {
-  --admin-primary: #2dd4bf;
+  --admin-primary: #2563eb;
   --admin-secondary: #60a5fa;
   --admin-blue: #2563EB;
   --admin-bg: #0b1220;
@@ -7699,19 +7698,19 @@ body.admin-dark {
   --admin-ink: #eff6ff;
   --admin-muted: #a7b7cc;
   --admin-border: rgba(148, 163, 184, 0.22);
-  --admin-soft: rgba(45, 212, 191, 0.1);
+  --admin-soft: rgba(37, 99, 235, 0.1);
   --admin-shadow: 0 24px 64px rgba(0, 0, 0, 0.24);
-  --admin-glow: 0 0 38px rgba(45, 212, 191, 0.15);
+  --admin-glow: 0 0 38px rgba(37, 99, 235, 0.15);
   --admin-page-bg:
-    radial-gradient(circle at 12% 8%, rgba(45, 212, 191, 0.13), transparent 26rem),
+    radial-gradient(circle at 12% 8%, rgba(37, 99, 235, 0.13), transparent 26rem),
     radial-gradient(circle at 86% 10%, rgba(96, 165, 250, 0.12), transparent 28rem),
     linear-gradient(135deg, #0b1220 0%, #111c30 48%, #13233b 100%);
   --admin-hero-bg:
-    radial-gradient(circle at 14% 12%, rgba(45, 212, 191, 0.18), transparent 20rem),
+    radial-gradient(circle at 14% 12%, rgba(37, 99, 235, 0.18), transparent 20rem),
     radial-gradient(circle at 88% 8%, rgba(96, 165, 250, 0.14), transparent 18rem),
     rgba(20, 33, 56, 0.78);
   --admin-sidebar-bg:
-    radial-gradient(circle at 16% 0%, rgba(45, 212, 191, 0.2), transparent 18rem),
+    radial-gradient(circle at 16% 0%, rgba(37, 99, 235, 0.2), transparent 18rem),
     linear-gradient(180deg, #07111f 0%, #0b1f35 52%, #10213c 100%);
   --admin-field-bg: rgba(15, 23, 42, 0.52);
   --admin-table-head: rgba(15, 23, 42, 0.92);
@@ -7784,7 +7783,7 @@ body.admin-dark .hero-live-card p {
 .skeleton-card,
 .admin-login-card {
   background:
-    radial-gradient(circle at 100% 0%, rgba(45, 212, 191, 0.08), transparent 14rem),
+    radial-gradient(circle at 100% 0%, rgba(37, 99, 235, 0.08), transparent 14rem),
     var(--admin-surface) !important;
 }
 
@@ -7797,7 +7796,7 @@ textarea,
 }
 
 .table thead th {
-  color: #ffffff;
+  color: #1e40af;
   background: var(--admin-table-head);
 }
 
@@ -7810,28 +7809,28 @@ textarea,
 
 /* Responsive readability correction */
 :root {
-  --admin-primary: #0f9488;
-  --admin-secondary: #315fba;
+  --admin-primary: #2563eb;
+  --admin-secondary: #7c3aed;
   --admin-blue: #2563EB;
   --admin-bg: #eef5f8;
   --admin-surface: rgba(255, 255, 255, 0.88);
   --admin-ink: #101b2d;
   --admin-muted: #536273;
   --admin-border: rgba(102, 124, 148, 0.24);
-  --admin-soft: rgba(15, 148, 136, 0.1);
+  --admin-soft: rgba(37, 99, 235, 0.08);
   --admin-shadow: 0 16px 40px rgba(15, 23, 42, 0.1);
   --admin-glow: 0 18px 50px rgba(15, 148, 136, 0.12);
   --admin-page-bg:
-    radial-gradient(circle at 12% 0%, rgba(15, 148, 136, 0.14), transparent 26rem),
-    radial-gradient(circle at 88% 8%, rgba(49, 95, 186, 0.12), transparent 30rem),
-    linear-gradient(180deg, #eef5f8 0%, #ffffff 36%, #eef6f5 100%);
+    radial-gradient(circle at 12% 0%, rgba(37, 99, 235, 0.07), transparent 26rem),
+    radial-gradient(circle at 88% 8%, rgba(124, 58, 237, 0.06), transparent 30rem),
+    linear-gradient(180deg, #f8fafc 0%, #ffffff 40%, #f8fafc 100%);
   --admin-hero-bg:
-    radial-gradient(circle at 14% 16%, rgba(45, 212, 191, 0.2), transparent 24rem),
+    radial-gradient(circle at 14% 16%, rgba(37, 99, 235, 0.2), transparent 24rem),
     radial-gradient(circle at 84% 18%, rgba(96, 165, 250, 0.16), transparent 26rem),
-    linear-gradient(135deg, #101b2d 0%, #153455 54%, #0f766e 100%);
-  --admin-sidebar-bg: linear-gradient(180deg, #101b2d 0%, #153455 52%, #0f766e 100%);
+    linear-gradient(135deg, #101b2d 0%, #153455 54%, #2563eb 100%);
+  --admin-sidebar-bg: #ffffff;
   --admin-field-bg: #ffffff;
-  --admin-table-head: #14213d;
+  --admin-table-head: #eff6ff;
 }
 
 body.admin-dark {
@@ -7988,7 +7987,7 @@ body.admin-dark {
   place-items: center;
   border-radius: 8px;
   color: #ffffff;
-  background: #0f766e;
+  background: #2563eb;
 }
 
 .patient-directory-stat strong {
@@ -8052,8 +8051,8 @@ body.admin-dark {
   height: 42px;
   place-items: center;
   border-radius: 8px;
-  color: #0f766e;
-  background: #ccfbf1;
+  color: #2563eb;
+  background: #dbeafe;
   font-weight: 950;
 }
 
@@ -8153,8 +8152,8 @@ body.admin-dark {
   place-items: center;
   border: 1px dashed #94a3b8;
   border-radius: 8px;
-  color: #0f766e;
-  background: #f0fdfa;
+  color: #2563eb;
+  background: #eff6ff;
 }
 
 .doctor-photo-drop img {
@@ -8232,7 +8231,7 @@ body.admin-dark {
 }
 
 .doctor-completion progress::-webkit-progress-value {
-  background: #0f766e;
+  background: #2563eb;
 }
 
 .doctor-preview-list {
@@ -8251,7 +8250,7 @@ body.admin-dark {
 
 .doctor-preview-list svg {
   flex: 0 0 auto;
-  color: #0f766e;
+  color: #2563eb;
 }
 
 .add-doctor-form-card {
@@ -8332,9 +8331,9 @@ body.admin-dark {
 .add-doctor-grid input:focus,
 .add-doctor-grid select:focus,
 .add-doctor-grid textarea:focus {
-  border-color: #0f766e;
+  border-color: #2563eb;
   outline: 0;
-  box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.12);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
 }
 
 .add-doctor-wide {
@@ -8358,10 +8357,10 @@ body.admin-dark {
   gap: 8px;
   margin: 14px 0 0;
   padding: 12px;
-  border: 1px solid rgba(15, 118, 110, 0.2);
+  border: 1px solid rgba(37, 99, 235, 0.2);
   border-radius: 8px;
   color: var(--admin-ink);
-  background: #f0fdfa;
+  background: #eff6ff;
 }
 
 .login-reset-help strong,
@@ -8418,7 +8417,7 @@ body.admin-dark {
   padding: 12px;
   border-radius: 8px;
   color: #ffffff;
-  background: #0f766e;
+  background: #2563eb;
 }
 
 .reset-password-info h3 {
@@ -8447,7 +8446,7 @@ body.admin-dark {
 }
 
 .reset-password-info span svg {
-  color: #0f766e;
+  color: #2563eb;
 }
 
 .reset-password-card {
@@ -8498,11 +8497,11 @@ body.admin-dark {
 }
 
 .password-strength progress::-webkit-progress-value {
-  background: #0f766e;
+  background: #2563eb;
 }
 
 .valid-text {
-  color: #0f766e !important;
+  color: #2563eb !important;
 }
 
 .error-text {
@@ -8561,7 +8560,7 @@ body.admin-dark {
 .btn-primary,
 .btn-success {
   background: linear-gradient(135deg, var(--admin-primary), var(--admin-secondary)) !important;
-  box-shadow: 0 12px 28px rgba(15, 118, 110, 0.18) !important;
+  box-shadow: 0 12px 28px rgba(37, 99, 235, 0.18) !important;
 }
 
 .form-control,
@@ -8604,7 +8603,7 @@ textarea,
   --admin-soft: #EAF8FB;
   --admin-shadow: 0 16px 36px rgba(15, 23, 42, 0.12);
   --admin-page-bg: #F4F7FB;
-  --admin-hero-bg: linear-gradient(135deg, #0F172A 0%, #1E3A8A 58%, #0E7490 100%);
+  --admin-hero-bg: linear-gradient(135deg, #0F172A 0%, #1E3A8A 58%, #1D4ED8 100%);
   --admin-sidebar-bg: linear-gradient(180deg, #0F172A 0%, #111827 54%, #1E3A8A 100%);
   --admin-field-bg: #FFFFFF;
   --admin-table-head: #0F172A;
@@ -8779,7 +8778,7 @@ body {
   padding: 15px 14px;
   color: #FFFFFF !important;
   background: var(--admin-table-head) !important;
-  border-bottom: 1px solid #020617 !important;
+  border-bottom: 1px solid #e2e8f0 !important;
   font-size: 0.78rem;
   font-weight: 900;
   letter-spacing: 0.02em;

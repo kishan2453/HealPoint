@@ -198,7 +198,7 @@ const Home = () => {
         <div className="home-section-heading">
           <span><FaShieldAlt /> Why choose us</span>
           <h2>Clear booking, trusted doctors and simple follow-up.</h2>
-          <p>Anand Hospital keeps the appointment journey focused, patient-friendly and reliable.</p>
+          <p>HealPoint keeps the appointment journey focused, patient-friendly and reliable.</p>
         </div>
         <div className="reason-grid">
           {reasons.map((item) => (

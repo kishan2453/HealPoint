@@ -31,6 +31,27 @@ export const register = createAsyncThunk(
   }
 );
 
+//GOOGLE OAUTH LOGIN (patient portal "Continue with Google")
+//Sends the one-time authorization code produced by the Google consent screen.
+//The server exchanges + validates it and returns the same { token, user } shape
+//as the email/password login, so the rest of the app treats both identically.
+export const googleLogin = createAsyncThunk(
+  "auth/googleLogin",
+  async (code, thunkApi) => {
+    try {
+      const res = await API.post("/user/google/login", { code });
+      localStorage.setItem("appData", JSON.stringify(res?.data));
+      return res?.data;
+    } catch (error) {
+      const message =
+        error?.response?.data?.message ||
+        error.message ||
+        "Google Sign-In failed";
+      return thunkApi.rejectWithValue(message);
+    }
+  }
+);
+
 //get user data
 export const getUserData = createAsyncThunk("auth/getUserData", () => {
   const localData = localStorage.getItem("appData");

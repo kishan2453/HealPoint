@@ -1,0 +1,188 @@
+[dotenv@17.2.1] injecting env (8) from .env -- tip: 📡 version env with Radar: https://dotenvx.com/radar
+[37m[46mNode Server Ruuning in development Mode On Port 8080[49m[39m
+[37m[45mMongodb Database Connected[49m[39m
+[0mGET / [32m200[0m 3.606 ms - 30[0m
+[0mGET /api/v1/user/favorites [33m401[0m 0.979 ms - 54[0m
+[0mPOST /api/v1/user/login [32m200[0m 104.142 ms - 2240[0m
+[0mGET /api/v1/user/favorites [32m200[0m 5.064 ms - 96[0m
+[0mGET /api/v1/doctor/get-all?department=Cardiologist&limit=50 [32m200[0m 64.694 ms - 86191[0m
+[0mGET /api/v1/doctor/get-all?department=Cardiology&limit=50 [32m200[0m 27.686 ms - 4057[0m
+[0mGET /api/v1/doctor/get-all?hospitalId=not-a-valid-objectid&limit=50 [32m200[0m 26.936 ms - 73[0m
+[0mGET /api/v1/doctor/get-all?limit=200 [32m200[0m 53.894 ms - 232896[0m
+[0mPOST /api/v1/hospital-admin/login [32m200[0m 80.745 ms - 2190[0m
+[0mPOST /api/v1/hospital-admin/login [32m200[0m 74.139 ms - 2190[0m
+[0mGET /api/v1/hospital-admin/doctors [32m200[0m 8.926 ms - 19826[0m
+[0mGET /api/v1/doctor/get-all?hospitalId=6a76ee02f0ec0cd3b9e075b8&limit=200 [32m200[0m 22.665 ms - 17662[0m
+[0mGET /api/v1/doctor/get-all?hospitalId=6a76ee02f0ec0cd3b9e075b9&limit=200 [32m200[0m 29.248 ms - 19362[0m
+[0mGET /api/v1/doctor/get-details/undefined [33m404[0m 0.555 ms - 62[0m
+[0mGET /api/v1/doctor/get-all?hospitalId=6a76ee02f0ec0cd3b9e075b8&department=Cardiologist&limit=50 [32m200[0m 18.649 ms - 4057[0m
+[0mPOST /api/v1/user/favorites/undefined [33m400[0m 0.665 ms - 62[0m
+[0mPOST /api/v1/user/favorites/undefined [33m400[0m 0.576 ms - 62[0m
+[0mGET /api/v1/user/favorites [32m200[0m 2.350 ms - 96[0m
+[0mDELETE /api/v1/user/favorites/undefined [33m400[0m 0.501 ms - 62[0m
+[0mGET /api/v1/user/favorites [32m200[0m 2.106 ms - 96[0m
+[0mDELETE /api/v1/user/favorites/not-a-real-id-123 [33m400[0m 0.329 ms - 62[0m
+[0mPOST /api/v1/user/register [32m201[0m 86.390 ms - 810[0m
+[0mPOST /api/v1/user/login [32m200[0m 78.681 ms - 1539[0m
+[0mGET /api/v1/user/favorites [32m200[0m 2.025 ms - 96[0m
+[0mGET /api/v1/user/favorites [33m401[0m 0.293 ms - 54[0m
+TypeError: Cannot destructure property 'email' of 'req.body' as it is undefined.
+    at userLogin (file:///D:/Doctor-apppointment/server-with-client/controllers/userController.js:237:13)
+    at Layer.handleRequest (D:\Doctor-apppointment\server-with-client\node_modules\router\lib\layer.js:152:17)
+    at next (D:\Doctor-apppointment\server-with-client\node_modules\router\lib\route.js:157:13)
+    at file:///D:/Doctor-apppointment/server-with-client/middlewares/security.js:35:5
+    at Layer.handleRequest (D:\Doctor-apppointment\server-with-client\node_modules\router\lib\layer.js:152:17)
+    at next (D:\Doctor-apppointment\server-with-client\node_modules\router\lib\route.js:157:13)
+    at Route.dispatch (D:\Doctor-apppointment\server-with-client\node_modules\router\lib\route.js:117:3)
+    at handle (D:\Doctor-apppointment\server-with-client\node_modules\router\index.js:435:11)
+    at Layer.handleRequest (D:\Doctor-apppointment\server-with-client\node_modules\router\lib\layer.js:152:17)
+    at D:\Doctor-apppointment\server-with-client\node_modules\router\index.js:295:15
+[0mPOST /api/v1/user/login [31m500[0m 1.574 ms - 75[0m
+TypeError: Cannot destructure property 'name' of 'req.body' as it is undefined.
+    at userRegister (file:///D:/Doctor-apppointment/server-with-client/controllers/userController.js:169:13)
+    at Layer.handleRequest (D:\Doctor-apppointment\server-with-client\node_modules\router\lib\layer.js:152:17)
+    at next (D:\Doctor-apppointment\server-with-client\node_modules\router\lib\route.js:157:13)
+    at file:///D:/Doctor-apppointment/server-with-client/middlewares/security.js:35:5
+    at Layer.handleRequest (D:\Doctor-apppointment\server-with-client\node_modules\router\lib\layer.js:152:17)
+    at next (D:\Doctor-apppointment\server-with-client\node_modules\router\lib\route.js:157:13)
+    at Route.dispatch (D:\Doctor-apppointment\server-with-client\node_modules\router\lib\route.js:117:3)
+    at handle (D:\Doctor-apppointment\server-with-client\node_modules\router\index.js:435:11)
+    at Layer.handleRequest (D:\Doctor-apppointment\server-with-client\node_modules\router\lib\layer.js:152:17)
+    at D:\Doctor-apppointment\server-with-client\node_modules\router\index.js:295:15
+[0mPOST /api/v1/user/register [31m500[0m 1.383 ms - 61[0m
+[0mGET /api/v1/hospital-admin/dashboard [32m200[0m 387.952 ms - 67683[0m
+[0mGET /api/v1/user/favorites [33m401[0m 1.947 ms - 54[0m
+TypeError: Cannot destructure property 'email' of 'req.body' as it is undefined.
+    at userLogin (file:///D:/Doctor-apppointment/server-with-client/controllers/userController.js:237:13)
+    at Layer.handleRequest (D:\Doctor-apppointment\server-with-client\node_modules\router\lib\layer.js:152:17)
+    at next (D:\Doctor-apppointment\server-with-client\node_modules\router\lib\route.js:157:13)
+    at file:///D:/Doctor-apppointment/server-with-client/middlewares/security.js:35:5
+    at Layer.handleRequest (D:\Doctor-apppointment\server-with-client\node_modules\router\lib\layer.js:152:17)
+    at next (D:\Doctor-apppointment\server-with-client\node_modules\router\lib\route.js:157:13)
+    at Route.dispatch (D:\Doctor-apppointment\server-with-client\node_modules\router\lib\route.js:117:3)
+    at handle (D:\Doctor-apppointment\server-with-client\node_modules\router\index.js:435:11)
+    at Layer.handleRequest (D:\Doctor-apppointment\server-with-client\node_modules\router\lib\layer.js:152:17)
+    at D:\Doctor-apppointment\server-with-client\node_modules\router\index.js:295:15
+[0mPOST /api/v1/user/login [31m500[0m 1.379 ms - 75[0m
+JsonWebTokenError: jwt malformed
+    at module.exports [as verify] (D:\Doctor-apppointment\server-with-client\node_modules\jsonwebtoken\verify.js:70:17)
+    at userAuth (file:///D:/Doctor-apppointment/server-with-client/middlewares/authMiddlewares.js:19:24)
+    at Layer.handleRequest (D:\Doctor-apppointment\server-with-client\node_modules\router\lib\layer.js:152:17)
+    at next (D:\Doctor-apppointment\server-with-client\node_modules\router\lib\route.js:157:13)
+    at Route.dispatch (D:\Doctor-apppointment\server-with-client\node_modules\router\lib\route.js:117:3)
+    at handle (D:\Doctor-apppointment\server-with-client\node_modules\router\index.js:435:11)
+    at Layer.handleRequest (D:\Doctor-apppointment\server-with-client\node_modules\router\lib\layer.js:152:17)
+    at D:\Doctor-apppointment\server-with-client\node_modules\router\index.js:295:15
+    at processParams (D:\Doctor-apppointment\server-with-client\node_modules\router\index.js:582:12)
+    at next (D:\Doctor-apppointment\server-with-client\node_modules\router\index.js:291:5)
+[0mGET /api/v1/user/favorites [33m401[0m 4.226 ms - 81[0m
+[0mGET /api/v1/doctor/get-all?department=Cardiologist&limit=50 [32m200[0m 137.429 ms - 86191[0m
+[0mGET /api/v1/doctor/get-all?department=Cardiology&limit=50 [32m200[0m 109.914 ms - 4057[0m
+[0mGET /api/v1/doctor/get-all?hospitalId=not-a-valid-objectid&limit=50 [32m200[0m 99.501 ms - 73[0m
+[0mGET /api/v1/doctor/get-all?limit=200 [32m200[0m 297.608 ms - 232896[0m
+[0mPOST /api/v1/hospital-admin/login [33m400[0m 2.638 ms - 79[0m
+[0mGET /api/v1/user/favorites [32m200[0m 434.641 ms - 96[0m
+[0mGET /api/v1/user/get-login-user/6a269fbe3d3474e8e1264f34 [32m200[0m 552.114 ms - 297401[0m
+[0mGET /api/v1/hospital/public/get-all [32m200[0m 904.524 ms - 48130[0m
+[0mGET /api/v1/doctor/get-all?limit=200 [36m304[0m 981.615 ms - -[0m
+[0mGET /api/v1/user/favorites [36m304[0m 128.401 ms - -[0m
+[0mGET /api/v1/user/favorites [33m401[0m 0.608 ms - 54[0m
+[0mPOST /api/v1/user/login [32m200[0m 140.089 ms - 1553[0m
+[0mGET /api/v1/user/favorites [32m200[0m 3.016 ms - 96[0m
+[0mGET /api/v1/doctor/get-all?department=Cardiologist&limit=50 [32m200[0m 58.839 ms - 86191[0m
+[0mGET /api/v1/doctor/get-all?department=Cardiology&limit=50 [32m200[0m 35.876 ms - 4057[0m
+[0mGET /api/v1/doctor/get-all?hospitalId=not-a-valid-objectid&limit=50 [32m200[0m 32.932 ms - 73[0m
+[0mGET /api/v1/doctor/get-all?limit=200 [32m200[0m 94.900 ms - 232896[0m
+[0mPOST /api/v1/hospital-admin/login [32m200[0m 116.380 ms - 2190[0m
+[0mPOST /api/v1/hospital-admin/login [32m200[0m 127.336 ms - 2190[0m
+[0mPOST /api/v1/hospital-admin/doctors [32m201[0m 173.336 ms - 1510[0m
+[0mGET /api/v1/hospital-admin/doctors [32m200[0m 23.597 ms - 19826[0m
+[0mGET /api/v1/doctor/get-all?hospitalId=6a76ee02f0ec0cd3b9e075b8&limit=200 [32m200[0m 40.952 ms - 19656[0m
+[0mGET /api/v1/doctor/get-all?hospitalId=6a76ee02f0ec0cd3b9e075b9&limit=200 [32m200[0m 33.911 ms - 19362[0m
+[0mGET /api/v1/doctor/get-details/6a7a2525d1f9ef965a6996d8 [32m200[0m 10.618 ms - 2207[0m
+[0mGET /api/v1/doctor/get-all?hospitalId=6a76ee02f0ec0cd3b9e075b8&department=Cardiologist&limit=50 [32m200[0m 30.404 ms - 6051[0m
+[0mPOST /api/v1/user/favorites/6a7a2525d1f9ef965a6996d8 [32m200[0m 16.125 ms - 110[0m
+[0mPOST /api/v1/user/favorites/6a7a2525d1f9ef965a6996d8 [32m200[0m 7.148 ms - 120[0m
+[0mGET /api/v1/user/favorites [32m200[0m 6.480 ms - 2126[0m
+[0mDELETE /api/v1/user/favorites/6a7a2525d1f9ef965a6996d8 [32m200[0m 19.422 ms - 115[0m
+[0mGET /api/v1/user/favorites [32m200[0m 3.253 ms - 96[0m
+[0mDELETE /api/v1/user/favorites/not-a-real-id-123 [33m400[0m 0.377 ms - 62[0m
+[0mPOST /api/v1/user/login [32m200[0m 121.585 ms - 1560[0m
+[0mGET /api/v1/user/favorites [32m200[0m 2.665 ms - 96[0m
+[0mGET /api/v1/user/favorites [36m304[0m 249.027 ms - -[0m
+[0mGET /api/v1/hospital/public/get-all [32m200[0m 1236.211 ms - 48351[0m
+[0mGET /api/v1/doctor/get-all?limit=200 [32m200[0m 1558.421 ms - 249[0m
+[0mGET /api/v1/hospital/public/get-all [32m200[0m 294.713 ms - 48351[0m
+[0mGET /api/v1/hospital/public/get-details/6a75591239e18c787b99fbfe [32m200[0m 268.749 ms - 4029[0m
+[0mGET /api/v1/doctor/get-details/6a7722f9f0ec0cd3b9e07603 [32m200[0m 93.294 ms - 2881[0m
+[0mPOST /api/v1/user/favorites/6a7722f9f0ec0cd3b9e07603 [32m200[0m 1219.567 ms - 110[0m
+[0mGET /api/v1/user/favorites [32m200[0m 183.559 ms - 2801[0m
+[0mGET /api/v1/doctor/get-details/6a7722f9f0ec0cd3b9e07603 [36m304[0m 30.107 ms - -[0m
+[0mGET /api/v1/hospital-admin/dashboard [32m200[0m 169.243 ms - 67683[0m
+[0mPOST /api/v1/hospital-admin/login [32m200[0m 301.237 ms - 2190[0m
+[0mPOST /api/v1/user/login [32m200[0m 349.350 ms - 2012[0m
+[0mPOST /api/v1/hospital-admin/doctors [33m400[0m 8.957 ms - 103[0m
+[0mGET /api/v1/user/get-login-user/6a269fbe3d3474e8e1264f34 [32m200[0m 83.682 ms - 297510[0m
+[0mGET /api/v1/doctor/get-details/6a7722f9f0ec0cd3b9e07603 [36m304[0m 184.665 ms - -[0m
+[0mGET /api/v1/user/favorites [36m304[0m 569.359 ms - -[0m
+[0mGET /api/v1/hospital/public/get-all [32m200[0m 1188.569 ms - 48351[0m
+[0mGET /api/v1/doctor/get-all?limit=200 [36m304[0m 1233.458 ms - -[0m
+[0mGET /api/v1/hospital/public/get-all [32m200[0m 435.375 ms - 48351[0m
+[0mGET /api/v1/hospital/public/get-details/6a75591239e18c787b99fbff [32m200[0m 311.040 ms - 3877[0m
+[0mGET /api/v1/doctor/panel/6a75fc0aacf815d1b4da3f4f [32m200[0m 40.251 ms - 4293[0m
+[0mGET /api/v1/doctor/panel/6a75fc0aacf815d1b4da3f4f [36m304[0m 29.613 ms - -[0m
+[0mPOST /api/v1/hospital-admin/login [32m200[0m 332.833 ms - 2190[0m
+[0mPOST /api/v1/user/login [32m200[0m 336.186 ms - 2471[0m
+[0mPOST /api/v1/hospital-admin/doctors [33m400[0m 9.785 ms - 103[0m
+[0mGET /api/v1/doctor/get-details/6a75fc0aacf815d1b4da3f4f [32m200[0m 71.661 ms - 4018[0m
+[0mPOST /api/v1/hospital-admin/login [32m200[0m 317.186 ms - 2190[0m
+[0mPOST /api/v1/user/login [32m200[0m 343.926 ms - 2930[0m
+[0mPOST /api/v1/hospital-admin/doctors [32m201[0m 344.269 ms - 1401[0m
+[0mPOST /api/v1/hospital-admin/doctors [32m201[0m 344.362 ms - 1401[0m
+[0mPOST /api/v1/user/favorites/6a7a27bad1f9ef965a69991e [32m200[0m 29.811 ms - 110[0m
+[0mPOST /api/v1/user/favorites/6a7a27bad1f9ef965a699923 [32m200[0m 28.489 ms - 110[0m
+[0mDELETE /api/v1/hospital-admin/doctors/6a7a27bad1f9ef965a699923 [32m200[0m 20.224 ms - 60[0m
+[0mGET /api/v1/user/favorites [32m200[0m 19.696 ms - 2019[0m
+[0mGET /api/v1/doctor/get-details/6a7a27bad1f9ef965a699923 [33m404[0m 9.329 ms - 92[0m
+[0mGET /api/v1/user/favorites [36m304[0m 159.646 ms - -[0m
+[0mDELETE /api/v1/user/favorites/6a7722f9f0ec0cd3b9e07603 [32m200[0m 221.526 ms - 115[0m
+[0mGET /api/v1/user/get-login-user/6a269fbe3d3474e8e1264f34 [32m200[0m 77.018 ms - 297401[0m
+[0mGET /api/v1/webmessage/my-messages [36m304[0m 535.983 ms - -[0m
+[0mGET /api/v1/appointment/get-user-appointments/6a269fbe3d3474e8e1264f34 [32m200[0m 1559.195 ms - 10684[0m
+[0mGET /api/v1/notification/get-all?type=appointment_reminder&limit=10 [32m200[0m 1120.840 ms - 2186[0m
+[0mGET /api/v1/doctor/get-all?search=FixFlow&limit=5 [32m200[0m 102.107 ms - 73[0m
+[0mGET /api/v1/doctor/get-all?limit=200 [32m200[0m 111.595 ms - 232896[0m
+[0mGET /api/v1/hospital-admin/doctors [36m304[0m 122.476 ms - -[0m
+[0mGET /api/v1/hospital-admin/dashboard [32m200[0m 224.972 ms - 67683[0m
+[0mPUT /api/v1/hospital-admin/doctors/6a75fc0aacf815d1b4da3f4f/status [32m200[0m 39.500 ms - 62[0m
+[0mGET /api/v1/hospital-admin/doctors [32m200[0m 71.156 ms - 67378[0m
+[0mPUT /api/v1/hospital-admin/doctors/6a75fc0aacf815d1b4da3f4f/status [32m200[0m 31.978 ms - 60[0m
+[0mGET /api/v1/hospital-admin/doctors [32m200[0m 51.527 ms - 67377[0m
+[0mGET /api/v1/user/favorites [32m200[0m 366.014 ms - 96[0m
+[0mGET /api/v1/hospital/public/get-all [32m200[0m 1695.583 ms - 48130[0m
+[0mGET /api/v1/doctor/get-all?limit=200 [32m200[0m 810.026 ms - 249[0m
+[0mGET /api/v1/doctor/get-all?limit=200&hospitalId=6a75591239e18c787b99fbff [32m200[0m 286.428 ms - 249[0m
+[0mGET /api/v1/doctor/get-all?limit=200 [36m304[0m 145.150 ms - -[0m
+[0mGET /api/v1/hospital/public/get-all [32m200[0m 160.718 ms - 48130[0m
+[0mGET /api/v1/user/favorites [36m304[0m 97.702 ms - -[0m
+[0mGET /api/v1/hospital/public/get-all [32m200[0m 302.584 ms - 48130[0m
+[0mGET /api/v1/doctor/get-all?limit=200 [36m304[0m 280.234 ms - -[0m
+[0mGET /api/v1/doctor/get-all?limit=200&hospitalId=6a75591239e18c787b99fbff [36m304[0m 184.769 ms - -[0m
+[0mGET /api/v1/doctor/get-all [32m200[0m 176.553 ms - 232896[0m
+[0mGET /api/v1/hospital/public/get-all [32m200[0m 53.063 ms - 48130[0m
+[0mGET /api/v1/doctor/get-all?hospitalId=6a75591239e18c787b99fbfd [32m200[0m 112.972 ms - 82247[0m
+[0mGET /api/v1/doctor/get-all?hospitalId=6a75591239e18c787b99fbfd&search=krishan [32m200[0m 112.245 ms - 67506[0m
+[0mGET /api/v1/doctor/get-all?search=Rahul [32m200[0m 81.956 ms - 2960[0m
+[0mGET /api/v1/doctor/get-all?hospitalId=6a75591239e18c787b99fbfd&department=Cardiology [32m200[0m 75.748 ms - 73[0m
+[0mGET /api/v1/doctor/get-all [32m200[0m 197.549 ms - 232896[0m
+[0mGET /api/v1/doctor/get-details/6a7722f9f0ec0cd3b9e07602 [32m200[0m 21.194 ms - 3094[0m
+[0mGET /api/v1/doctor/get-all?hospitalId=6a75591239e18c787b99fbfd&department=Cardiology [32m200[0m 76.742 ms - 73[0m
+[0mGET /api/v1/doctor/get-all [32m200[0m 181.390 ms - 232896[0m
+[0mGET /api/v1/doctor/get-all?hospitalId=6a75591239e18c787b99fbfd&department=Cardiologist [32m200[0m 93.740 ms - 72870[0m
+[0mPOST /api/v1/hospital-admin/login [32m200[0m 507.837 ms - 2190[0m
+[0mPOST /api/v1/hospital-admin/doctors [32m201[0m 292.977 ms - 1389[0m
+[0mGET /api/v1/user/favorites [36m304[0m 439.588 ms - -[0m
+[0mGET /api/v1/hospital/public/get-all [32m200[0m 2615.063 ms - 48354[0m
+[0mGET /api/v1/user/get-login-user/6a269fbe3d3474e8e1264f34 [36m304[0m 3139.580 ms - -[0m
+[0mGET /api/v1/doctor/get-all?limit=200&hospitalId=6a75591239e18c787b99fbff [32m200[0m 3950.078 ms - 249[0m
+[0mGET /api/v1/hospital/public/get-all [32m200[0m 580.841 ms - 48354[0m

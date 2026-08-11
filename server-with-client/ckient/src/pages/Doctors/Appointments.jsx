@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useDispatch, useSelector } from "react-redux";
 import { getDoctorDetails } from "../../redux/actions/doctorActions";
@@ -27,14 +27,33 @@ import {
 } from "react-icons/fa";
 import { getDoctorPortrait } from "../../utils/doctorPortrait";
 import { imageSrc } from "../../utils/imageSrc";
+import FavoriteButton from "../../components/common/FavoriteButton";
+import { DoctorProfileSkeleton } from "../../components/common/Skeletons";
 
-const generateSlots = (scheduleStr, slotDuration = 30) => {
+const generateSlots = (
+  scheduleStr,
+  slotDuration = 30,
+  selectedDate = new Date(),
+  doctor,
+) => {
   if (!scheduleStr) scheduleStr = "Mon - Sat, 09:00 AM - 05:00 PM";
-  const timeRegex = /(\d{1,2}):(\d{2})\s?(AM|PM)\s*-\s*(\d{1,2}):(\d{2})\s?(AM|PM)/i;
+  const timeRegex =
+    /(\d{1,2}):(\d{2})\s?(AM|PM)\s*-\s*(\d{1,2}):(\d{2})\s?(AM|PM)/i;
   const match = scheduleStr.match(timeRegex);
 
   if (!match) {
-    return ["09:00 AM", "09:30 AM", "10:00 AM", "10:30 AM", "11:00 AM", "11:30 AM", "02:00 PM", "02:30 PM", "03:00 PM", "04:00 PM"];
+    return [
+      "09:00 AM",
+      "09:30 AM",
+      "10:00 AM",
+      "10:30 AM",
+      "11:00 AM",
+      "11:30 AM",
+      "02:00 PM",
+      "02:30 PM",
+      "03:00 PM",
+      "04:00 PM",
+    ];
   }
 
   let startHour = parseInt(match[1], 10);
@@ -51,16 +70,109 @@ const generateSlots = (scheduleStr, slotDuration = 30) => {
   let currentHour = startHour;
   let currentMinute = startMinute;
 
-  while (currentHour < endHour || (currentHour === endHour && currentMinute < endMinute)) {
-    const period = currentHour >= 12 ? "PM" : "AM";
-    const displayHour = currentHour > 12 ? currentHour - 12 : currentHour === 0 ? 12 : currentHour;
-    slots.push(`${String(displayHour).padStart(2, "0")}:${String(currentMinute).padStart(2, "0")} ${period}`);
+  // Figure out if this date is today — if so, only future slots are allowed
+  const now = new Date();
+  const isToday =
+    selectedDate instanceof Date &&
+    selectedDate.getFullYear() === now.getFullYear() &&
+    selectedDate.getMonth() === now.getMonth() &&
+    selectedDate.getDate() === now.getDate();
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
 
-    currentMinute += slotDuration;
-    if (currentMinute >= 60) {
-      currentHour += Math.floor(currentMinute / 60);
-      currentMinute %= 60;
+  // Helper to check if a date matches doctor's weekly schedule
+  const dayNames = [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+  ];
+  const dayOfWeek = dayNames[selectedDate.getDay()] || "";
+  const daySchedule = doctor?.weeklySchedule?.find(
+    (item) => String(item.day).toLowerCase() === dayOfWeek.toLowerCase(),
+  );
+  const selectedDateStr = extractDate(selectedDate);
+  const isLeave = Boolean(doctor?.leaveDates?.includes(selectedDateStr));
+  const isHoliday = Boolean(
+    doctor?.blockedHolidays?.some(
+      (holiday) => holiday.date === selectedDateStr,
+    ),
+  );
+  const isDoctorOff =
+    (daySchedule && daySchedule.enabled === false) || isLeave || isHoliday;
+
+  // If doctor is off on this day, return no slots
+  if (isDoctorOff) return [];
+
+  // Use doctor's per-day schedule or fall back to availabilitySchedule
+  let workStart = daySchedule?.startTime
+    ? parseTimeToMinutes(daySchedule.startTime)
+    : startHour * 60 + startMinute;
+  let workEnd = daySchedule?.endTime
+    ? parseTimeToMinutes(daySchedule.endTime)
+    : endHour * 60 + endMinute;
+  const startTimeMinutes = startHour * 60 + startMinute;
+  const endTimeMinutes = endHour * 60 + endMinute;
+
+  // Parse a time string "HH:MM AM/PM" to minutes
+  function parseTimeToMinutes(timeStr) {
+    const tm = String(timeStr || "").match(/(\d{1,2}):(\d{2})\s?(AM|PM)/i);
+    if (!tm) return null;
+    let h = parseInt(tm[1], 10);
+    const m = parseInt(tm[2], 10);
+    if (tm[3].toUpperCase() === "PM" && h !== 12) h += 12;
+    if (tm[3].toUpperCase() === "AM" && h === 12) h = 0;
+    return h * 60 + m;
+  }
+
+  let currentMinutes = startTimeMinutes;
+  while (currentMinutes < endTimeMinutes) {
+    // Skip past slots when the date is today
+    if (isToday && currentMinutes <= nowMinutes) {
+      currentMinutes += slotDuration;
+      continue;
     }
+
+    // Skip if outside the day's schedule (weekly schedule override)
+    if (workStart !== null && workEnd !== null) {
+      if (currentMinutes < workStart || currentMinutes >= workEnd) {
+        currentMinutes += slotDuration;
+        continue;
+      }
+    }
+
+    const period = Math.floor(currentMinutes / 60) >= 12 ? "PM" : "AM";
+    const displayHour =
+      Math.floor(currentMinutes / 60) > 12
+        ? Math.floor(currentMinutes / 60) - 12
+        : Math.floor(currentMinutes / 60) === 0
+          ? 12
+          : Math.floor(currentMinutes / 60);
+    slots.push(
+      `${String(displayHour).padStart(2, "0")}:${String(currentMinutes % 60).padStart(2, "0")} ${period}`,
+    );
+
+    currentMinutes += slotDuration;
+  }
+
+  // Apply per-date timeSlots override if configured for this exact date
+  const specificSlots =
+    doctor?.timeSlots?.filter((item) => item.date === selectedDateStr) || [];
+  if (specificSlots.length) {
+    const filtered = slots.filter((slot) => {
+      const sm = parseTimeToMinutes(slot);
+      if (sm === null) return false;
+      return specificSlots.some((item) => {
+        if (item.isAvailable === false) return false;
+        const sStart = parseTimeToMinutes(item.startTime);
+        const sEnd = parseTimeToMinutes(item.endTime);
+        if (sStart === null || sEnd === null) return false;
+        return sm >= sStart && sm < sEnd;
+      });
+    });
+    if (filtered.length) return filtered;
   }
 
   return slots;
@@ -76,18 +188,22 @@ const extractDate = (dateObj) => {
 const isIndianPhoneNumber = (phone) => {
   if (!phone) return false;
   const digits = String(phone).replace(/\D/g, "");
-  const normalized = digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : digits;
+  const normalized =
+    digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : digits;
   return /^[6-9]\d{9}$/.test(normalized);
 };
 
 const normalizeIndianPhone = (phone = "") => {
   const digits = String(phone).replace(/\D/g, "");
-  return digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : digits;
+  return digits.length === 12 && digits.startsWith("91")
+    ? digits.slice(2)
+    : digits;
 };
 
 const bookingSteps = ["Date", "Time", "Confirm"];
 
-const profileTimeline = (items = [], fallback = []) => (items.length ? items : fallback);
+const profileTimeline = (items = [], fallback = []) =>
+  items.length ? items : fallback;
 
 const Appointments = () => {
   const { id } = useParams();
@@ -101,6 +217,8 @@ const Appointments = () => {
   const [bookingStarted, setBookingStarted] = useState(false);
   const [weekOffset, setWeekOffset] = useState(0);
   const [step, setStep] = useState(0);
+  const [submittingBooking, setSubmittingBooking] = useState(false);
+  const bookingInFlight = useRef(false);
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
@@ -121,10 +239,16 @@ const Appointments = () => {
 
   useEffect(() => {
     if (!docInfo) return;
-    const slots = generateSlots(docInfo.availabilitySchedule, docInfo.slotDurationMinutes || 30);
+    const slots = generateSlots(
+      docInfo.availabilitySchedule,
+      docInfo.slotDurationMinutes || 30,
+      selectedDate,
+      docInfo,
+    );
     setAvailableSlots(slots);
     if (slots.length > 0 && !selectedSlot) setSelectedSlot(slots[0]);
-  }, [docInfo, selectedSlot]);
+    if (slots.length === 0) setSelectedSlot("");
+  }, [docInfo, selectedSlot, selectedDate]);
 
   useEffect(() => {
     if (error) {
@@ -133,7 +257,10 @@ const Appointments = () => {
     }
   }, [dispatch, error]);
 
-  const formattedDate = useMemo(() => extractDate(selectedDate), [selectedDate]);
+  const formattedDate = useMemo(
+    () => extractDate(selectedDate),
+    [selectedDate],
+  );
   const isLeaveDate = Boolean(docInfo?.leaveDates?.includes(formattedDate));
 
   const getDaysArray = () => {
@@ -168,8 +295,13 @@ const Appointments = () => {
     toast.success(message);
     setBookingSuccess(true);
     setTimeout(
-      () => navigate(appointmentId ? `/user/appointments/${appointmentId}` : "/user/appointments"),
-      1100
+      () =>
+        navigate(
+          appointmentId
+            ? `/user/appointments/${appointmentId}`
+            : "/user/appointments",
+        ),
+      1100,
     );
   };
 
@@ -185,7 +317,7 @@ const Appointments = () => {
       key: razorpayKey,
       amount: razorpayOrder.amount,
       currency: razorpayOrder.currency,
-      name: "Anand Care",
+      name: "HealPoint",
       description: "Doctor appointment payment",
       order_id: razorpayOrder.id,
       prefill: {
@@ -201,10 +333,13 @@ const Appointments = () => {
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,
-            })
+            }),
           ).unwrap();
 
-          finishBooking("Payment successful. Receipt is ready", appointment?._id);
+          finishBooking(
+            "Payment successful. Receipt is ready",
+            appointment?._id,
+          );
         } catch (paymentError) {
           toast.error(paymentError);
         }
@@ -228,7 +363,9 @@ const Appointments = () => {
       return false;
     }
     if (isLeaveDate) {
-      toast.error("Doctor is on leave on this date. Please select another date.");
+      toast.error(
+        "Doctor is on leave on this date. Please select another date.",
+      );
       return false;
     }
     if (!selectedSlot) {
@@ -236,14 +373,20 @@ const Appointments = () => {
       return false;
     }
     if (!isSavedPhoneValid) {
-      toast.error("Please add a valid phone number in your profile before booking an appointment.");
+      toast.error(
+        "Please add a valid phone number in your profile before booking an appointment.",
+      );
       return false;
     }
     return true;
   };
 
   const handleBooking = async () => {
+    if (bookingInFlight.current) return; // prevent duplicate booking requests
     if (!validateBeforeConfirm()) return;
+
+    bookingInFlight.current = true;
+    setSubmittingBooking(true);
 
     const bookingData = {
       userId: user?._id,
@@ -256,22 +399,32 @@ const Appointments = () => {
     };
 
     try {
-      const bookingResponse = await dispatch(bookAppointment(bookingData)).unwrap();
+      const bookingResponse = await dispatch(
+        bookAppointment(bookingData),
+      ).unwrap();
       if (paymentMethod === "online") {
         await openRazorpayCheckout(bookingResponse);
       } else {
-        finishBooking("Appointment booked. Pay cash at appointment time", bookingResponse?.appointment?._id);
+        finishBooking(
+          "Appointment booked. Pay cash at appointment time",
+          bookingResponse?.appointment?._id,
+        );
       }
       dispatch(reset());
     } catch (bookingError) {
       toast.error(bookingError);
       dispatch(reset());
+    } finally {
+      bookingInFlight.current = false;
+      setSubmittingBooking(false);
     }
   };
 
   const goNext = () => {
     if (step === 0 && isLeaveDate) {
-      toast.error("Doctor is on leave on this date. Please choose another date.");
+      toast.error(
+        "Doctor is on leave on this date. Please choose another date.",
+      );
       return;
     }
     if (step === 1 && !selectedSlot) {
@@ -297,8 +450,17 @@ const Appointments = () => {
           >
             <FaChevronLeft />
           </button>
-          <span>{days[0].toLocaleDateString("default", { month: "short", year: "numeric" })}</span>
-          <button type="button" onClick={() => setWeekOffset((prev) => prev + 1)} aria-label="Next week">
+          <span>
+            {days[0].toLocaleDateString("default", {
+              month: "short",
+              year: "numeric",
+            })}
+          </span>
+          <button
+            type="button"
+            onClick={() => setWeekOffset((prev) => prev + 1)}
+            aria-label="Next week"
+          >
             <FaChevronRight />
           </button>
         </div>
@@ -307,13 +469,38 @@ const Appointments = () => {
             const dateStr = extractDate(date);
             const isLeave = docInfo?.leaveDates?.includes(dateStr);
             const isSelected = dateStr === formattedDate;
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const dateAtMidnight = new Date(date);
+            dateAtMidnight.setHours(0, 0, 0, 0);
+            const isPastDate = dateAtMidnight < today;
+
+            // Also check if this is a day the doctor doesn't work
+            const dayNamesFull = [
+              "Sunday",
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday",
+              "Saturday",
+            ];
+            const daySchedule = docInfo?.weeklySchedule?.find(
+              (item) =>
+                String(item.day).toLowerCase() ===
+                dayNamesFull[date.getDay()]?.toLowerCase(),
+            );
+            const isDoctorOff =
+              isLeave || (daySchedule && daySchedule.enabled === false);
+
+            const disabled = isPastDate || isDoctorOff;
             return (
               <button
                 type="button"
                 key={dateStr}
-                className={`calendar-day ${isSelected ? "selected" : ""} ${isLeave ? "leave" : ""}`}
-                onClick={() => !isLeave && setSelectedDate(date)}
-                disabled={isLeave}
+                className={`calendar-day ${isSelected ? "selected" : ""} ${isLeave ? "leave" : ""} ${isPastDate ? "past" : ""}`}
+                onClick={() => !disabled && setSelectedDate(date)}
+                disabled={disabled}
               >
                 <span className="day-name">{dayNames[date.getDay()]}</span>
                 <span className="day-number">{date.getDate()}</span>
@@ -327,38 +514,123 @@ const Appointments = () => {
   };
 
   if (!docInfo) {
-    return <div className="container docinfo-container appointment-page doctor-profile-loading">Loading doctor profile from the database…</div>;
+    return (
+      <div className="container docinfo-container appointment-page">
+        <DoctorProfileSkeleton />
+      </div>
+    );
   }
 
   if (!bookingStarted) {
     return (
       <main className="patient-doctor-profile-page">
-        <button type="button" className="patient-profile-back" onClick={() => navigate("/doctors")}><FaArrowLeft /> Back to doctors</button>
+        <button
+          type="button"
+          className="patient-profile-back"
+          onClick={() => navigate("/doctors")}
+        >
+          <FaArrowLeft /> Back to doctors
+        </button>
         <section className="patient-doctor-profile-card">
           <div className="patient-doctor-profile-photo-wrap">
-            <img src={imageSrc(docInfo?.hdProfilePicture || docInfo?.image, getDoctorPortrait(docInfo))} alt={docInfo?.name || "Doctor"} width="360" height="420" />
-            <span className={docInfo?.available ? "patient-profile-availability available" : "patient-profile-availability unavailable"}>{docInfo?.available ? "Available for appointments" : "Currently unavailable"}</span>
+            <img
+              src={imageSrc(
+                docInfo?.hdProfilePicture || docInfo?.image,
+                getDoctorPortrait(docInfo),
+              )}
+              alt={docInfo?.name || "Doctor"}
+              width="360"
+              height="420"
+            />
+            <span
+              className={
+                docInfo?.available
+                  ? "patient-profile-availability available"
+                  : "patient-profile-availability unavailable"
+              }
+            >
+              {docInfo?.available
+                ? "Available for appointments"
+                : "Currently unavailable"}
+            </span>
           </div>
           <div className="patient-doctor-profile-copy">
-            <span className="patient-profile-kicker"><FaShieldAlt /> Verified care profile</span>
+            <span className="patient-profile-kicker">
+              <FaShieldAlt /> Verified care profile
+            </span>
             <h1>{docInfo?.name || "Doctor profile"}</h1>
-            <h2>{docInfo?.speciality || docInfo?.department || "Specialist"}</h2>
-            <p className="patient-profile-hospital"><FaHospital /> {docInfo?.hospitalId?.name || docInfo?.hospitalName || "Hospital details pending"}</p>
+            <h2>
+              {docInfo?.speciality || docInfo?.department || "Specialist"}
+            </h2>
+            <p className="patient-profile-hospital">
+              <FaHospital />{" "}
+              {docInfo?.hospitalId?.name ||
+                docInfo?.hospitalName ||
+                "Hospital details pending"}
+            </p>
             <div className="patient-profile-facts">
-              <span><strong>{docInfo?.degree || docInfo?.qualification || "Medical professional"}</strong><small>Qualification</small></span>
-              <span><strong>{docInfo?.experience || 0}+ years</strong><small>Experience</small></span>
-              <span><strong><FaStar /> {Number(docInfo?.rating || 0).toFixed(1)}</strong><small>Patient rating</small></span>
-              <span><strong>Rs {docInfo?.fees || 500}</strong><small>Consultation fee</small></span>
+              <span>
+                <strong>
+                  {docInfo?.degree ||
+                    docInfo?.qualification ||
+                    "Medical professional"}
+                </strong>
+                <small>Qualification</small>
+              </span>
+              <span>
+                <strong>{docInfo?.experience || 0}+ years</strong>
+                <small>Experience</small>
+              </span>
+              <span>
+                <strong>
+                  <FaStar /> {Number(docInfo?.rating || 0).toFixed(1)}
+                </strong>
+                <small>Patient rating</small>
+              </span>
+              <span>
+                <strong>Rs {docInfo?.fees || 500}</strong>
+                <small>Consultation fee</small>
+              </span>
             </div>
-            <p className="patient-profile-about">{docInfo?.about || docInfo?.biography || "Review this doctor’s care profile, availability and consultation details before booking."}</p>
+            <p className="patient-profile-about">
+              {docInfo?.about ||
+                docInfo?.biography ||
+                "Review this doctor’s care profile, availability and consultation details before booking."}
+            </p>
             <div className="patient-profile-chips">
-              <span><FaShieldAlt /> {docInfo?.verificationStatus || "Verified"}</span>
-              <span><FaClock /> {docInfo?.availabilitySchedule || "Availability shown during booking"}</span>
-              {(docInfo?.consultationTypes || []).map((type) => <span key={type}><FaVideo /> {type === "video" ? "Online consultation" : "In-clinic visit"}</span>)}
+              <span>
+                <FaShieldAlt /> {docInfo?.verificationStatus || "Verified"}
+              </span>
+              <span>
+                <FaClock />{" "}
+                {docInfo?.availabilitySchedule ||
+                  "Availability shown during booking"}
+              </span>
+              {(docInfo?.consultationTypes || []).map((type) => (
+                <span key={type}>
+                  <FaVideo />{" "}
+                  {type === "video" ? "Online consultation" : "In-clinic visit"}
+                </span>
+              ))}
             </div>
-            <button type="button" className="patient-profile-primary-cta" onClick={() => { setBookingStarted(true); window.scrollTo({ top: 0, behavior: "smooth" }); }} disabled={!docInfo?.available}>
-              <FaCalendarCheck /> {docInfo?.available ? "Book Appointment" : "Currently unavailable"} <FaArrowRight />
-            </button>
+            <div className="patient-profile-actions-row">
+              <button
+                type="button"
+                className="patient-profile-primary-cta"
+                onClick={() => {
+                  setBookingStarted(true);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                disabled={!docInfo?.available}
+              >
+                <FaCalendarCheck />{" "}
+                {docInfo?.available
+                  ? "Book Appointment"
+                  : "Currently unavailable"}{" "}
+                <FaArrowRight />
+              </button>
+              <FavoriteButton doctorId={docInfo?._id} />
+            </div>
           </div>
         </section>
       </main>
@@ -366,7 +638,10 @@ const Appointments = () => {
   }
 
   return (
-    <div className="container docinfo-container appointment-page booking-wizard-page" style={{ minHeight: "55vh" }}>
+    <div
+      className="container docinfo-container appointment-page booking-wizard-page"
+      style={{ minHeight: "55vh" }}
+    >
       {bookingSuccess && (
         <div className="booking-success-overlay">
           <div className="booking-success-card">
@@ -379,7 +654,10 @@ const Appointments = () => {
 
       <section className="booking-doctor-header">
         <img
-          src={imageSrc(docInfo?.hdProfilePicture || docInfo?.image, getDoctorPortrait(docInfo))}
+          src={imageSrc(
+            docInfo?.hdProfilePicture || docInfo?.image,
+            getDoctorPortrait(docInfo),
+          )}
           alt={docInfo?.name || "Doctor"}
           width={96}
           height={112}
@@ -387,52 +665,111 @@ const Appointments = () => {
           decoding="async"
         />
         <div>
-          <span className={docInfo?.available ? "status-pill available" : "status-pill busy"}>
+          <span
+            className={
+              docInfo?.available ? "status-pill available" : "status-pill busy"
+            }
+          >
             {docInfo?.available ? "Available" : "Not available"}
           </span>
           <h1>{docInfo?.name || "Doctor appointment"}</h1>
-          <p>{docInfo?.speciality || docInfo?.department || "Specialist"} • {docInfo?.degree || "Verified doctor"}</p>
+          <p>
+            {docInfo?.speciality || docInfo?.department || "Specialist"} •{" "}
+            {docInfo?.degree || "Verified doctor"}
+          </p>
           <div className="booking-doctor-meta">
-            <span><FaStar /> {Number(docInfo?.rating || 4.8).toFixed(1)}</span>
-            <span><FaUserMd /> {docInfo?.experience || 5}+ yrs</span>
-            <span><FaRupeeSign /> {docInfo?.fees || 500}</span>
-            <span><FaShieldAlt /> {docInfo?.verificationStatus === "Verified" ? "Verified" : "Verification pending"}</span>
+            <span>
+              <FaStar /> {Number(docInfo?.rating || 4.8).toFixed(1)}
+            </span>
+            <span>
+              <FaUserMd /> {docInfo?.experience || 5}+ yrs
+            </span>
+            <span>
+              <FaRupeeSign /> {docInfo?.fees || 500}
+            </span>
+            <span>
+              <FaShieldAlt />{" "}
+              {docInfo?.verificationStatus === "Verified"
+                ? "Verified"
+                : "Verification pending"}
+            </span>
           </div>
-          <p className="booking-doctor-hospital">{docInfo?.hospitalId?.name || docInfo?.hospitalName || "Hospital details pending"}</p>
+          <p className="booking-doctor-hospital">
+            {docInfo?.hospitalId?.name ||
+              docInfo?.hospitalName ||
+              "Hospital details pending"}
+          </p>
         </div>
       </section>
 
       <section className="professional-profile-panel">
         <article className="profile-about">
           <h2>About Doctor</h2>
-          <p>{docInfo?.about || "Professional doctor profile will appear here after admin updates the doctor record."}</p>
-          <p>{docInfo?.biography || docInfo?.qualification || docInfo?.degree}</p>
+          <p>
+            {docInfo?.about ||
+              "Professional doctor profile will appear here after admin updates the doctor record."}
+          </p>
+          <p>
+            {docInfo?.biography || docInfo?.qualification || docInfo?.degree}
+          </p>
           <div className="profile-chip-row">
-            {(docInfo?.languages || ["English", "Hindi"]).map((language) => <span key={language}>{language}</span>)}
-            {(docInfo?.consultationTypes || []).map((type) => <span key={type}>{type === "video" ? "Online Consultation" : "Offline Consultation"}</span>)}
-            <span>{docInfo?.hospitalId?.name || docInfo?.hospitalName || "Hospital"}</span>
+            {(docInfo?.languages || ["English", "Hindi"]).map((language) => (
+              <span key={language}>{language}</span>
+            ))}
+            {(docInfo?.consultationTypes || []).map((type) => (
+              <span key={type}>
+                {type === "video"
+                  ? "Online Consultation"
+                  : "Offline Consultation"}
+              </span>
+            ))}
+            <span>
+              {docInfo?.hospitalId?.name || docInfo?.hospitalName || "Hospital"}
+            </span>
             <span>{docInfo?.department || docInfo?.speciality}</span>
           </div>
         </article>
 
         <article className="profile-timeline">
           <h2>Qualification Timeline</h2>
-          {profileTimeline(docInfo?.qualificationTimeline, [{ title: docInfo?.degree, institute: docInfo?.qualification, year: "Current" }]).map((item, index) => (
+          {profileTimeline(docInfo?.qualificationTimeline, [
+            {
+              title: docInfo?.degree,
+              institute: docInfo?.qualification,
+              year: "Current",
+            },
+          ]).map((item, index) => (
             <div key={`${item.title}-${index}`}>
               <strong>{item.title}</strong>
-              <span>{item.institute || item.hospital || "Medical education"}</span>
-              <small>{item.year || `${item.startYear || ""} ${item.endYear ? `- ${item.endYear}` : ""}`}</small>
+              <span>
+                {item.institute || item.hospital || "Medical education"}
+              </span>
+              <small>
+                {item.year ||
+                  `${item.startYear || ""} ${item.endYear ? `- ${item.endYear}` : ""}`}
+              </small>
             </div>
           ))}
         </article>
 
         <article className="profile-timeline">
           <h2>Experience Timeline</h2>
-          {profileTimeline(docInfo?.experienceTimeline, [{ title: `${docInfo?.experience || 5}+ years experience`, hospital: docInfo?.hospitalName, year: "Clinical practice" }]).map((item, index) => (
+          {profileTimeline(docInfo?.experienceTimeline, [
+            {
+              title: `${docInfo?.experience || 5}+ years experience`,
+              hospital: docInfo?.hospitalName,
+              year: "Clinical practice",
+            },
+          ]).map((item, index) => (
             <div key={`${item.title}-${index}`}>
               <strong>{item.title}</strong>
-              <span>{item.hospital || item.institute || docInfo?.hospitalName}</span>
-              <small>{item.startYear || item.year || ""}{item.endYear ? ` - ${item.endYear}` : ""}</small>
+              <span>
+                {item.hospital || item.institute || docInfo?.hospitalName}
+              </span>
+              <small>
+                {item.startYear || item.year || ""}
+                {item.endYear ? ` - ${item.endYear}` : ""}
+              </small>
             </div>
           ))}
         </article>
@@ -441,28 +778,54 @@ const Appointments = () => {
           <h2>Certificates, Awards, Research</h2>
           <div>
             {(docInfo?.certificates || []).map((certificate) => (
-              <a key={certificate._id || certificate.name} href={certificate.fileUrl} target="_blank" rel="noreferrer">{certificate.name}</a>
+              <a
+                key={certificate._id || certificate.name}
+                href={certificate.fileUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {certificate.name}
+              </a>
             ))}
-            {(docInfo?.awards || []).map((item) => <span key={item}>{item}</span>)}
-            {(docInfo?.achievements || []).map((item) => <span key={item}>{item}</span>)}
-            {(docInfo?.researchPapers || []).map((item) => <span key={item}>{item}</span>)}
-            {(docInfo?.publications || []).map((item) => <span key={item}>{item}</span>)}
-            {!docInfo?.certificates?.length && !docInfo?.awards?.length && !docInfo?.researchPapers?.length && <span>Profile records will appear after upload.</span>}
+            {(docInfo?.awards || []).map((item) => (
+              <span key={item}>{item}</span>
+            ))}
+            {(docInfo?.achievements || []).map((item) => (
+              <span key={item}>{item}</span>
+            ))}
+            {(docInfo?.researchPapers || []).map((item) => (
+              <span key={item}>{item}</span>
+            ))}
+            {(docInfo?.publications || []).map((item) => (
+              <span key={item}>{item}</span>
+            ))}
+            {!docInfo?.certificates?.length &&
+              !docInfo?.awards?.length &&
+              !docInfo?.researchPapers?.length && (
+                <span>Profile records will appear after upload.</span>
+              )}
           </div>
         </article>
 
         <article className="profile-lists">
           <h2>Patient Feedback</h2>
           <div>
-            {(docInfo?.patientFeedback || docInfo?.reviews || []).slice(0, 4).map((review) => (
-              <span key={review._id}>{review.rating} stars - {review.name}: {review.comment}</span>
-            ))}
+            {(docInfo?.patientFeedback || docInfo?.reviews || [])
+              .slice(0, 4)
+              .map((review) => (
+                <span key={review._id}>
+                  {review.rating} stars - {review.name}: {review.comment}
+                </span>
+              ))}
             {!docInfo?.reviews?.length && <span>No patient feedback yet.</span>}
           </div>
         </article>
       </section>
 
-      <nav className="booking-stepper booking-stepper-compact" aria-label="Appointment booking progress">
+      <nav
+        className="booking-stepper booking-stepper-compact"
+        aria-label="Appointment booking progress"
+      >
         {bookingSteps.map((label, index) => (
           <button
             type="button"
@@ -479,19 +842,30 @@ const Appointments = () => {
       <section className="booking-wizard-card">
         {step === 0 && (
           <div className="wizard-step-panel">
-            <span className="booking-kicker"><FaCalendarCheck /> Select Date</span>
+            <span className="booking-kicker">
+              <FaCalendarCheck /> Select Date
+            </span>
             <h2>Choose your appointment date.</h2>
-            <p>Leave dates are disabled automatically from the doctor record.</p>
+            <p>
+              Leave dates are disabled automatically from the doctor record.
+            </p>
             {renderCalendar()}
-            {isLeaveDate && <p className="leave-message">Doctor is on leave on this date.</p>}
+            {isLeaveDate && (
+              <p className="leave-message">Doctor is on leave on this date.</p>
+            )}
           </div>
         )}
 
         {step === 1 && (
           <div className="wizard-step-panel">
-            <span className="booking-kicker"><FaClock /> Select Time Slot</span>
+            <span className="booking-kicker">
+              <FaClock /> Select Time Slot
+            </span>
             <h2>Pick one available slot.</h2>
-            <p>{docInfo?.availabilitySchedule || "Mon - Sat, 09:00 AM - 05:00 PM"}</p>
+            <p>
+              {docInfo?.availabilitySchedule ||
+                "Mon - Sat, 09:00 AM - 05:00 PM"}
+            </p>
             <div className="slot-grid clean-slot-grid">
               {availableSlots.length > 0 ? (
                 availableSlots.map((slot) => (
@@ -513,32 +887,81 @@ const Appointments = () => {
 
         {step === 2 && (
           <div className="wizard-step-panel">
-            <span className="booking-kicker"><FaCheckCircle /> Booking Confirmation</span>
+            <span className="booking-kicker">
+              <FaCheckCircle /> Booking Confirmation
+            </span>
             <h2>Review and confirm your appointment.</h2>
             <div className="confirmation-summary">
-              <span><strong>Doctor</strong>{docInfo?.name}</span>
-              <span><strong>Date</strong>{formattedDate}</span>
-              <span><strong>Time</strong>{selectedSlot}</span>
-              <span><strong>Type</strong>{consultationType === "clinic" ? "In-clinic visit" : "Video consult"}</span>
-              <span><strong>Payment</strong>{paymentMethod === "cash" ? "Cash at hospital" : "Online Razorpay"}</span>
-              <span><strong>Fee</strong>Rs {docInfo?.fees || 500}</span>
+              <span>
+                <strong>Doctor</strong>
+                {docInfo?.name}
+              </span>
+              <span>
+                <strong>Date</strong>
+                {formattedDate}
+              </span>
+              <span>
+                <strong>Time</strong>
+                {selectedSlot}
+              </span>
+              <span>
+                <strong>Type</strong>
+                {consultationType === "clinic"
+                  ? "In-clinic visit"
+                  : "Video consult"}
+              </span>
+              <span>
+                <strong>Payment</strong>
+                {paymentMethod === "cash"
+                  ? "Cash at hospital"
+                  : "Online Razorpay"}
+              </span>
+              <span>
+                <strong>Fee</strong>Rs {docInfo?.fees || 500}
+              </span>
             </div>
             <div className="consultation-type-row clean-choice-row">
-              <button className={consultationType === "clinic" ? "active" : ""} type="button" onClick={() => setConsultationType("clinic")}><FaStethoscope /> In-clinic visit</button>
-              <button className={consultationType === "video" ? "active" : ""} type="button" onClick={() => setConsultationType("video")}><FaVideo /> Video consult</button>
+              <button
+                className={consultationType === "clinic" ? "active" : ""}
+                type="button"
+                onClick={() => setConsultationType("clinic")}
+              >
+                <FaStethoscope /> In-clinic visit
+              </button>
+              <button
+                className={consultationType === "video" ? "active" : ""}
+                type="button"
+                onClick={() => setConsultationType("video")}
+              >
+                <FaVideo /> Video consult
+              </button>
             </div>
             <div className="payment-choice clean-payment-choice">
               <label className={paymentMethod === "cash" ? "active" : ""}>
-                <input type="radio" name="paymentMethod" value="cash" checked={paymentMethod === "cash"} onChange={(event) => setPaymentMethod(event.target.value)} />
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  value="cash"
+                  checked={paymentMethod === "cash"}
+                  onChange={(event) => setPaymentMethod(event.target.value)}
+                />
                 Pay cash at appointment
               </label>
               <label className={paymentMethod === "online" ? "active" : ""}>
-                <input type="radio" name="paymentMethod" value="online" checked={paymentMethod === "online"} onChange={(event) => setPaymentMethod(event.target.value)} />
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  value="online"
+                  checked={paymentMethod === "online"}
+                  onChange={(event) => setPaymentMethod(event.target.value)}
+                />
                 Pay online with Razorpay
               </label>
             </div>
             {!isSavedPhoneValid && (
-              <p className="unavailable-alert">Add a valid phone number in your profile before confirming.</p>
+              <p className="unavailable-alert">
+                Add a valid phone number in your profile before confirming.
+              </p>
             )}
           </div>
         )}
@@ -548,12 +971,17 @@ const Appointments = () => {
             className="btn btn-light"
             type="button"
             onClick={() => setStep((value) => Math.max(value - 1, 0))}
-            disabled={step === 0}
+            disabled={step === 0 || submittingBooking}
           >
             Back
           </button>
           {step < bookingSteps.length - 1 ? (
-            <button className="flow-primary-action" type="button" onClick={goNext} disabled={!docInfo?.available}>
+            <button
+              className="flow-primary-action"
+              type="button"
+              onClick={goNext}
+              disabled={!docInfo?.available || submittingBooking}
+            >
               Continue <FaArrowRight />
             </button>
           ) : (
@@ -561,9 +989,18 @@ const Appointments = () => {
               className="flow-primary-action"
               type="button"
               onClick={handleBooking}
-              disabled={!docInfo?.available || loading}
+              disabled={!docInfo?.available || submittingBooking || loading}
             >
-              {loading ? "Confirming..." : "Confirm Appointment"} <FaCheck />
+              {submittingBooking || loading ? (
+                <>
+                  <span className="btn-spinner"> </span>
+                  Confirming...
+                </>
+              ) : (
+                <>
+                  Confirm Appointment <FaCheck />
+                </>
+              )}
             </button>
           )}
         </div>

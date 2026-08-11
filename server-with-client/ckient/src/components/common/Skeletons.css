@@ -1,0 +1,218 @@
+/* ============================================================
+   HealPoint Skeleton Loaders
+   Built on the existing .skeleton-loader shimmer and matched
+   to the actual card dimensions used across the User Portal.
+   ============================================================ */
+
+.hp-skel {
+  display: block;
+  border-radius: 10px;
+}
+
+/* Generic line helpers */
+.hp-line-18 { height: 18px; width: 100%; }
+.hp-line-20 { height: 20px; width: 40%; }
+.hp-line-22 { height: 22px; width: 70%; }
+.hp-line-24 { height: 24px; width: 60%; }
+.hp-line-26 { height: 26px; width: 50%; }
+.hp-line-30 { height: 30px; width: 62%; }
+.hp-line-32 { height: 32px; width: 55%; }
+.hp-line-40 { height: 40px; width: 78%; }
+.hp-line-44 { height: 44px; width: 90%; }
+.hp-line-60 { height: 20px; width: 60%; }
+.hp-line-70 { height: 18px; width: 70%; }
+.hp-line-100 { height: 18px; width: 100%; }
+
+.hp-skel-row { margin-top: 14px; }
+.hp-fill { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; }
+
+.hp-round-block {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  margin-bottom: 10px;
+}
+
+.hp-pill {
+  height: 22px;
+  width: 96px;
+  border-radius: 999px;
+}
+
+/* Doctor directory card skeleton -------------------------------------- */
+.hp-skel-doctor-card { border: 1px solid #e1e8f0; }
+.hp-skel-doctor-image { height: 228px; }
+.hp-skel-doctor-image .skeleton-loader::after {
+  content: "";
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 92px;
+  height: 26px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+/* Shared action rows */
+.hp-skel-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 20px;
+}
+.hp-skel-actions-wide {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 20px;
+}
+.hp-btn-block {
+  height: 42px;
+  border-radius: 12px;
+  width: 100%;
+}
+.hp-btn-primary {
+  background: linear-gradient(to right, #dbeafe 4%, #bfdbfe 25%, #dbeafe 36%) !important;
+}
+
+/* Hospital directory card skeleton ------------------------------------- */
+.hp-skel-hospital-card { border: 1px solid var(--color-border, #e1e8f0); }
+.hp-skel-hospital-image {
+  position: relative;
+  height: 208px;
+  overflow: hidden;
+}
+.hp-skel-hospital-logo {
+  position: absolute;
+  left: 16px;
+  bottom: -22px;
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  background: #fff;
+  padding: 6px;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
+}
+.hp-skel-hospital-logo .hp-fill { border-radius: 10px; position: static; }
+.hp-skel-hospital-card .hospital-card-content { padding-top: 34px; }
+
+/* Hospital doctor card skeleton ---------------------------------------- */
+.hp-skel-hdoc-image { aspect-ratio: 4 / 4.4; }
+
+/* Appointment card skeleton --------------------------------------------- */
+.hp-skel-appointment-card {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr) minmax(230px, auto);
+  align-items: center;
+  gap: 20px;
+  padding: 20px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  border-radius: 16px;
+}
+.hp-skel-appt-date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+}
+.hp-skel-appt-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.hp-skel-appt-badges { display: flex; gap: 10px; margin-top: 10px; }
+.hp-skel-appt-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+}
+.hp-skel-appt-actions .hp-btn-block { max-width: 150px; }
+
+@media (max-width: 980px) {
+  .hp-skel-appointment-card { grid-template-columns: 1fr; }
+  .hp-skel-appt-date { align-items: flex-start; text-align: left; }
+  .hp-skel-appt-actions { align-items: flex-start; }
+}
+
+/* Doctor profile page skeleton ------------------------------------------ */
+.hp-back-bar { height: 40px; width: 160px; margin-bottom: 18px; border-radius: 12px; }
+.hp-skel-profile-card {
+  display: flex;
+  gap: 30px;
+  align-items: stretch;
+  padding: 0;
+}
+.hp-skel-profile-photo {
+  width: 360px;
+  max-width: 100%;
+  min-height: 420px;
+  flex: 0 0 auto;
+  border-radius: 20px 0 0 20px !important;
+  overflow: hidden;
+}
+.hp-skel-profile-copy {
+  flex: 1 1 auto;
+  padding: 34px 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.hp-skel-facts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-top: 6px;
+}
+.hp-fact { height: 74px; width: 100%; border-radius: 14px; }
+.hp-skel-profile-copy .hp-skel-actions { margin-top: 18px; }
+
+@media (max-width: 880px) {
+  .hp-skel-profile-card { flex-direction: column; }
+  .hp-skel-profile-photo {
+    width: 100%;
+    min-height: 300px;
+    border-radius: 20px 20px 0 0 !important;
+  }
+  .hp-skel-facts { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* Hospital detail page skeleton ------------------------------------------ */
+.hp-skel-hdetail-hero {
+  display: flex;
+  gap: 26px;
+  align-items: flex-start;
+}
+.hp-skel-hdetail-cover-wrap {
+  position: relative;
+  width: 340px;
+  height: 240px;
+  flex: 0 0 auto;
+  border-radius: 20px;
+  overflow: hidden;
+}
+.hp-skel-hdetail-copy {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 10px 0;
+}
+.hp-skel-chips { display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+.hp-chip { height: 34px; width: 110px; border-radius: 999px; }
+
+@media (max-width: 800px) {
+  .hp-skel-hdetail-hero { flex-direction: column; }
+  .hp-skel-hdetail-cover-wrap { width: 100%; height: 220px; }
+}
+
+/* Dark theme helper overrides -------------------------------------------- */
+body.site-dark .hp-skel-doctor-card,
+body.site-dark .hp-skel-appointment-card,
+body.site-dark .hp-skel-hospital-card {
+  background: var(--bg-card, rgba(15, 23, 42, 0.6));
+  border-color: rgba(148, 163, 184, 0.2);
+}
+body.site-dark .hp-skel-hospital-logo { background: #1e293b; }

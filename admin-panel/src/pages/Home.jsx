@@ -120,7 +120,7 @@ const Home = () => {
     <Layout>
       <section className="dashboard-hero appointment-admin-hero premium-banner">
         <div>
-          <span className="eyebrow dynamic-greeting">{getGreeting()}, {user?.name || "Admin"} 👋</span>
+          <span className="eyebrow dynamic-greeting">{getGreeting()}, {user?.name || "Admin"} ??</span>
           <h2>Here is what's happening across the HealPoint platform.</h2>
           <div className="banner-stats">
             <div className="banner-stat">

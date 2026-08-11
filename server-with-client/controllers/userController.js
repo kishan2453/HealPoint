@@ -21,6 +21,90 @@ const sanitizeUser = (user) => {
   return userObject;
 };
 
+// ---------------------------------------------------------------------------
+// Google OAuth (Patient Portal) — Authorization Code flow with server-side
+// validation. Google client secrets live only in environment variables and are
+// never exposed to the browser. The frontend only ever holds a one-time
+// authorization code that is exchanged + validated on this server.
+// ---------------------------------------------------------------------------
+let googleCertCache = { keys: null, fetchedAt: 0 };
+const GOOGLE_CERT_TTL = 4 * 60 * 60 * 1000; // 4 hours
+
+const getGoogleSigningKeys = async () => {
+  if (
+    googleCertCache.keys &&
+    Date.now() - googleCertCache.fetchedAt < GOOGLE_CERT_TTL
+  ) {
+    return googleCertCache.keys;
+  }
+
+  const response = await fetch("https://www.googleapis.com/oauth2/v3/certs");
+  if (!response.ok) {
+    throw new Error("Unable to fetch Google signing keys");
+  }
+  const data = await response.json();
+
+  const keys = {};
+  for (const key of data.keys || []) {
+    if (key.kty === "RSA" && key.n && key.e && key.x5c?.length) {
+      const certPem = `-----BEGIN CERTIFICATE-----\n${key.x5c[0]}\n-----END CERTIFICATE-----`;
+      keys[key.kid] = certPem;
+    }
+  }
+
+  googleCertCache = { keys, fetchedAt: Date.now() };
+  return keys;
+};
+
+const exchangeGoogleCodeForIdToken = async (code) => {
+  const params = new URLSearchParams({
+    client_id: process.env.GOOGLE_CLIENT_ID,
+    client_secret: process.env.GOOGLE_CLIENT_SECRET,
+    code,
+    grant_type: "authorization_code",
+    redirect_uri: "postmessage",
+  });
+
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: params.toString(),
+  });
+
+  const data = await response.json();
+  if (!response.ok || !data.id_token) {
+    const reason =
+      data?.error_description || data?.error || "Google rejected the code";
+    throw new Error(`Google token exchange failed: ${reason}`);
+  }
+  return data.id_token;
+};
+
+const verifyGoogleIdToken = async (idToken) => {
+  const decodedHeader = JWT.decode(idToken, { complete: true });
+  if (!decodedHeader?.header || decodedHeader.header.alg !== "RS256") {
+    throw new Error("Invalid Google ID token format");
+  }
+
+  const { kid } = decodedHeader.header;
+  const signingKeys = await getGoogleSigningKeys();
+  const certPem = signingKeys[kid];
+  if (!certPem) {
+    throw new Error("Google signing key not found for this token");
+  }
+
+  // Verify the JWT signature with Google's public certificate, enforce the
+  // audience (our client id), issuer and expiry. Never trust the browser.
+  const publicKey = new crypto.X509Certificate(certPem).publicKey;
+  const payload = JWT.verify(idToken, publicKey, {
+    algorithms: ["RS256"],
+    audience: process.env.GOOGLE_CLIENT_ID,
+    issuer: ["accounts.google.com", "https://accounts.google.com"],
+  });
+
+  return payload;
+};
+
 const getAdminHospitalId = (req) =>
   req.user?.isAdmin && req.user?.role === "Hospital Admin" ? req.user.hospitalId : null;
 
@@ -247,6 +331,177 @@ export const userLogin = async (req, res) => {
       success: false,
       message: "Something went wrong during login.",
       error,
+    });
+  }
+};
+
+//GOOGLE OAUTH LOGIN (PATIENT PORTAL) || POST
+//==============================================================================
+// Flow: browser obtains a one-time authorization code from Google's consent
+// screen -> this endpoint exchanges it with Google server-side -> validates the
+// returned ID token (signature/audience/issuer/email) -> links or auto-creates
+// the HealPoint patient account -> issues the same JWT used by every route.
+// Google passwords never reach this server and are never stored.
+//==============================================================================
+export const googleLogin = async (req, res) => {
+  try {
+    const { code } = req.body;
+    if (!code) {
+      return res.status(400).send({
+        success: false,
+        message: "Google authorization code is required",
+      });
+    }
+
+    // Google client secrets must exist only on the server side.
+    if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
+      return res.status(501).send({
+        success: false,
+        message:
+          "Google Sign-In is not configured yet. Please try again later.",
+      });
+    }
+
+    // 1) Exchange the one-time code and 2) validate the Google ID token.
+    let profile;
+    try {
+      const idToken = await exchangeGoogleCodeForIdToken(code);
+      const payload = await verifyGoogleIdToken(idToken);
+      if (!payload?.sub || !payload?.email || !payload?.email_verified) {
+        throw new Error("Google account email is not verified");
+      }
+      profile = {
+        googleId: payload.sub,
+        email: payload.email.toLowerCase(),
+        name: (payload.name || payload.email.split("@")[0]).trim(),
+        image: payload.picture || "",
+      };
+    } catch (error) {
+      console.log("Google authentication error:", error.message);
+      return res.status(401).send({
+        success: false,
+        message: "Google authentication failed. Please try again.",
+      });
+    }
+
+    // 3) Link an existing account or auto-create a patient account from the
+    // verified Google identity. The unique email + googleId indexes guarantee
+    // a single HealPoint user per Google account — no duplicates.
+    let user = await userModel.findOne({ email: profile.email });
+
+    if (user) {
+      if (!user.googleId) {
+        user.googleId = profile.googleId;
+        user.authProvider =
+          user.authProvider === "google" ? "google" : "both";
+      }
+      if (!user.image && profile.image) {
+        user.image = profile.image;
+      }
+    } else {
+      // A random unusable hash is stored so the password field stays
+      // populated for model compatibility; no Google password ever touches it.
+      const randomPassword = crypto.randomBytes(32).toString("hex");
+      const hashedPassword = await bcrypt.hash(randomPassword, 10);
+
+      try {
+        user = await userModel.create({
+          name: profile.name,
+          email: profile.email,
+          password: hashedPassword,
+          googleId: profile.googleId,
+          authProvider: "google",
+          role: "Patient",
+          isAdmin: false,
+          isActive: true,
+          image: profile.image || undefined,
+        });
+      } catch (error) {
+        // Concurrent registration race -> reuse the just-created account.
+        if (error?.code === 11000) {
+          user = await userModel.findOne({ email: profile.email });
+          if (user && !user.googleId) {
+            user.googleId = profile.googleId;
+            user.authProvider = "both";
+          }
+          if (user && !user.image && profile.image) {
+            user.image = profile.image;
+          }
+        } else {
+          throw error;
+        }
+      }
+
+      if (user) {
+        await createNotification({
+          type: "patient_registered",
+          title: "Welcome to HealPoint",
+          message:
+            "Your patient account was created with secure Google Sign-In.",
+          recipientId: user._id,
+          recipientRole: "Patient",
+          link: "/profile",
+          refModel: "user",
+          refId: user._id,
+        });
+      }
+    }
+
+    if (!user) {
+      return res.status(500).send({
+        success: false,
+        message: "Unable to create your HealPoint account. Please try again.",
+      });
+    }
+
+    // 4) Session/activity record + JWT — identical shape to email/password login.
+    const clientInfo = getClientInfo(req);
+    const sessionId = crypto.randomUUID();
+    user.lastActivityAt = new Date();
+    user.loginHistory = [
+      {
+        sessionId,
+        loggedInAt: new Date(),
+        ...clientInfo,
+        status: "success",
+        active: true,
+      },
+      ...(user.loginHistory || []),
+    ].slice(0, 30);
+    pushSecurityActivity(user, {
+      type: "login_success",
+      title: "Google Sign-In",
+      message: "User signed in securely with their Google account.",
+      ...clientInfo,
+    });
+    await user.save();
+
+    const token = JWT.sign(
+      {
+        id: user?._id,
+        role: user.role,
+        hospitalId: user.hospitalId,
+        isAdmin: user.isAdmin,
+        isSuperAdmin: user.role === "Super Admin",
+      },
+      process.env.JWT_SECRET,
+      {
+        expiresIn: "7d",
+      }
+    );
+
+    res.status(200).send({
+      success: true,
+      message: "login Successfully",
+      token,
+      user: sanitizeUser(user),
+      sessionId,
+    });
+  } catch (error) {
+    console.log(error);
+    res.status(500).send({
+      success: false,
+      message: "Something went wrong during Google authentication.",
     });
   }
 };
@@ -1803,3 +2058,145 @@ export const resetPassword = async (req, res) => {
   }
 };
 
+// FAVORITE DOCTORS --------------------------------------------------------
+// Favorites live on the user document in the database. Every endpoint is
+// scoped to the logged-in user so a patient can only ever see their own list.
+export const getFavorites = async (req, res) => {
+  try {
+    const user = await userModel.findById(req.user?.id).select("-password");
+    if (!user) {
+      return res.status(404).send({ success: false, message: "User not found" });
+    }
+
+    const favoriteDoctorIds = [
+      ...new Set(
+        (user.favorites || [])
+          .map((item) => item.doctorId)
+          .filter((raw) => {
+            const id = String(raw || "").trim();
+            return Boolean(id) && mongoose.isValidObjectId(id);
+          })
+          .map((id) => String(id)),
+      ),
+    ];
+
+    const doctors = favoriteDoctorIds.length
+      ? await doctorModel
+          .find({ _id: { $in: favoriteDoctorIds } })
+          .populate(
+            "hospitalId",
+            "name slug logo coverImage location opdTimings rating reviewCount facilitiesInfo beds icuBeds emergencyFacility",
+          )
+          .sort({ available: -1, rating: -1 })
+      : [];
+
+    const favoriteMap = new Map(
+      (user.favorites || []).map((item) => [String(item.doctorId), item.addedAt]),
+    );
+    const favoriteDoctors = doctors.map((doctor) => ({
+      ...doctor.toObject(),
+      addedAt: favoriteMap.get(String(doctor._id)) || null,
+    }));
+
+    res.status(200).send({
+      success: true,
+      message: "Favorite doctors fetched successfully",
+      favorites: favoriteDoctors,
+      totalCount: favoriteDoctors.length,
+    });
+  } catch (error) {
+    console.log(error);
+    res.status(500).send({
+      success: false,
+      message: "Error In get favorites API",
+      error,
+    });
+  }
+};
+
+export const addFavorite = async (req, res) => {
+  try {
+    const { doctorId } = req.params;
+    if (!doctorId || !mongoose.isValidObjectId(doctorId)) {
+      return res
+        .status(400)
+        .send({ success: false, message: "Please provide a valid doctor id" });
+    }
+
+    const user = await userModel.findById(req.user?.id).select("-password");
+    if (!user) {
+      return res.status(404).send({ success: false, message: "User not found" });
+    }
+
+    const doctor = await doctorModel.findById(doctorId);
+    if (!doctor) {
+      return res.status(404).send({ success: false, message: "Doctor not found" });
+    }
+
+    const alreadyFavorite = (user.favorites || []).some(
+      (item) => String(item.doctorId) === String(doctorId),
+    );
+    if (alreadyFavorite) {
+      return res.status(200).send({
+        success: true,
+        message: "Doctor is already in your favorites",
+        isFavorite: true,
+        doctorId,
+      });
+    }
+
+    user.favorites.push({ doctorId: doctor._id, addedAt: new Date() });
+    await user.save();
+
+    res.status(200).send({
+      success: true,
+      message: "Doctor added to favorites",
+      isFavorite: true,
+      doctorId,
+    });
+  } catch (error) {
+    console.log(error);
+    res.status(500).send({
+      success: false,
+      message: "Error In add favorite doctor API",
+      error,
+    });
+  }
+};
+
+export const removeFavorite = async (req, res) => {
+  try {
+    const { doctorId } = req.params;
+    // Guard against non-ObjectId strings so a malformed id returns a clean 400
+    // instead of a CastError 500 ("Request failed with status code 500").
+    if (!doctorId || !mongoose.isValidObjectId(doctorId)) {
+      return res
+        .status(400)
+        .send({ success: false, message: "Please provide a valid doctor id" });
+    }
+    const user = await userModel
+      .findByIdAndUpdate(
+        req.user?.id,
+        { $pull: { favorites: { doctorId } } },
+        { new: true, runValidators: true },
+      )
+      .select("-password");
+    if (!user) {
+      return res.status(404).send({ success: false, message: "User not found" });
+    }
+
+    res.status(200).send({
+      success: true,
+      message: "Doctor removed from favorites",
+      isFavorite: false,
+      doctorId,
+    });
+  } catch (error) {
+    console.log(error);
+    res.status(500).send({
+      success: false,
+      message: "Error In remove favorite doctor API",
+      error,
+    });
+  }
+};

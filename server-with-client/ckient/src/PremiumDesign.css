@@ -9,7 +9,7 @@
   --premium-shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
   --premium-shadow-md: 0 10px 25px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.04);
   --premium-shadow-lg: 0 25px 50px -12px rgba(0, 0, 0, 0.12);
-  --premium-shadow-hover: 0 30px 60px -12px rgba(15, 118, 110, 0.15);
+  --premium-shadow-hover: 0 30px 60px -12px rgba(37, 99, 235, 0.15);
   --premium-radius-sm: 8px;
   --premium-radius-md: 12px;
   --premium-radius-lg: 20px;
@@ -19,7 +19,7 @@
 }
 
 body.site-dark, body.admin-dark {
-  --premium-shadow-hover: 0 30px 60px -12px rgba(45, 212, 191, 0.2);
+  --premium-shadow-hover: 0 30px 60px -12px rgba(37, 99, 235, 0.2);
   --glass-bg: rgba(15, 23, 42, 0.7);
   --glass-border: rgba(255, 255, 255, 0.08);
 }
@@ -69,7 +69,7 @@ main > *, .admin-content > *, .container > *, .row > * {
 .card:hover, .doc-container .card:hover, .metric-card:hover, .review-card:hover, .facility-card:hover {
   transform: translateY(-6px) scale(1.01) !important;
   box-shadow: var(--premium-shadow-hover) !important;
-  border-color: rgba(15, 118, 110, 0.3) !important;
+  border-color: rgba(37, 99, 235, 0.3) !important;
 }
 
 /* 4. Button Enhancements (Micro-interactions) */
@@ -129,8 +129,8 @@ body.admin-dark .form-control, body.admin-dark input, body.admin-dark select, bo
 }
 
 .form-control:focus, input:focus, select:focus, textarea:focus {
-  border-color: #0f766e !important;
-  box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.15) !important;
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15) !important;
   transform: translateY(-1px);
 }
 
@@ -148,11 +148,11 @@ body.admin-dark .form-control, body.admin-dark input, body.admin-dark select, bo
   color: #64748b;
 }
 .form-group:focus-within label {
-  color: #0f766e;
+  color: #2563eb;
   transform: translateX(2px);
 }
 body.site-dark .form-group:focus-within label, body.admin-dark .form-group:focus-within label {
-  color: #2dd4bf;
+  color: #2563eb;
 }
 
 /* 6. Tables - Sticky Headers & Hover rows */
@@ -190,10 +190,10 @@ body.site-dark .table thead th, body.admin-dark .table thead th {
   transition: background-color 0.2s ease;
 }
 .table tbody tr:hover {
-  background-color: rgba(15, 118, 110, 0.04) !important;
+  background-color: rgba(37, 99, 235, 0.04) !important;
 }
 body.site-dark .table tbody tr:hover, body.admin-dark .table tbody tr:hover {
-  background-color: rgba(45, 212, 191, 0.05) !important;
+  background-color: rgba(37, 99, 235, 0.05) !important;
 }
 .table td {
   padding: 1rem !important;
@@ -228,7 +228,7 @@ body.site-dark .skeleton-loader, body.admin-dark .skeleton-loader {
   transition: var(--premium-transition);
 }
 .booking-step-grid article:hover, .booking-step-grid article.active {
-  border-left-color: #0f766e;
+  border-left-color: #2563eb;
   transform: translateX(5px);
 }
 
@@ -312,6 +312,30 @@ body.site-dark .skeleton-loader, body.admin-dark .skeleton-loader {
   font-weight: 500;
 }
 .dropdown-item:hover {
-  background-color: rgba(15, 118, 110, 0.08);
+  background-color: rgba(37, 99, 235, 0.08);
   transform: translateX(4px);
+}
+
+
+/* Button inline spinner (HealPoint Phase 2) */
+.btn-spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  vertical-align: -3px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: hpBtnSpin 0.7s linear infinite;
+}
+.btn-light .btn-spinner,
+.btn-outline-primary .btn-spinner {
+  border-color: rgba(37, 99, 235, 0.25);
+  border-top-color: #2563eb;
+}
+@keyframes hpBtnSpin {
+  to {
+    transform: rotate(360deg);
+  }
 }

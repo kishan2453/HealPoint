@@ -81,3 +81,7 @@
   transform: translateY(-2px);
   box-shadow: 0 8px 25px rgba(79, 70, 229, 0.4);
 }
+
+.empty-state-action-btn {
+  margin: 0 6px 10px;
+}

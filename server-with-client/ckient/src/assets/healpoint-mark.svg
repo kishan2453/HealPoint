@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="HealPoint">
+  <rect width="64" height="64" rx="16" fill="#123b68"/>
+  <path d="M32 49S14 38.2 14 25.5C14 18.7 19 14 24.8 14c3.5 0 5.8 1.8 7.2 4.2C33.4 15.8 35.7 14 39.2 14 45 14 50 18.7 50 25.5 50 38.2 32 49 32 49Z" fill="#35c6b5"/>
+  <path d="M28 24h8v6h6v8h-6v6h-8v-6h-6v-8h6v-6Z" fill="#fff"/>
+</svg>

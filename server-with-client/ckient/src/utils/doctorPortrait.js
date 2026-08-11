@@ -1,22 +1,24 @@
 import { imageSrc } from "./imageSrc";
 
+// Professional medical portrait photos (high-resolution, clean background,
+// professional attire) sourced from Unsplash's medical/doctor collections.
 const portraits = [
-  "https://i.pravatar.cc/1200?img=32",
-  "https://i.pravatar.cc/1200?img=12",
-  "https://i.pravatar.cc/1200?img=47",
-  "https://i.pravatar.cc/1200?img=15",
-  "https://i.pravatar.cc/1200?img=44",
-  "https://i.pravatar.cc/1200?img=33",
-  "https://i.pravatar.cc/1200?img=49",
-  "https://i.pravatar.cc/1200?img=52",
-  "https://i.pravatar.cc/1200?img=26",
-  "https://i.pravatar.cc/1200?img=56",
-  "https://i.pravatar.cc/1200?img=25",
-  "https://i.pravatar.cc/1200?img=60",
-  "https://i.pravatar.cc/1200?img=29",
-  "https://i.pravatar.cc/1200?img=61",
-  "https://i.pravatar.cc/1200?img=31",
-  "https://i.pravatar.cc/1200?img=68",
+  "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?q=95&w=1200&dpr=2",
+  "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?q=95&w=1200&dpr=2",
+  "https://images.unsplash.com/photo-1622253692010-333f2da6031d?q=95&w=1200&dpr=2",
+  "https://images.unsplash.com/photo-1594824476967-48c8b964273f?q=95&w=1200&dpr=2",
+  "https://images.unsplash.com/photo-1582750433449-648ed127bb54?q=95&w=1200&dpr=2",
+  "https://images.unsplash.com/photo-1537368910025-700350fe46c7?q=95&w=1200&dpr=2",
+  "https://images.unsplash.com/photo-1551601651-2a8555f1a136?q=95&w=1200&dpr=2",
+  "https://images.unsplash.com/photo-1584982751601-97dcc096659c?q=95&w=1200&dpr=2",
+  "https://images.unsplash.com/photo-1618498082410-b4aa2216b645?q=95&w=1200&dpr=2",
+  "https://images.unsplash.com/photo-1622902046580-2b47f47f5471?q=95&w=1200&dpr=2",
+  "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?q=95&w=1200&dpr=2",
+  "https://images.unsplash.com/photo-1580281657527-47f249e8f4e0?q=95&w=1200&dpr=2",
+  "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?q=95&w=1200&dpr=2",
+  "https://images.unsplash.com/photo-1622253692010-333f2da6031d?q=95&w=1200&dpr=2",
+  "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?q=95&w=1200&dpr=2",
+  "https://images.unsplash.com/photo-1594824476967-48c8b964273f?q=95&w=1200&dpr=2",
 ];
 
 const hashValue = (value = "") =>
@@ -33,7 +35,8 @@ export const getDoctorPortrait = (doctor, index) => {
   const poolIndex =
     typeof index === "number"
       ? index % portraits.length
-      : hashValue(doctor?._id || doctor?.email || doctor?.name) % portraits.length;
+      : hashValue(doctor?._id || doctor?.email || doctor?.name) %
+        portraits.length;
 
   return portraits[poolIndex];
 };

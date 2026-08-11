@@ -11,7 +11,7 @@ const Topbar = () => {
         <FaClock /> OPD Hours: 10:00 AM - 10:00 PM
       </h6>
       <h6>
-        <FaEnvelope /> support@anandcare.com
+        <FaEnvelope /> support@healpoint.health
       </h6>
       <h6>
         <FaCalendarCheck /> Book trusted care online

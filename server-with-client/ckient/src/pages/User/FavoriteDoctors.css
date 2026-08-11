@@ -1,0 +1,110 @@
+/* My Favorite Doctors – thin page shell on top of the doctor directory design */
+.favorite-doctors-page {
+  min-height: 60vh;
+}
+
+.favorite-doctors-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 44px clamp(18px, 4vw, 56px);
+  background: linear-gradient(120deg, #fdf2f8 0%, #ffe4ef 55%, #fce7f3 100%);
+  border-radius: 24px;
+  margin: 24px clamp(16px, 4vw, 56px) 34px;
+}
+
+.favorite-doctors-hero .directory-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #be185d;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.favorite-doctors-hero h1 {
+  margin: 10px 0 8px;
+  color: #1e1b4b;
+  font-size: clamp(1.6rem, 3.2vw, 2.4rem);
+}
+
+.favorite-doctors-hero p {
+  margin: 0;
+  max-width: 560px;
+  color: #6b21a8;
+}
+
+.favorite-doctors-hero .directory-hero-stat {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 140px;
+  min-height: 120px;
+  padding: 18px;
+  text-align: center;
+  color: #be185d;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 20px;
+  box-shadow: 0 14px 34px rgba(190, 24, 93, 0.12);
+}
+.favorite-doctors-hero .directory-hero-stat svg {
+  font-size: 1.8rem;
+  margin-bottom: 6px;
+}
+.favorite-doctors-hero .directory-hero-stat strong {
+  font-size: 1.9rem;
+  color: #be185d;
+}
+.favorite-doctors-hero .directory-hero-stat span {
+  font-size: 0.8rem;
+  color: #9d174d;
+}
+
+.favorite-doctors-grid {
+  padding: 0 clamp(16px, 4vw, 56px) 56px;
+}
+
+.favorite-card-actions .doctor-profile-button,
+.favorite-card-actions .doctor-book-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.favorite-remove-row {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed #e2e8f0;
+}
+.favorite-remove-row .favorite-toggle-btn {
+  width: 100%;
+}
+
+body.site-dark .favorite-doctors-hero {
+  background: linear-gradient(120deg, #2a1220 0%, #3b1b2c 55%, #2a1220 100%);
+  border: 1px solid rgba(244, 114, 182, 0.2);
+}
+body.site-dark .favorite-doctors-hero h1 {
+  color: #fdf2f8;
+}
+body.site-dark .favorite-doctors-hero p {
+  color: #fbcfe8;
+}
+body.site-dark .favorite-doctors-hero .directory-hero-stat {
+  background: rgba(30, 41, 59, 0.7);
+  border-color: rgba(244, 114, 182, 0.25);
+}
+body.site-dark .favorite-remove-row {
+  border-top-color: rgba(148, 163, 184, 0.2);
+}
+
+@media (max-width: 720px) {
+  .favorite-doctors-hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

@@ -1,4 +1,6 @@
-import appointmentModel, { APPOINTMENT_STATUSES } from "../models/appointmentsModel.js";
+import appointmentModel, {
+  APPOINTMENT_STATUSES,
+} from "../models/appointmentsModel.js";
 import doctorModel from "../models/doctorModel.js";
 import hospitalModel from "../models/hospitalModel.js";
 import userModel from "../models/userModel.js";
@@ -10,12 +12,13 @@ import { sendEmail } from "../utils/sendEmail.js";
 import { sendSms } from "../utils/sendSms.js";
 import { buildAppointmentDisplayId } from "../utils/appointmentDisplayId.js";
 import { getHospitalScope } from "../middlewares/authMiddlewares.js";
+import { validateSlotTime } from "../utils/appointmentTimeValidation.js";
 
 const getAmountInPaise = (amount) => Math.round(Number(amount) * 100);
 
 const getRazorpayAuthHeader = () =>
   `Basic ${Buffer.from(
-    `${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`
+    `${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`,
   ).toString("base64")}`;
 
 const ensureRazorpayConfig = () => {
@@ -52,7 +55,8 @@ const ALLOWED_REPORT_MIME_TYPES = new Set([
 
 const ALLOWED_REPORT_EXTENSIONS = new Set(["pdf", "jpg", "jpeg", "png"]);
 
-const cleanReportValue = (value) => (typeof value === "string" ? value.trim() : "");
+const cleanReportValue = (value) =>
+  typeof value === "string" ? value.trim() : "";
 
 const getReportMimeType = (url) => {
   const dataUrlMatch = cleanReportValue(url).match(/^data:([^;,]+)[;,]/i);
@@ -62,14 +66,19 @@ const getReportMimeType = (url) => {
 const getReportExtension = (filename = "") => {
   const cleanName = cleanReportValue(filename).split("?")[0].split("#")[0];
   const lastDotIndex = cleanName.lastIndexOf(".");
-  return lastDotIndex >= 0 ? cleanName.slice(lastDotIndex + 1).toLowerCase() : "";
+  return lastDotIndex >= 0
+    ? cleanName.slice(lastDotIndex + 1).toLowerCase()
+    : "";
 };
 
 const isSupportedReportFile = ({ url, filename, mimeType }) => {
-  const normalizedMimeType = cleanReportValue(mimeType || getReportMimeType(url)).toLowerCase();
+  const normalizedMimeType = cleanReportValue(
+    mimeType || getReportMimeType(url),
+  ).toLowerCase();
   const extension = getReportExtension(filename || url);
 
-  if (normalizedMimeType && ALLOWED_REPORT_MIME_TYPES.has(normalizedMimeType)) return true;
+  if (normalizedMimeType && ALLOWED_REPORT_MIME_TYPES.has(normalizedMimeType))
+    return true;
   return Boolean(extension && ALLOWED_REPORT_EXTENSIONS.has(extension));
 };
 
@@ -94,17 +103,24 @@ const buildPaymentDetails = (appointment) => ({
 });
 
 const getDisplayAppointmentId = (appointment) =>
-  appointment?.appointmentId || appointment?.displayAppointmentId || buildAppointmentDisplayId(appointment);
+  appointment?.appointmentId ||
+  appointment?.displayAppointmentId ||
+  buildAppointmentDisplayId(appointment);
 
 const slotDateRegex = /^\d{2}-\d{2}-\d{4}$/;
 const slotTimeRegex = /^(0?[1-9]|1[0-2]):[0-5][0-9]\s?(AM|PM)$/i;
 const phoneRegex = /^[6-9]\d{9}$/;
 const normalizeIndianPhone = (phone = "") => {
   const digits = String(phone).replace(/\D/g, "");
-  return digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : digits;
+  return digits.length === 12 && digits.startsWith("91")
+    ? digits.slice(2)
+    : digits;
 };
 const activeSlotStatuses = ["pending", "confirmed", "completed", "rescheduled"];
-const scopedAppointmentQuery = (req, query = {}) => ({ ...query, ...getHospitalScope(req) });
+const scopedAppointmentQuery = (req, query = {}) => ({
+  ...query,
+  ...getHospitalScope(req),
+});
 
 const statusLabels = {
   pending: "Pending",
@@ -117,13 +133,19 @@ const statusLabels = {
 
 const normalizeAppointmentStatus = (status) => {
   if (status === "cancelled" || status === "rejected") return "cancel";
-  if (status === "missed appointment" || status === "missed_appointment") return "missed";
+  if (status === "missed appointment" || status === "missed_appointment")
+    return "missed";
   return status;
 };
 
 const getStatusLabel = (status) => statusLabels[status] || status || "Pending";
 
-const pushStatusHistory = (appointment, status, reason = "", actor = "System") => {
+const pushStatusHistory = (
+  appointment,
+  status,
+  reason = "",
+  actor = "System",
+) => {
   appointment.statusHistory.push({
     status,
     reason,
@@ -133,7 +155,9 @@ const pushStatusHistory = (appointment, status, reason = "", actor = "System") =
 };
 
 const parseSlotDateTime = (slotDate, slotTime) => {
-  const [day, month, year] = String(slotDate || "").split("-").map(Number);
+  const [day, month, year] = String(slotDate || "")
+    .split("-")
+    .map(Number);
   const match = String(slotTime || "").match(/^(\d{1,2}):(\d{2})\s?(AM|PM)$/i);
   if (!day || !month || !year || !match) return null;
   let hour = Number(match[1]);
@@ -144,33 +168,38 @@ const parseSlotDateTime = (slotDate, slotTime) => {
   return new Date(year, month - 1, day, hour, minute, 0, 0);
 };
 
-const buildReminders = (slotDate, slotTime) => {
+const buildReminders = (slotDate, slotTime, doctorName = "") => {
   const appointmentAt = parseSlotDateTime(slotDate, slotTime);
   if (!appointmentAt) return [];
+  const doctorLabel = doctorName ? `with ${doctorName}` : "with your doctor";
   return [
     {
       type: "one_day_before",
-      message: `Reminder: You have an appointment tomorrow at ${slotTime}`,
+      message: `Your appointment ${doctorLabel} is tomorrow at ${slotTime}.`,
       remindAt: new Date(appointmentAt.getTime() - 24 * 60 * 60 * 1000),
     },
     {
       type: "one_hour_before",
-      message: "You have an upcoming appointment in 1 hour.",
+      message: `Reminder: your appointment ${doctorLabel} begins in 1 hour at ${slotTime}.`,
       remindAt: new Date(appointmentAt.getTime() - 60 * 60 * 1000),
     },
   ];
 };
 
-const createReminderNotifications = async ({ appointment, patient, doctor }) => {
+const createReminderNotifications = async ({
+  appointment,
+  patient,
+  doctor,
+}) => {
   await Promise.all(
-    buildReminders(appointment.slotDate, appointment.slotTime).map((reminder) =>
+    buildReminders(appointment.slotDate, appointment.slotTime, doctor?.name).map((reminder) =>
       Promise.all([
         createNotification({
           type: "appointment_reminder",
           title: "Appointment reminder",
           message: reminder.message,
           priority: "normal",
-          link: `/appointment-details/${appointment._id}`,
+          link: `/user/appointments/${appointment._id}`,
           actorName: "HealPoint",
           recipientId: patient?._id,
           recipientRole: "Patient",
@@ -180,7 +209,7 @@ const createReminderNotifications = async ({ appointment, patient, doctor }) => 
         createNotification({
           type: "appointment_reminder",
           title: "Appointment reminder",
-          message: `Upcoming appointment on ${appointment.slotDate} at ${appointment.slotTime}.`,
+          message: `Your patient ${patient?.name || "a patient"} has an appointment on ${appointment.slotDate} at ${appointment.slotTime}.`,
           priority: "normal",
           link: `/doctor-panel/${doctor?._id}`,
           actorName: "HealPoint",
@@ -190,12 +219,16 @@ const createReminderNotifications = async ({ appointment, patient, doctor }) => 
           refId: appointment._id,
           hospitalId: appointment.hospitalId,
         }),
-      ])
-    )
+      ]),
+    ),
   );
 };
 
-const buildPatientHistory = async (userId, currentAppointmentId, hospitalId) => {
+const buildPatientHistory = async (
+  userId,
+  currentAppointmentId,
+  hospitalId,
+) => {
   const appointmentQuery = { userId, _id: { $ne: currentAppointmentId } };
   if (hospitalId) appointmentQuery.hospitalId = hospitalId;
   const [appointments, reviews] = await Promise.all([
@@ -212,10 +245,12 @@ const buildPatientHistory = async (userId, currentAppointmentId, hospitalId) => 
   ]);
 
   const completedOrVisited = appointments.filter((item) =>
-    ["completed", "rescheduled", "missed"].includes(item.status)
+    ["completed", "rescheduled", "missed"].includes(item.status),
   );
   const scopedReviews = hospitalId
-    ? reviews.filter((review) => String(review.doctorId?.hospitalId) === String(hospitalId))
+    ? reviews.filter(
+        (review) => String(review.doctorId?.hospitalId) === String(hospitalId),
+      )
     : reviews;
   return {
     previousAppointments: appointments.map((item) => ({
@@ -230,7 +265,7 @@ const buildPatientHistory = async (userId, currentAppointmentId, hospitalId) => 
     })),
     previousDoctors: [
       ...new Set(
-        appointments.map((item) => item.doctorId?.name).filter(Boolean)
+        appointments.map((item) => item.doctorId?.name).filter(Boolean),
       ),
     ],
     previousReviews: scopedReviews.map((review) => ({
@@ -241,9 +276,76 @@ const buildPatientHistory = async (userId, currentAppointmentId, hospitalId) => 
       createdAt: review.createdAt,
     })),
     totalAppointments: appointments.length + 1,
-    missedAppointments: appointments.filter((item) => item.status === "missed").length,
-    lastVisitDate: completedOrVisited[0]?.slotDate || appointments[0]?.slotDate || null,
+    missedAppointments: appointments.filter((item) => item.status === "missed")
+      .length,
+    lastVisitDate:
+      completedOrVisited[0]?.slotDate || appointments[0]?.slotDate || null,
   };
+};
+
+//validate a slot against server's real-world time before booking
+export const validateAppointmentSlot = async (req, res) => {
+  try {
+    const { slotDate, slotTime } = req.body;
+    const doctorId = req.params.doctorId || req.body.doctorId;
+
+    if (!doctorId) {
+      return res.status(400).send({
+        success: false,
+        message: "Doctor ID is required",
+      });
+    }
+
+    const doctor = await doctorModel.findById(doctorId);
+    if (!doctor) {
+      return res.status(404).send({
+        success: false,
+        message: "Doctor not found",
+      });
+    }
+
+    const timeValidationError = validateSlotTime({
+      slotDate,
+      slotTime,
+      doctor,
+    });
+    if (timeValidationError) {
+      return res.status(200).send({
+        success: false,
+        available: false,
+        message: timeValidationError,
+      });
+    }
+
+    const existingSlot = await appointmentModel.exists({
+      doctorId: doctor._id,
+      hospitalId: doctor.hospitalId,
+      slotDate,
+      slotTime,
+      status: { $in: activeSlotStatuses },
+    });
+
+    if (existingSlot) {
+      return res.status(200).send({
+        success: false,
+        available: false,
+        message: "This slot is already booked. Please choose another time.",
+      });
+    }
+
+    res.status(200).send({
+      success: true,
+      available: true,
+      message: "Slot is available",
+    });
+  } catch (error) {
+    console.log(error);
+    res.status(500).send({
+      success: false,
+      message: "Error validating appointment slot",
+      error,
+    });
+  }
 };
 
 //create
@@ -283,14 +385,16 @@ export const bookAppointment = async (req, res) => {
     if (!normalizedPhone) {
       return res.status(400).send({
         success: false,
-        message: "Please add a phone number to your profile before booking an appointment.",
+        message:
+          "Please add a phone number to your profile before booking an appointment.",
       });
     }
 
     if (!phoneRegex.test(normalizedPhone)) {
       return res.status(400).send({
         success: false,
-        message: "Please provide a valid 10-digit Indian phone number starting with 6, 7, 8, or 9.",
+        message:
+          "Please provide a valid 10-digit Indian phone number starting with 6, 7, 8, or 9.",
       });
     }
 
@@ -318,12 +422,31 @@ export const bookAppointment = async (req, res) => {
 
     // Every appointment has a mandatory, immutable hospital owner.
     if (!doctor.hospitalId) {
-      return res.status(422).send({ success: false, message: "This doctor is not assigned to a hospital" });
+      return res.status(422).send({
+        success: false,
+        message: "This doctor is not assigned to a hospital",
+      });
     }
 
-    const hospital = await hospitalModel.findOne({ _id: doctor.hospitalId, isActive: true }).select("_id name");
+    // Deactivated doctors must not be bookable in the User Portal. Their record
+    // and past appointment history stay intact, but no new appointments can be
+    // created while isActive is false.
+    if (doctor.isActive === false) {
+      return res.status(400).send({
+        success: false,
+        message: "This doctor is currently not accepting new appointments",
+      });
+    }
+
+    const hospital = await hospitalModel
+      .findOne({ _id: doctor.hospitalId, isActive: true })
+      .select("_id name");
     if (!hospital) {
-      return res.status(403).send({ success: false, message: "This hospital is currently inactive and cannot accept new appointments" });
+      return res.status(403).send({
+        success: false,
+        message:
+          "This hospital is currently inactive and cannot accept new appointments",
+      });
     }
 
     if (!doctor.available) {
@@ -337,6 +460,19 @@ export const bookAppointment = async (req, res) => {
       return res.status(400).send({
         success: false,
         message: "Selected consultation type is not available for this doctor",
+      });
+    }
+
+    // Server-side real-time validation (source of truth — never trust the client alone)
+    const timeValidationError = validateSlotTime({
+      slotDate,
+      slotTime,
+      doctor,
+    });
+    if (timeValidationError) {
+      return res.status(400).send({
+        success: false,
+        message: timeValidationError,
       });
     }
 
@@ -368,7 +504,7 @@ export const bookAppointment = async (req, res) => {
       paymentMethod,
       paymentStatus:
         paymentMethod === "online" ? "online_pending" : "cash_pending",
-      reminders: buildReminders(slotDate, slotTime),
+      reminders: buildReminders(slotDate, slotTime, doctor.name),
       statusHistory: [
         {
           status: "pending",
@@ -410,7 +546,10 @@ export const bookAppointment = async (req, res) => {
     }
 
     await userModel.findByIdAndUpdate(userId, {
-      $set: { lastActivityAt: new Date(), hospitalId: patient.hospitalId || doctor.hospitalId },
+      $set: {
+        lastActivityAt: new Date(),
+        hospitalId: patient.hospitalId || doctor.hospitalId,
+      },
       $inc: { "appointmentStats.totalBookings": 1 },
     });
     await createNotification({
@@ -418,7 +557,7 @@ export const bookAppointment = async (req, res) => {
       title: "New appointment booked",
       message: `${patient?.name || "A patient"} booked an appointment with Dr. ${doctor.name} on ${slotDate} at ${slotTime}.`,
       priority: "high",
-      link: `/appointment-details/${appointment._id}`,
+      link: `/doctor-panel/${doctor._id}`,
       actorName: patient?.name || "Patient",
       refModel: "appointment",
       refId: appointment._id,
@@ -427,16 +566,31 @@ export const bookAppointment = async (req, res) => {
       hospitalId: appointment.hospitalId,
     });
     await createNotification({
-      type: "appointment_booked", title: "Appointment request received",
+      type: "appointment_booked",
+      title: "Appointment request received",
       message: `Your appointment with Dr. ${doctor.name} is booked for ${slotDate} at ${slotTime}.`,
-      priority: "high", link: `/appointment-details/${appointment._id}`, refModel: "appointment", refId: appointment._id,
-      recipientId: patient._id, recipientRole: "Patient",
+      priority: "high",
+      link: `/user/appointments/${appointment._id}`,
+      refModel: "appointment",
+      refId: appointment._id,
+      recipientId: patient._id,
+      recipientRole: "Patient",
     });
     const confirmation = `HealPoint: Appointment with Dr. ${doctor.name} booked for ${slotDate} at ${slotTime}.`;
     await Promise.allSettled([
-      patient.email && sendEmail({ to: patient.email, subject: "Appointment booked | HealPoint", body: `<h2>Appointment booked</h2><p>${confirmation}</p>` }),
+      patient.email &&
+        sendEmail({
+          to: patient.email,
+          subject: "Appointment booked | HealPoint",
+          body: `<h2>Appointment booked</h2><p>${confirmation}</p>`,
+        }),
       patient.phone && sendSms({ to: patient.phone, body: confirmation }),
-      doctor.email && sendEmail({ to: doctor.email, subject: "New appointment | HealPoint", body: `<p>${patient.name} booked an appointment for ${slotDate} at ${slotTime}.</p>` }),
+      doctor.email &&
+        sendEmail({
+          to: doctor.email,
+          subject: "New appointment | HealPoint",
+          body: `<p>${patient.name} booked an appointment for ${slotDate} at ${slotTime}.</p>`,
+        }),
     ]);
     await createReminderNotifications({ appointment, patient, doctor });
 
@@ -469,7 +623,8 @@ export const getAllAppointments = async (req, res) => {
       ]);
       return res.status(200).send({
         success: true,
-        message: "Appointment records are private to patients and their hospital care team",
+        message:
+          "Appointment records are private to patients and their hospital care team",
         privacyRestricted: true,
         totalCount,
         statusCounts,
@@ -479,7 +634,10 @@ export const getAllAppointments = async (req, res) => {
     const appointments = await appointmentModel
       .find(scopedAppointmentQuery(req))
       .populate("userId", "name email phone")
-      .populate("doctorId", "name email phone speciality department hospitalName")
+      .populate(
+        "doctorId",
+        "name email phone speciality department hospitalName",
+      )
       .populate("hospitalId", "name slug logo location")
       .sort({ createdAt: -1 });
     res.status(200).send({
@@ -502,7 +660,10 @@ export const getAllAppointments = async (req, res) => {
 export const getAppointmentDetails = async (req, res) => {
   try {
     if (req.user?.isSuperAdmin) {
-      return res.status(403).send({ success: false, message: "Super Admin cannot access private appointment details" });
+      return res.status(403).send({
+        success: false,
+        message: "Super Admin cannot access private appointment details",
+      });
     }
     const { id } = req.params;
     if (!id) {
@@ -511,7 +672,9 @@ export const getAppointmentDetails = async (req, res) => {
         message: "Please Prvide Appointment ID",
       });
     }
-    const appointment = await appointmentModel.findOne(scopedAppointmentQuery(req, { _id: id }));
+    const appointment = await appointmentModel.findOne(
+      scopedAppointmentQuery(req, { _id: id }),
+    );
     if (!appointment) {
       return res.status(404).send({
         success: false,
@@ -521,7 +684,11 @@ export const getAppointmentDetails = async (req, res) => {
     //find user & doctor
     const user = await userModel.findOne({ _id: appointment?.userId });
     const doctor = await doctorModel.findOne({ _id: appointment?.doctorId });
-    const patientHistory = await buildPatientHistory(appointment.userId, appointment._id, appointment.hospitalId);
+    const patientHistory = await buildPatientHistory(
+      appointment.userId,
+      appointment._id,
+      appointment.hospitalId,
+    );
     res.status(200).send({
       success: true,
       message: "Appointment Details Fetched Successfully",
@@ -584,7 +751,9 @@ export const updateAppointmentSattus = async (req, res) => {
         message: "Please Prvide appoinmtent Status",
       });
     }
-    const appointment = await appointmentModel.findOne(scopedAppointmentQuery(req, { _id: id }));
+    const appointment = await appointmentModel.findOne(
+      scopedAppointmentQuery(req, { _id: id }),
+    );
     if (!appointment) {
       return res.status(404).send({
         success: false,
@@ -604,7 +773,8 @@ export const updateAppointmentSattus = async (req, res) => {
     appointment.status = nextStatus;
     pushStatusHistory(appointment, nextStatus, reason, "Admin");
     appointment.appointmentHistory.push({
-      event: nextStatus === "cancel" ? "rejected_or_cancelled" : "status_updated",
+      event:
+        nextStatus === "cancel" ? "rejected_or_cancelled" : "status_updated",
       toDate: appointment.slotDate,
       toTime: appointment.slotTime,
       reason,
@@ -695,8 +865,9 @@ export const updateAppointmentSattus = async (req, res) => {
       type: "appointment_status",
       title: `Appointment ${getStatusLabel(nextStatus)}`,
       message: statusMessage,
-      priority: nextStatus === "cancel" || nextStatus === "missed" ? "high" : "normal",
-      link: `/appointment-details/${appointment._id}`,
+      priority:
+        nextStatus === "cancel" || nextStatus === "missed" ? "high" : "normal",
+      link: `/user/appointments/${appointment._id}`,
       actorName: "Admin",
       refModel: "appointment",
       refId: appointment._id,
@@ -705,17 +876,36 @@ export const updateAppointmentSattus = async (req, res) => {
       recipientRole: "Patient",
     });
     await createNotification({
-      type: "appointment_status", title: `Appointment ${getStatusLabel(nextStatus)}`,
+      type: "appointment_status",
+      title: `Appointment ${getStatusLabel(nextStatus)}`,
       message: `Appointment with ${statusPatient?.name || "patient"} is ${getStatusLabel(nextStatus)}.${reason ? ` Reason: ${reason}` : ""}`,
-      priority: nextStatus === "cancel" ? "high" : "normal", link: `/appointments/${appointment._id}`,
-      actorName: "Admin", refModel: "appointment", refId: appointment._id,
-      recipientId: statusDoctor?._id, recipientRole: "Doctor",
+      priority: nextStatus === "cancel" ? "high" : "normal",
+      link: `/appointments/${appointment._id}`,
+      actorName: "Admin",
+      refModel: "appointment",
+      refId: appointment._id,
+      recipientId: statusDoctor?._id,
+      recipientRole: "Doctor",
       hospitalId: appointment.hospitalId,
     });
     await Promise.allSettled([
-      statusPatient?.email && sendEmail({ to: statusPatient.email, subject: `Appointment ${getStatusLabel(nextStatus)} | HealPoint`, body: `<h2>Appointment update</h2><p>${statusMessage}</p>` }),
-      statusPatient?.phone && sendSms({ to: statusPatient.phone, body: `HealPoint: ${statusMessage}` }),
-      statusDoctor?.email && sendEmail({ to: statusDoctor.email, subject: `Appointment ${getStatusLabel(nextStatus)} | HealPoint`, body: `<p>Appointment with ${statusPatient?.name || "patient"} is ${getStatusLabel(nextStatus)}.</p>` }),
+      statusPatient?.email &&
+        sendEmail({
+          to: statusPatient.email,
+          subject: `Appointment ${getStatusLabel(nextStatus)} | HealPoint`,
+          body: `<h2>Appointment update</h2><p>${statusMessage}</p>`,
+        }),
+      statusPatient?.phone &&
+        sendSms({
+          to: statusPatient.phone,
+          body: `HealPoint: ${statusMessage}`,
+        }),
+      statusDoctor?.email &&
+        sendEmail({
+          to: statusDoctor.email,
+          subject: `Appointment ${getStatusLabel(nextStatus)} | HealPoint`,
+          body: `<p>Appointment with ${statusPatient?.name || "patient"} is ${getStatusLabel(nextStatus)}.</p>`,
+        }),
     ]);
 
     res.status(200).send({
@@ -750,7 +940,10 @@ export const getUserAppointments = async (req, res) => {
         message: "user not found",
       });
     }
-    const isHospitalAdmin = req.user?.isAdmin && req.user?.role === "Hospital Admin" && req.user?.hospitalId;
+    const isHospitalAdmin =
+      req.user?.isAdmin &&
+      req.user?.role === "Hospital Admin" &&
+      req.user?.hospitalId;
     if (String(user._id) !== String(req.user.id) && !isHospitalAdmin) {
       return res.status(403).send({
         success: false,
@@ -760,7 +953,10 @@ export const getUserAppointments = async (req, res) => {
 
     const appoinmtent = await appointmentModel
       .find(scopedAppointmentQuery(req, { userId: user?._id }))
-      .populate("doctorId", "name speciality department image rating reviewCount hospitalName")
+      .populate(
+        "doctorId",
+        "name speciality department image rating reviewCount hospitalName",
+      )
       .populate("hospitalId", "name slug logo location")
       .sort({ createdAt: -1 });
     res.status(200).send({
@@ -790,22 +986,33 @@ export const getUserAppointmentDetails = async (req, res) => {
       });
     }
 
-    const appointment = await appointmentModel.findOne(scopedAppointmentQuery(req, { _id: id }));
+    const appointment = await appointmentModel.findOne(
+      scopedAppointmentQuery(req, { _id: id }),
+    );
     if (!appointment) {
       return res.status(404).send({
         success: false,
         message: "Appointment not found",
       });
     }
-    const isHospitalAdmin = req.user?.isAdmin && req.user?.role === "Hospital Admin" && req.user?.hospitalId;
-    if (String(appointment.userId) !== String(req.user.id) && !isHospitalAdmin) {
+    const isHospitalAdmin =
+      req.user?.isAdmin &&
+      req.user?.role === "Hospital Admin" &&
+      req.user?.hospitalId;
+    if (
+      String(appointment.userId) !== String(req.user.id) &&
+      !isHospitalAdmin
+    ) {
       return res.status(403).send({
         success: false,
         message: "You can only view your own appointments",
       });
     }
     const doctor = await doctorModel.findOne({ _id: appointment?.doctorId });
-    const patientHistory = await buildPatientHistory(appointment.userId, appointment._id);
+    const patientHistory = await buildPatientHistory(
+      appointment.userId,
+      appointment._id,
+    );
 
     res.status(200).send({
       success: true,
@@ -855,7 +1062,9 @@ export const cancelAppointment = async (req, res) => {
         message: "Please Prvide Appointment ID",
       });
     }
-    const appoinmtent = await appointmentModel.findOne(scopedAppointmentQuery(req, { _id: id }));
+    const appoinmtent = await appointmentModel.findOne(
+      scopedAppointmentQuery(req, { _id: id }),
+    );
     if (!appoinmtent) {
       return res.status(404).send({
         success: false,
@@ -863,15 +1072,29 @@ export const cancelAppointment = async (req, res) => {
       });
     }
 
-    const isHospitalAdmin = req.user?.isAdmin && req.user?.role === "Hospital Admin" && req.user?.hospitalId;
-    if (String(appoinmtent.userId) !== String(req.user.id) && !isHospitalAdmin) {
-      return res.status(403).send({ success: false, message: "You can only cancel your own appointments" });
+    const isHospitalAdmin =
+      req.user?.isAdmin &&
+      req.user?.role === "Hospital Admin" &&
+      req.user?.hospitalId;
+    if (
+      String(appoinmtent.userId) !== String(req.user.id) &&
+      !isHospitalAdmin
+    ) {
+      return res.status(403).send({
+        success: false,
+        message: "You can only cancel your own appointments",
+      });
     }
 
     appoinmtent.status = "cancel";
     appoinmtent.cancelledAt = new Date();
     const cancelActor = isHospitalAdmin ? "Hospital Admin" : "Patient";
-    pushStatusHistory(appoinmtent, "cancel", isHospitalAdmin ? "Cancelled by hospital admin" : "Cancelled by patient", cancelActor);
+    pushStatusHistory(
+      appoinmtent,
+      "cancel",
+      isHospitalAdmin ? "Cancelled by hospital admin" : "Cancelled by patient",
+      cancelActor,
+    );
     appoinmtent.appointmentHistory.push({
       event: "cancelled",
       fromDate: appoinmtent.slotDate,
@@ -879,7 +1102,10 @@ export const cancelAppointment = async (req, res) => {
       reason: "Cancelled by patient",
       actor: cancelActor,
     });
-    if (appoinmtent.paymentStatus !== "paid" && appoinmtent.paymentStatus !== "refunded") {
+    if (
+      appoinmtent.paymentStatus !== "paid" &&
+      appoinmtent.paymentStatus !== "refunded"
+    ) {
       appoinmtent.paymentStatus = "failed";
     }
     await appoinmtent.save();
@@ -896,18 +1122,17 @@ export const cancelAppointment = async (req, res) => {
       title: "Appointment cancelled by patient",
       message: `${patient?.name || "A patient"} cancelled an appointment with Dr. ${doctor?.name || "Doctor"}.`,
       priority: "high",
-      link: `/appointment-details/${appoinmtent._id}`,
+      link: `/user/appointments/${appoinmtent._id}`,
       actorName: cancelActor,
       refModel: "appointment",
       refId: appoinmtent._id,
       recipientId: appoinmtent.userId,
       recipientRole: "Patient",
       hospitalId: appoinmtent.hospitalId,
-      hospitalId: appoinmtent.hospitalId,
     });
     res.status(200).send({
       success: true,
-      message: "Appoinmtent Canceled Successfully",
+      message: "Appointment Cancelled Successfully",
     });
   } catch (error) {
     console.log(error);
@@ -925,14 +1150,19 @@ export const rescheduleAppointment = async (req, res) => {
     const { id } = req.params;
     const { slotDate, slotTime, reason = "" } = req.body;
 
-    if (!slotDateRegex.test(slotDate || "") || !slotTimeRegex.test(slotTime || "")) {
+    if (
+      !slotDateRegex.test(slotDate || "") ||
+      !slotTimeRegex.test(slotTime || "")
+    ) {
       return res.status(400).send({
         success: false,
         message: "Please select a valid appointment date and time",
       });
     }
 
-    const appointment = await appointmentModel.findOne(scopedAppointmentQuery(req, { _id: id }));
+    const appointment = await appointmentModel.findOne(
+      scopedAppointmentQuery(req, { _id: id }),
+    );
     if (!appointment) {
       return res.status(404).send({
         success: false,
@@ -940,8 +1170,14 @@ export const rescheduleAppointment = async (req, res) => {
       });
     }
 
-    const isHospitalAdmin = req.user?.isAdmin && req.user?.role === "Hospital Admin" && req.user?.hospitalId;
-    if (String(appointment.userId) !== String(req.user.id) && !isHospitalAdmin) {
+    const isHospitalAdmin =
+      req.user?.isAdmin &&
+      req.user?.role === "Hospital Admin" &&
+      req.user?.hospitalId;
+    if (
+      String(appointment.userId) !== String(req.user.id) &&
+      !isHospitalAdmin
+    ) {
       return res.status(403).send({
         success: false,
         message: "You can only reschedule your own appointments",
@@ -951,13 +1187,35 @@ export const rescheduleAppointment = async (req, res) => {
     if (["completed", "cancel", "missed"].includes(appointment.status)) {
       return res.status(400).send({
         success: false,
-        message: "Completed, cancelled, or missed appointments cannot be rescheduled",
+        message:
+          "Completed, cancelled, or missed appointments cannot be rescheduled",
+      });
+    }
+
+    const rescheduleDoctor = await doctorModel.findById(appointment.doctorId);
+    if (!rescheduleDoctor) {
+      return res
+        .status(404)
+        .send({ success: false, message: "Doctor not found" });
+    }
+
+    // Server-side real-time validation for rescheduling
+    const timeValidationError = validateSlotTime({
+      slotDate,
+      slotTime,
+      doctor: rescheduleDoctor,
+    });
+    if (timeValidationError) {
+      return res.status(400).send({
+        success: false,
+        message: timeValidationError,
       });
     }
 
     const existingSlot = await appointmentModel.findOne({
       _id: { $ne: appointment._id },
       doctorId: appointment.doctorId,
+      hospitalId: appointment.hospitalId,
       slotDate,
       slotTime,
       status: { $in: activeSlotStatuses },
@@ -975,7 +1233,7 @@ export const rescheduleAppointment = async (req, res) => {
     appointment.slotDate = slotDate;
     appointment.slotTime = slotTime;
     appointment.status = "rescheduled";
-    appointment.reminders = buildReminders(slotDate, slotTime);
+    appointment.reminders = buildReminders(slotDate, slotTime, rescheduleDoctor?.name);
     const rescheduleActor = isHospitalAdmin ? "Hospital Admin" : "Patient";
     pushStatusHistory(appointment, "rescheduled", reason, rescheduleActor);
     appointment.appointmentHistory.push({
@@ -1001,7 +1259,7 @@ export const rescheduleAppointment = async (req, res) => {
         doctor?.name || "Doctor"
       } moved from ${oldDate} at ${oldTime} to ${slotDate} at ${slotTime}.`,
       priority: "high",
-      link: `/appointment-details/${appointment._id}`,
+      link: `/user/appointments/${appointment._id}`,
       actorName: rescheduleActor,
       refModel: "appointment",
       refId: appointment._id,
@@ -1022,7 +1280,8 @@ export const rescheduleAppointment = async (req, res) => {
     if (error?.code === 11000) {
       return res.status(409).send({
         success: false,
-        message: "This slot is no longer available. Please choose another time.",
+        message:
+          "This slot is no longer available. Please choose another time.",
       });
     }
     res.status(500).send({
@@ -1055,7 +1314,10 @@ export const verifyAppointmentPayment = async (req, res) => {
       });
     }
 
-    const appointment = await appointmentModel.findOne({ _id: appointmentId, userId: req.user.id });
+    const appointment = await appointmentModel.findOne({
+      _id: appointmentId,
+      userId: req.user.id,
+    });
     if (!appointment) {
       return res.status(404).send({
         success: false,
@@ -1099,7 +1361,9 @@ export const verifyAppointmentPayment = async (req, res) => {
     await appointment.save();
     let razorpayPayment = null;
     try {
-      razorpayPayment = await razorpayRequest(`/payments/${razorpay_payment_id}`);
+      razorpayPayment = await razorpayRequest(
+        `/payments/${razorpay_payment_id}`,
+      );
     } catch (error) {
       console.log("Razorpay payment contact lookup failed:", error.message);
     }
@@ -1136,7 +1400,8 @@ export const verifyAppointmentPayment = async (req, res) => {
     if (error?.code === 11000) {
       return res.status(409).send({
         success: false,
-        message: "This slot is no longer available. Please choose another time.",
+        message:
+          "This slot is no longer available. Please choose another time.",
       });
     }
     res.status(500).send({
@@ -1151,7 +1416,9 @@ export const verifyAppointmentPayment = async (req, res) => {
 export const refundAppointmentPayment = async (req, res) => {
   try {
     const { id } = req.params;
-    const appointment = await appointmentModel.findOne(scopedAppointmentQuery(req, { _id: id }));
+    const appointment = await appointmentModel.findOne(
+      scopedAppointmentQuery(req, { _id: id }),
+    );
 
     if (!appointment) {
       return res.status(404).send({
@@ -1181,7 +1448,7 @@ export const refundAppointmentPayment = async (req, res) => {
             appointmentId: String(appointment._id),
           },
         },
-      }
+      },
     );
 
     appointment.payment = false;
@@ -1189,7 +1456,12 @@ export const refundAppointmentPayment = async (req, res) => {
     appointment.razorpayRefundId = refund.id;
     appointment.refundedAt = new Date();
     appointment.status = "cancel";
-    pushStatusHistory(appointment, "cancel", "Payment refunded by admin", "Admin");
+    pushStatusHistory(
+      appointment,
+      "cancel",
+      "Payment refunded by admin",
+      "Admin",
+    );
     appointment.appointmentHistory.push({
       event: "refunded_and_cancelled",
       fromDate: appointment.slotDate,
@@ -1242,7 +1514,7 @@ export const uploadMedicalReport = async (req, res) => {
     const type = cleanReportValue(rawType) || "report";
     const filename = cleanReportValue(rawFilename) || name;
     const mimeType = cleanReportValue(rawMimeType || getReportMimeType(url));
-    
+
     if (!name || !url) {
       return res.status(400).send({
         success: false,
@@ -1265,7 +1537,9 @@ export const uploadMedicalReport = async (req, res) => {
       });
     }
 
-    const appointment = await appointmentModel.findOne(scopedAppointmentQuery(req, { _id: id }));
+    const appointment = await appointmentModel.findOne(
+      scopedAppointmentQuery(req, { _id: id }),
+    );
     if (!appointment) {
       return res.status(404).send({
         success: false,
@@ -1289,7 +1563,9 @@ export const uploadMedicalReport = async (req, res) => {
       });
     }
 
-    const authUser = await userModel.findById(userId).select("isAdmin role hospitalId");
+    const authUser = await userModel
+      .findById(userId)
+      .select("isAdmin role hospitalId");
     const isOwner = String(appointment.userId) === String(userId);
     const isHospitalAdminForAppointment =
       authUser?.isAdmin &&
@@ -1311,7 +1587,7 @@ export const uploadMedicalReport = async (req, res) => {
       filename,
       mimeType,
       size: reportSize || undefined,
-      uploadedAt: new Date()
+      uploadedAt: new Date(),
     });
 
     await appointment.save();
@@ -1319,7 +1595,7 @@ export const uploadMedicalReport = async (req, res) => {
     res.status(200).send({
       success: true,
       message: "Report uploaded successfully",
-      appointment
+      appointment,
     });
   } catch (error) {
     console.log(error);
@@ -1335,7 +1611,9 @@ export const addDoctorNotes = async (req, res) => {
     const { id } = req.params;
     const { diagnosis, prescription, medicalNotes, followUpAdvice } = req.body;
 
-    const appointment = await appointmentModel.findOne(scopedAppointmentQuery(req, { _id: id }));
+    const appointment = await appointmentModel.findOne(
+      scopedAppointmentQuery(req, { _id: id }),
+    );
     if (!appointment) {
       return res.status(404).send({
         success: false,
@@ -1346,14 +1624,15 @@ export const addDoctorNotes = async (req, res) => {
     if (diagnosis !== undefined) appointment.diagnosis = diagnosis;
     if (prescription !== undefined) appointment.prescription = prescription;
     if (medicalNotes !== undefined) appointment.medicalNotes = medicalNotes;
-    if (followUpAdvice !== undefined) appointment.followUpAdvice = followUpAdvice;
+    if (followUpAdvice !== undefined)
+      appointment.followUpAdvice = followUpAdvice;
 
     await appointment.save();
 
     res.status(200).send({
       success: true,
       message: "Doctor notes saved successfully",
-      appointment
+      appointment,
     });
   } catch (error) {
     console.log(error);

@@ -22,7 +22,8 @@ export const defaultHospitals = [
     slug: "anand-hospital",
     logo: photo("photo-1586773860418-d37222d8fce3"),
     coverImage: photo("photo-1519494026892-80bbd2d6fd0d"),
-    about: "A full-service multispeciality hospital focused on coordinated outpatient care, diagnostics, emergency response, and planned surgeries.",
+    about:
+      "A full-service multispeciality hospital focused on coordinated outpatient care, diagnostics, emergency response, and planned surgeries.",
     location: {
       address: "Riverfront Road, Ahmedabad, Gujarat 380009",
       mapsUrl: "https://maps.google.com/?q=Anand+Hospital+Ahmedabad",
@@ -35,8 +36,14 @@ export const defaultHospitals = [
       email: "care@anandhospital.demo",
     },
     departments,
-    gallery: [photo("photo-1538108149393-fbbd81895907"), photo("photo-1512678080530-7760d81faba6")],
-    hospitalImages: [photo("photo-1586773860418-d37222d8fce3"), photo("photo-1519494026892-80bbd2d6fd0d")],
+    gallery: [
+      photo("photo-1538108149393-fbbd81895907"),
+      photo("photo-1512678080530-7760d81faba6"),
+    ],
+    hospitalImages: [
+      photo("photo-1586773860418-d37222d8fce3"),
+      photo("photo-1519494026892-80bbd2d6fd0d"),
+    ],
     opdTimings: "Mon - Sat, 08:00 AM - 08:00 PM",
     rating: 4.8,
     reviewCount: 428,
@@ -46,7 +53,8 @@ export const defaultHospitals = [
     slug: "apollo-hospital",
     logo: photo("photo-1526256262350-7da7584cf5eb"),
     coverImage: photo("photo-1551190822-a9333d879b1f"),
-    about: "Advanced tertiary care hospital with strong cardiac, neuro, orthopedic, pediatric, and emergency care programs.",
+    about:
+      "Advanced tertiary care hospital with strong cardiac, neuro, orthopedic, pediatric, and emergency care programs.",
     location: {
       address: "Bhat GIDC Estate, Gandhinagar Road, Ahmedabad",
       mapsUrl: "https://maps.google.com/?q=Apollo+Hospital+Ahmedabad",
@@ -59,8 +67,14 @@ export const defaultHospitals = [
       email: "reception@apollohospital.demo",
     },
     departments,
-    gallery: [photo("photo-1505751172876-fa1923c5c528"), photo("photo-1581595220892-b0739db3ba8c")],
-    hospitalImages: [photo("photo-1551190822-a9333d879b1f"), photo("photo-1505751172876-fa1923c5c528")],
+    gallery: [
+      photo("photo-1505751172876-fa1923c5c528"),
+      photo("photo-1581595220892-b0739db3ba8c"),
+    ],
+    hospitalImages: [
+      photo("photo-1551190822-a9333d879b1f"),
+      photo("photo-1505751172876-fa1923c5c528"),
+    ],
     opdTimings: "Mon - Sun, 09:00 AM - 07:00 PM",
     rating: 4.7,
     reviewCount: 389,
@@ -70,7 +84,8 @@ export const defaultHospitals = [
     slug: "sterling-hospital",
     logo: photo("photo-1504813184591-01572f98c85f"),
     coverImage: photo("photo-1587351021759-3e566b6af7cc"),
-    about: "Premium multispeciality hospital for outpatient consultation, intensive care, surgical care, and preventive health services.",
+    about:
+      "Premium multispeciality hospital for outpatient consultation, intensive care, surgical care, and preventive health services.",
     location: {
       address: "Memnagar, Ahmedabad, Gujarat 380052",
       mapsUrl: "https://maps.google.com/?q=Sterling+Hospital+Ahmedabad",
@@ -83,8 +98,14 @@ export const defaultHospitals = [
       email: "frontdesk@sterlinghospital.demo",
     },
     departments,
-    gallery: [photo("photo-1579684385127-1ef15d508118"), photo("photo-1579154204601-01588f351e67")],
-    hospitalImages: [photo("photo-1587351021759-3e566b6af7cc"), photo("photo-1579684385127-1ef15d508118")],
+    gallery: [
+      photo("photo-1579684385127-1ef15d508118"),
+      photo("photo-1579154204601-01588f351e67"),
+    ],
+    hospitalImages: [
+      photo("photo-1587351021759-3e566b6af7cc"),
+      photo("photo-1579684385127-1ef15d508118"),
+    ],
     opdTimings: "Mon - Sat, 08:30 AM - 06:30 PM",
     rating: 4.6,
     reviewCount: 315,
@@ -94,7 +115,8 @@ export const defaultHospitals = [
     slug: "sunshine-hospital",
     logo: photo("photo-1584982751601-97dcc096659c"),
     coverImage: photo("photo-1582719471384-894fbb16e074"),
-    about: "Family-focused hospital with strong pediatric, dental, dermatology, general medicine, and wellness outpatient services.",
+    about:
+      "Family-focused hospital with strong pediatric, dental, dermatology, general medicine, and wellness outpatient services.",
     location: {
       address: "Prahlad Nagar, Ahmedabad, Gujarat 380015",
       mapsUrl: "https://maps.google.com/?q=Sunshine+Hospital+Ahmedabad",
@@ -107,8 +129,14 @@ export const defaultHospitals = [
       email: "hello@sunshinehospital.demo",
     },
     departments,
-    gallery: [photo("photo-1550831107-1553da8c8464"), photo("photo-1576091160399-112ba8d25d1d")],
-    hospitalImages: [photo("photo-1582719471384-894fbb16e074"), photo("photo-1550831107-1553da8c8464")],
+    gallery: [
+      photo("photo-1550831107-1553da8c8464"),
+      photo("photo-1576091160399-112ba8d25d1d"),
+    ],
+    hospitalImages: [
+      photo("photo-1582719471384-894fbb16e074"),
+      photo("photo-1550831107-1553da8c8464"),
+    ],
     opdTimings: "Mon - Sun, 10:00 AM - 08:00 PM",
     rating: 4.5,
     reviewCount: 244,
@@ -118,7 +146,8 @@ export const defaultHospitals = [
     slug: "metro-hospital",
     logo: photo("photo-1516549655169-df83a0774514"),
     coverImage: photo("photo-1538108149393-fbbd81895907"),
-    about: "Urban care center combining OPD, urgent care, diagnostics, ICU support, and modular surgical services.",
+    about:
+      "Urban care center combining OPD, urgent care, diagnostics, ICU support, and modular surgical services.",
     location: {
       address: "Navrangpura, Ahmedabad, Gujarat 380009",
       mapsUrl: "https://maps.google.com/?q=Metro+Hospital+Ahmedabad",
@@ -131,8 +160,14 @@ export const defaultHospitals = [
       email: "support@metrohospital.demo",
     },
     departments,
-    gallery: [photo("photo-1576091160550-2173dba999ef"), photo("photo-1581594693702-fbdc51b2763b")],
-    hospitalImages: [photo("photo-1538108149393-fbbd81895907"), photo("photo-1576091160550-2173dba999ef")],
+    gallery: [
+      photo("photo-1576091160550-2173dba999ef"),
+      photo("photo-1581594693702-fbdc51b2763b"),
+    ],
+    hospitalImages: [
+      photo("photo-1538108149393-fbbd81895907"),
+      photo("photo-1576091160550-2173dba999ef"),
+    ],
     opdTimings: "Mon - Sat, 07:30 AM - 09:00 PM",
     rating: 4.6,
     reviewCount: 286,
@@ -142,7 +177,8 @@ export const defaultHospitals = [
     slug: "city-care-hospital",
     logo: photo("photo-1530497610245-94d3c16cda28"),
     coverImage: photo("photo-1519494080410-f9aa8f52f2e1"),
-    about: "Accessible multispeciality hospital offering general medicine, surgery, emergency, OPD, and long-term patient follow-up.",
+    about:
+      "Accessible multispeciality hospital offering general medicine, surgery, emergency, OPD, and long-term patient follow-up.",
     location: {
       address: "Bodakdev, Ahmedabad, Gujarat 380054",
       mapsUrl: "https://maps.google.com/?q=City+Care+Hospital+Ahmedabad",
@@ -155,8 +191,14 @@ export const defaultHospitals = [
       email: "care@citycarehospital.demo",
     },
     departments,
-    gallery: [photo("photo-1551076805-e1869033e561"), photo("photo-1560582861-45078880e48e")],
-    hospitalImages: [photo("photo-1519494080410-f9aa8f52f2e1"), photo("photo-1551076805-e1869033e561")],
+    gallery: [
+      photo("photo-1551076805-e1869033e561"),
+      photo("photo-1560582861-45078880e48e"),
+    ],
+    hospitalImages: [
+      photo("photo-1519494080410-f9aa8f52f2e1"),
+      photo("photo-1551076805-e1869033e561"),
+    ],
     opdTimings: "Mon - Sat, 09:00 AM - 07:30 PM",
     rating: 4.4,
     reviewCount: 201,
@@ -166,7 +208,8 @@ export const defaultHospitals = [
     slug: "careplus-hospital",
     logo: photo("photo-1551076805-e1869033e561"),
     coverImage: photo("photo-1512678080530-7760d81faba6"),
-    about: "A modern patient-first hospital with coordinated specialist care, diagnostics, preventive health, and emergency support.",
+    about:
+      "A modern patient-first hospital with coordinated specialist care, diagnostics, preventive health, and emergency support.",
     location: {
       address: "Science City Road, Ahmedabad, Gujarat 380060",
       mapsUrl: "https://maps.google.com/?q=CarePlus+Hospital+Ahmedabad",
@@ -179,8 +222,14 @@ export const defaultHospitals = [
       email: "care@careplushospital.demo",
     },
     departments,
-    gallery: [photo("photo-1519494080410-f9aa8f52f2e1"), photo("photo-1505751172876-fa1923c5c528")],
-    hospitalImages: [photo("photo-1512678080530-7760d81faba6"), photo("photo-1551076805-e1869033e561")],
+    gallery: [
+      photo("photo-1519494080410-f9aa8f52f2e1"),
+      photo("photo-1505751172876-fa1923c5c528"),
+    ],
+    hospitalImages: [
+      photo("photo-1512678080530-7760d81faba6"),
+      photo("photo-1551076805-e1869033e561"),
+    ],
     opdTimings: "Mon - Sun, 08:00 AM - 08:00 PM",
     rating: 4.6,
     reviewCount: 176,
@@ -190,10 +239,28 @@ export const defaultHospitals = [
   beds: [180, 260, 210, 140, 175, 130, 155][index] || 120,
   icuBeds: [32, 48, 36, 18, 24, 16, 22][index] || 20,
   emergencyFacility: true,
+  services: [
+    "24x7 Emergency",
+    "OPD Consultation",
+    "Diagnostics",
+    "ICU Care",
+    "Pharmacy",
+    "Ambulance",
+  ],
+  contact: {
+    ...hospital.contact,
+    website: `https://${hospital.slug}.demo`,
+  },
   facilitiesInfo: {
     ambulance: true,
     icu: true,
     operationTheatre: true,
-    facilities: ["24x7 Pharmacy", "Diagnostics", "Insurance Desk", "Digital Reports", "Patient Lounge"],
+    facilities: [
+      "24x7 Pharmacy",
+      "Diagnostics",
+      "Insurance Desk",
+      "Digital Reports",
+      "Patient Lounge",
+    ],
   },
 }));

@@ -7,6 +7,7 @@ import { reset } from "../../redux/slice/authSlice";
 import { login } from "../../redux/actions/authActions";
 import { FaEye, FaEyeSlash, FaLock, FaUserShield } from "react-icons/fa";
 import ForgotPasswordModal from "../../components/common/ForgotPasswordModal";
+import GoogleSignInButton from "../../components/common/GoogleSignInButton";
 
 const Login = () => {
   const [email, setEmail] = useState(localStorage.getItem("patientRememberEmail") || "");
@@ -84,7 +85,7 @@ const Login = () => {
             <FaUserShield />
           </div>
           <span className="eyebrow">Secure patient access</span>
-          <h1>Anand Hospital Portal</h1>
+          <h1>HealPoint Patient Portal</h1>
           <p>Sign in to manage your appointments and profile.</p>
 
           <div className="form-group">
@@ -139,6 +140,12 @@ const Login = () => {
           <button className="btn btn-primary login-submit" onClick={handleSubmit} disabled={loading}>
             {loading ? <span className="spinner" /> : "Login securely"}
           </button>
+
+          <div className="google-divider">
+            <span>or</span>
+          </div>
+          <GoogleSignInButton />
+
           <p className="mt-3">
             Not a patient ? <NavLink to="/register">Register here!</NavLink>
           </p>

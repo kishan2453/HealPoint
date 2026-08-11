@@ -1,12 +1,12 @@
 :root {
-  --admin-primary: #2563EB;
-  --admin-primary-dark: #1D4ED8;
-  --admin-soft: #DBEAFE;
-  --admin-bg: #F8FAFC;
-  --admin-surface: #FFFFFF;
-  --admin-ink: #0F172A;
-  --admin-muted: #64748B;
-  --admin-border: #E2E8F0;
+  --admin-primary: #2563eb;
+  --admin-primary-dark: #1d4ed8;
+  --admin-soft: #dbeafe;
+  --admin-bg: #f8fafc;
+  --admin-surface: #ffffff;
+  --admin-ink: #0f172a;
+  --admin-muted: #64748b;
+  --admin-border: #e2e8f0;
   --admin-radius: 12px;
   --admin-card-radius: 18px;
   --admin-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
@@ -247,11 +247,21 @@
   cursor: pointer;
 }
 
-.verification-action.approve { background: #16a34a; }
-.verification-action.reject { background: #dc2626; }
-.verification-action.correction { background: #d97706; }
-.verification-action.suspend { background: #7c3aed; }
-.verification-action.block { background: #111827; }
+.verification-action.approve {
+  background: #16a34a;
+}
+.verification-action.reject {
+  background: #dc2626;
+}
+.verification-action.correction {
+  background: #d97706;
+}
+.verification-action.suspend {
+  background: #7c3aed;
+}
+.verification-action.block {
+  background: #111827;
+}
 
 .verification-history {
   display: grid;
@@ -328,7 +338,14 @@ body,
 .admin-content {
   color: var(--admin-ink) !important;
   background: var(--admin-bg) !important;
-  font-family: "Manrope", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-family:
+    "Manrope",
+    "Inter",
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif !important;
 }
 
 .admin-sidebar {
@@ -393,10 +410,10 @@ body,
 .metric-icon,
 .notification-icon,
 .review-avatar-fallback {
-  border: 1px solid #DBEAFE !important;
+  border: 1px solid #dbeafe !important;
   border-radius: 14px !important;
   color: var(--admin-primary) !important;
-  background: #EFF6FF !important;
+  background: #eff6ff !important;
   box-shadow: none !important;
 }
 
@@ -433,14 +450,18 @@ body,
   background: transparent !important;
   box-shadow: none !important;
   font-weight: 850 !important;
-  transition: transform 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease !important;
+  transition:
+    transform 0.22s ease,
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease !important;
 }
 
 .nav .nav-link:hover,
 .nav .nav-link.active {
   color: var(--admin-primary) !important;
-  border-color: #DBEAFE !important;
-  background: #EFF6FF !important;
+  border-color: #dbeafe !important;
+  background: #eff6ff !important;
   transform: translateX(3px) !important;
 }
 
@@ -460,12 +481,15 @@ body,
   padding: 10px 16px !important;
   border: 1px solid var(--admin-primary) !important;
   border-radius: 12px !important;
-  color: #FFFFFF !important;
+  color: #ffffff !important;
   background: var(--admin-primary) !important;
   box-shadow: 0 12px 24px rgba(37, 99, 235, 0.16) !important;
   font-weight: 900 !important;
   white-space: nowrap;
-  transition: transform 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease !important;
+  transition:
+    transform 0.22s ease,
+    box-shadow 0.22s ease,
+    background-color 0.22s ease !important;
 }
 
 .admin-logout {
@@ -476,7 +500,7 @@ body,
 .admin-logout:hover,
 .btn-primary:hover,
 .btn-success:hover {
-  color: #FFFFFF !important;
+  color: #ffffff !important;
   background: var(--admin-primary-dark) !important;
   box-shadow: 0 16px 30px rgba(37, 99, 235, 0.22) !important;
   transform: translateY(-2px) !important;
@@ -491,10 +515,15 @@ body,
   border: 1px solid var(--admin-border) !important;
   border-radius: 12px !important;
   color: var(--admin-ink) !important;
-  background: #FFFFFF !important;
+  background: #ffffff !important;
   box-shadow: none !important;
   font-weight: 900 !important;
-  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease, background-color 0.22s ease, color 0.22s ease !important;
+  transition:
+    transform 0.22s ease,
+    box-shadow 0.22s ease,
+    border-color 0.22s ease,
+    background-color 0.22s ease,
+    color 0.22s ease !important;
 }
 
 .btn-light:hover,
@@ -502,23 +531,23 @@ body,
 .btn-danger:hover,
 .icon-btn:hover,
 .segmented-control button:hover {
-  border-color: #BFDBFE !important;
+  border-color: #bfdbfe !important;
   color: var(--admin-primary) !important;
-  background: #EFF6FF !important;
+  background: #eff6ff !important;
   box-shadow: 0 10px 22px rgba(37, 99, 235, 0.1) !important;
   transform: translateY(-2px) !important;
 }
 
 .btn-danger {
-  color: #B91C1C !important;
-  border-color: #FECACA !important;
-  background: #FEF2F2 !important;
+  color: #b91c1c !important;
+  border-color: #fecaca !important;
+  background: #fef2f2 !important;
 }
 
 .btn-warning {
-  color: #92400E !important;
-  border-color: #FDE68A !important;
-  background: #FFFBEB !important;
+  color: #92400e !important;
+  border-color: #fde68a !important;
+  background: #fffbeb !important;
 }
 
 .page-intro,
@@ -526,26 +555,33 @@ body,
 .earnings-hero,
 .notifications-hero {
   background:
-    linear-gradient(180deg, rgba(219, 234, 254, 0.44), rgba(255, 255, 255, 0.98)),
-    #FFFFFF !important;
+    linear-gradient(
+      180deg,
+      rgba(219, 234, 254, 0.44),
+      rgba(255, 255, 255, 0.98)
+    ),
+    #ffffff !important;
 }
 
 .eyebrow {
-  border: 1px solid #DBEAFE !important;
+  border: 1px solid #dbeafe !important;
   color: var(--admin-primary) !important;
-  background: #EFF6FF !important;
+  background: #eff6ff !important;
 }
 
 .metric-card,
 .panel-card,
 .review-admin-card {
-  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease !important;
+  transition:
+    transform 0.22s ease,
+    box-shadow 0.22s ease,
+    border-color 0.22s ease !important;
 }
 
 .metric-card:hover,
 .panel-card:hover,
 .review-admin-card:hover {
-  border-color: #BFDBFE !important;
+  border-color: #bfdbfe !important;
   box-shadow: var(--admin-shadow-hover) !important;
   transform: translateY(-3px) !important;
 }
@@ -558,7 +594,7 @@ textarea,
   border: 1px solid var(--admin-border) !important;
   border-radius: 12px !important;
   color: var(--admin-ink) !important;
-  background: #FFFFFF !important;
+  background: #ffffff !important;
 }
 
 input:focus,
@@ -579,25 +615,25 @@ textarea:focus,
 
 .table thead th {
   color: #334155 !important;
-  background: #F8FAFC !important;
+  background: #f8fafc !important;
   border-bottom: 1px solid var(--admin-border) !important;
 }
 
 .table tbody td,
 .table tbody th {
   color: var(--admin-ink) !important;
-  background: #FFFFFF !important;
+  background: #ffffff !important;
   border-top: 1px solid var(--admin-border) !important;
 }
 
 .table tbody tr:nth-child(even) td,
 .table tbody tr:nth-child(even) th {
-  background: #F8FAFC !important;
+  background: #f8fafc !important;
 }
 
 .table tbody tr:hover td,
 .table tbody tr:hover th {
-  background: #EFF6FF !important;
+  background: #eff6ff !important;
 }
 
 /* True final override: topbar/sidebar action buttons share Logout styling. */
@@ -618,7 +654,12 @@ body[data-theme] .admin-shell .admin-action-button {
   line-height: 1 !important;
   white-space: nowrap !important;
   cursor: pointer !important;
-  transition: transform 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease !important;
+  transition:
+    transform 0.22s ease,
+    box-shadow 0.22s ease,
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease !important;
 }
 
 .admin-shell .admin-action-button:hover,
@@ -1169,7 +1210,12 @@ body[data-theme] .admin-shell .admin-action-button {
   line-height: 1 !important;
   white-space: nowrap !important;
   cursor: pointer !important;
-  transition: transform 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease !important;
+  transition:
+    transform 0.22s ease,
+    box-shadow 0.22s ease,
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease !important;
 }
 
 .admin-shell .admin-action-button:hover,
@@ -1313,7 +1359,12 @@ body[data-theme] .admin-shell .admin-action-button {
   line-height: 1 !important;
   white-space: nowrap !important;
   cursor: pointer !important;
-  transition: transform 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease !important;
+  transition:
+    transform 0.22s ease,
+    box-shadow 0.22s ease,
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease !important;
 }
 
 .admin-shell .admin-action-button:hover,
@@ -1459,7 +1510,7 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
 }
 
 .smooth-chart-shell circle {
-  fill: #FFFFFF !important;
+  fill: #ffffff !important;
   stroke: var(--admin-primary) !important;
 }
 
@@ -1482,15 +1533,15 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
   width: fit-content;
   margin: 4px 0 12px !important;
   padding: 7px 10px;
-  border: 1px solid #DBEAFE;
+  border: 1px solid #dbeafe;
   border-radius: 999px;
   color: var(--admin-primary) !important;
-  background: #EFF6FF;
+  background: #eff6ff;
   font-weight: 900 !important;
 }
 
 .review-stars .filled {
-  color: #2563EB !important;
+  color: #2563eb !important;
 }
 
 @media (max-width: 1100px) {
@@ -1576,7 +1627,7 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
   padding: 12px;
   border: 1px solid var(--admin-border);
   border-radius: 16px;
-  background: #FFFFFF;
+  background: #ffffff;
   box-shadow: 0 18px 44px rgba(15, 23, 42, 0.12);
 }
 
@@ -1591,7 +1642,7 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
   align-items: center;
   padding: 10px;
   border-radius: 12px;
-  background: #F8FAFC;
+  background: #f8fafc;
 }
 
 .profile-dropdown-head svg {
@@ -1617,12 +1668,15 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
   width: 100%;
   border: 1px solid var(--admin-primary);
   border-radius: 12px;
-  color: #FFFFFF;
+  color: #ffffff;
   background: var(--admin-primary);
   box-shadow: 0 12px 24px rgba(37, 99, 235, 0.16);
   font-weight: 900;
   cursor: pointer;
-  transition: transform 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
+  transition:
+    transform 0.22s ease,
+    box-shadow 0.22s ease,
+    background-color 0.22s ease;
 }
 
 .profile-dropdown button:hover {
@@ -1674,7 +1728,7 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
   padding: 10px 16px !important;
   border: 1px solid var(--admin-primary) !important;
   border-radius: 12px !important;
-  color: #FFFFFF !important;
+  color: #ffffff !important;
   background: var(--admin-primary) !important;
   box-shadow: 0 12px 24px rgba(37, 99, 235, 0.16) !important;
   font-weight: 900 !important;
@@ -1682,7 +1736,11 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
   letter-spacing: 0 !important;
   white-space: nowrap !important;
   cursor: pointer !important;
-  transition: transform 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease, border-color 0.22s ease !important;
+  transition:
+    transform 0.22s ease,
+    box-shadow 0.22s ease,
+    background-color 0.22s ease,
+    border-color 0.22s ease !important;
 }
 
 .admin-shell button:hover,
@@ -1697,7 +1755,7 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
 .admin-shell .admin-logout:hover,
 .admin-shell .admin-topbar-logout:hover {
   border-color: var(--admin-primary-dark) !important;
-  color: #FFFFFF !important;
+  color: #ffffff !important;
   background: var(--admin-primary-dark) !important;
   box-shadow: 0 16px 30px rgba(37, 99, 235, 0.22) !important;
   transform: translateY(-2px) !important;
@@ -1719,8 +1777,8 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
 .admin-shell .nav .nav-link:hover,
 .admin-shell .nav .nav-link.active {
   color: var(--admin-primary) !important;
-  border-color: #DBEAFE !important;
-  background: #EFF6FF !important;
+  border-color: #dbeafe !important;
+  background: #eff6ff !important;
   box-shadow: none !important;
 }
 
@@ -1732,16 +1790,16 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
   display: grid !important;
   justify-content: start !important;
   grid-template-columns: 20px minmax(0, 1fr) 14px;
-  color: #0F172A !important;
+  color: #0f172a !important;
   border-color: var(--admin-border) !important;
-  background: #FFFFFF !important;
+  background: #ffffff !important;
   box-shadow: var(--admin-shadow) !important;
 }
 
 .admin-shell .profile-trigger:hover {
-  color: #0F172A !important;
-  border-color: #BFDBFE !important;
-  background: #FFFFFF !important;
+  color: #0f172a !important;
+  border-color: #bfdbfe !important;
+  background: #ffffff !important;
   box-shadow: var(--admin-shadow-hover) !important;
 }
 
@@ -1775,7 +1833,7 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
   overflow: hidden;
   border: 1px solid var(--admin-border);
   border-radius: 16px;
-  background: #FFFFFF;
+  background: #ffffff;
   box-shadow: 0 22px 54px rgba(15, 23, 42, 0.14);
 }
 
@@ -1790,7 +1848,7 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
   justify-content: space-between;
   padding: 14px;
   border-bottom: 1px solid var(--admin-border);
-  background: #F8FAFC;
+  background: #f8fafc;
 }
 
 .notification-dropdown-head strong,
@@ -1827,18 +1885,18 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
   min-height: auto !important;
   padding: 12px 14px !important;
   border: 0 !important;
-  border-bottom: 1px solid #E2E8F0 !important;
+  border-bottom: 1px solid #e2e8f0 !important;
   border-radius: 0 !important;
-  color: #0F172A !important;
-  background: #FFFFFF !important;
+  color: #0f172a !important;
+  background: #ffffff !important;
   box-shadow: none !important;
   text-align: left;
   white-space: normal !important;
 }
 
 .admin-shell .notification-dropdown-item:hover {
-  color: #0F172A !important;
-  background: #EFF6FF !important;
+  color: #0f172a !important;
+  background: #eff6ff !important;
   box-shadow: none !important;
   transform: none !important;
 }
@@ -1849,13 +1907,13 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
   width: 38px;
   height: 38px;
   border-radius: 12px;
-  color: #2563EB;
-  background: #EFF6FF;
+  color: #2563eb;
+  background: #eff6ff;
 }
 
 .notification-dropdown-item.unread > span {
-  color: #FFFFFF;
-  background: #2563EB;
+  color: #ffffff;
+  background: #2563eb;
 }
 
 .notification-dropdown-item strong,
@@ -1868,12 +1926,12 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
 
 .notification-dropdown-item strong {
   margin-bottom: 4px;
-  color: #0F172A;
+  color: #0f172a;
 }
 
 .notification-dropdown-item small {
   display: -webkit-box;
-  color: #64748B;
+  color: #64748b;
   font-size: 0.8rem;
   font-weight: 750;
   -webkit-line-clamp: 2;
@@ -1882,7 +1940,7 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
 
 .notification-dropdown-item em {
   margin-top: 6px;
-  color: #2563EB;
+  color: #2563eb;
   font-size: 0.72rem;
   font-style: normal;
   font-weight: 900;
@@ -1917,35 +1975,48 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
 .admin-login-page {
   min-height: 100vh !important;
   background:
-    radial-gradient(circle at 12% 8%, rgba(37, 99, 235, 0.18), transparent 26rem),
-    radial-gradient(circle at 84% 10%, rgba(6, 182, 212, 0.16), transparent 28rem),
-    linear-gradient(135deg, #020617 0%, #0F172A 54%, #111827 100%) !important;
+    radial-gradient(
+      circle at 12% 8%,
+      rgba(37, 99, 235, 0.18),
+      transparent 26rem
+    ),
+    radial-gradient(
+      circle at 84% 10%,
+      rgba(6, 182, 212, 0.16),
+      transparent 28rem
+    ),
+    linear-gradient(135deg, #020617 0%, #0f172a 54%, #111827 100%) !important;
 }
 
 .admin-login-card {
   border: 1px solid rgba(96, 165, 250, 0.22) !important;
-  color: #F8FAFC !important;
-  background:
-    linear-gradient(145deg, rgba(15, 23, 42, 0.96), rgba(17, 34, 64, 0.92)) !important;
-  box-shadow: 0 26px 74px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(59, 130, 246, 0.08) !important;
+  color: #f8fafc !important;
+  background: linear-gradient(
+    145deg,
+    rgba(15, 23, 42, 0.96),
+    rgba(17, 34, 64, 0.92)
+  ) !important;
+  box-shadow:
+    0 26px 74px rgba(0, 0, 0, 0.42),
+    0 0 0 1px rgba(59, 130, 246, 0.08) !important;
   backdrop-filter: blur(22px) saturate(1.08) !important;
 }
 
 .admin-login-card h1,
 .admin-login-card .form-label {
-  color: #FFFFFF !important;
+  color: #ffffff !important;
 }
 
 .admin-login-card p,
 .admin-login-card small,
 .admin-login-card label {
-  color: #CBD5E1 !important;
+  color: #cbd5e1 !important;
 }
 
 .admin-login-card .eyebrow,
 .admin-login-card .login-helper,
 .admin-login-card .login-options button {
-  color: #7DD3FC !important;
+  color: #7dd3fc !important;
 }
 
 .admin-login-card .form-control,
@@ -1953,9 +2024,11 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
   min-height: 48px !important;
   border: 1px solid rgba(96, 165, 250, 0.28) !important;
   border-radius: 12px !important;
-  color: #FFFFFF !important;
-  background: #07111F !important;
-  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.7), 0 0 0 rgba(37, 99, 235, 0) !important;
+  color: #ffffff !important;
+  background: #07111f !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(15, 23, 42, 0.7),
+    0 0 0 rgba(37, 99, 235, 0) !important;
 }
 
 .admin-login-card .form-control {
@@ -1975,7 +2048,7 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
   min-width: 0;
   min-height: 46px !important;
   border: 0 !important;
-  color: #FFFFFF !important;
+  color: #ffffff !important;
   background: transparent !important;
   box-shadow: none !important;
   outline: 0 !important;
@@ -1983,18 +2056,20 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
 
 .admin-login-card .form-control::placeholder,
 .admin-login-card .password-field input::placeholder {
-  color: #94A3B8 !important;
+  color: #94a3b8 !important;
   opacity: 1 !important;
 }
 
 .admin-login-card .form-control:focus,
 .admin-login-card .password-field:focus-within {
-  border-color: #38BDF8 !important;
-  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.14), 0 0 28px rgba(37, 99, 235, 0.18) !important;
+  border-color: #38bdf8 !important;
+  box-shadow:
+    0 0 0 4px rgba(56, 189, 248, 0.14),
+    0 0 28px rgba(37, 99, 235, 0.18) !important;
 }
 
 .admin-login-card .password-field > svg {
-  color: #7DD3FC !important;
+  color: #7dd3fc !important;
 }
 
 .admin-login-card .password-field button {
@@ -2006,14 +2081,14 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
   padding: 0 !important;
   border: 1px solid rgba(125, 211, 252, 0.18) !important;
   border-radius: 10px !important;
-  color: #E0F2FE !important;
+  color: #e0f2fe !important;
   background: rgba(15, 23, 42, 0.64) !important;
   box-shadow: none !important;
 }
 
 .admin-login-card .password-field button:hover {
   border-color: rgba(125, 211, 252, 0.42) !important;
-  color: #FFFFFF !important;
+  color: #ffffff !important;
   background: rgba(37, 99, 235, 0.28) !important;
   transform: translateY(-1px) !important;
 }
@@ -2025,9 +2100,16 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
   min-height: 48px !important;
   border: 1px solid rgba(125, 211, 252, 0.24) !important;
   border-radius: 12px !important;
-  color: #FFFFFF !important;
-  background: linear-gradient(135deg, #2563EB 0%, #06B6D4 54%, #14B8A6 100%) !important;
-  box-shadow: 0 16px 34px rgba(37, 99, 235, 0.28), 0 0 30px rgba(6, 182, 212, 0.12) !important;
+  color: #ffffff !important;
+  background: linear-gradient(
+    135deg,
+    #2563eb 0%,
+    #06b6d4 54%,
+    #3b82f6 100%
+  ) !important;
+  box-shadow:
+    0 16px 34px rgba(37, 99, 235, 0.28),
+    0 0 30px rgba(6, 182, 212, 0.12) !important;
   font-weight: 950 !important;
 }
 
@@ -2035,9 +2117,16 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
 .admin-login-card .btn.login-submit:hover,
 .admin-login-card .btn-primary.login-submit:hover {
   border-color: rgba(224, 242, 254, 0.42) !important;
-  color: #FFFFFF !important;
-  background: linear-gradient(135deg, #1D4ED8 0%, #0891B2 54%, #0F766E 100%) !important;
-  box-shadow: 0 20px 42px rgba(37, 99, 235, 0.34), 0 0 36px rgba(6, 182, 212, 0.18) !important;
+  color: #ffffff !important;
+  background: linear-gradient(
+    135deg,
+    #1d4ed8 0%,
+    #0891b2 54%,
+    #2563eb 100%
+  ) !important;
+  box-shadow:
+    0 20px 42px rgba(37, 99, 235, 0.34),
+    0 0 36px rgba(6, 182, 212, 0.18) !important;
   transform: translateY(-2px) !important;
 }
 
@@ -2054,7 +2143,7 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
   align-items: center !important;
   gap: 9px !important;
   margin: 0 !important;
-  color: #CBD5E1 !important;
+  color: #cbd5e1 !important;
   font-weight: 850 !important;
 }
 
@@ -2062,7 +2151,7 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
   width: 17px !important;
   height: 17px !important;
   min-height: 17px !important;
-  accent-color: #38BDF8;
+  accent-color: #38bdf8;
   cursor: pointer;
 }
 
@@ -2070,14 +2159,14 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
   min-height: auto !important;
   padding: 0 !important;
   border: 0 !important;
-  color: #7DD3FC !important;
+  color: #7dd3fc !important;
   background: transparent !important;
   box-shadow: none !important;
   font-weight: 900 !important;
 }
 
 .admin-login-card .login-options button:hover {
-  color: #E0F2FE !important;
+  color: #e0f2fe !important;
   background: transparent !important;
   box-shadow: none !important;
   text-decoration: underline;
@@ -2103,27 +2192,27 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
   place-items: center;
   align-content: center;
   gap: 7px;
-  border: 1px solid #BFDBFE;
+  border: 1px solid #bfdbfe;
   border-radius: 8px;
-  color: #0F172A;
-  background: #FFFFFF;
+  color: #0f172a;
+  background: #ffffff;
   box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
 }
 
 .review-hero-score svg {
-  color: #F59E0B;
+  color: #f59e0b;
   font-size: 1.35rem;
 }
 
 .review-hero-score strong {
-  color: #0F172A;
+  color: #0f172a;
   font-size: 2rem;
   font-weight: 950;
   line-height: 1;
 }
 
 .review-hero-score span {
-  color: #64748B;
+  color: #64748b;
   font-size: 0.78rem;
   font-weight: 900;
   text-transform: uppercase;
@@ -2139,7 +2228,7 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
 .review-stat-card {
   min-height: 142px;
   padding: 16px !important;
-  border-left: 4px solid #2563EB !important;
+  border-left: 4px solid #2563eb !important;
 }
 
 .review-stat-card .metric-icon {
@@ -2266,27 +2355,27 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
   max-width: 100%;
   overflow: hidden;
   color: #075985 !important;
-  border: 1px solid #BAE6FD;
-  background: #E0F2FE;
+  border: 1px solid #bae6fd;
+  background: #e0f2fe;
   text-overflow: ellipsis;
 }
 
 .review-rating-badge {
-  color: #92400E;
-  border: 1px solid #FDE68A;
-  background: #FFFBEB;
+  color: #92400e;
+  border: 1px solid #fde68a;
+  background: #fffbeb;
 }
 
 .review-stars {
   display: flex;
   align-items: center;
   gap: 5px;
-  color: #CBD5E1;
+  color: #cbd5e1;
   font-size: 1rem;
 }
 
 .review-stars .filled {
-  color: #F59E0B !important;
+  color: #f59e0b !important;
 }
 
 .review-copy {
@@ -2294,9 +2383,9 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
   gap: 7px;
   min-width: 0;
   padding: 14px;
-  border: 1px solid #E2E8F0;
+  border: 1px solid #e2e8f0;
   border-radius: 8px;
-  background: #F8FAFC;
+  background: #f8fafc;
 }
 
 .review-copy h4 {
@@ -2447,21 +2536,31 @@ body[data-theme] .admin-shell .admin-sidebar button.admin-logout:focus-visible {
 /* Final admin blue design system */
 :root,
 body[data-theme="light"] {
-  --admin-primary: #2563EB;
-  --admin-primary-dark: #1D4ED8;
-  --admin-secondary: #2563EB;
-  --admin-soft: #DBEAFE;
-  --admin-bg: #F8FAFC;
-  --admin-page-bg: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 48%, #EFF6FF 100%);
-  --admin-surface: #FFFFFF;
-  --admin-raised: #FFFFFF;
-  --admin-ink: #0F172A;
-  --admin-muted: #64748B;
-  --admin-border: #E2E8F0;
-  --admin-field-bg: #FFFFFF;
-  --admin-table-head: #0F172A;
-  --admin-hero-bg: linear-gradient(135deg, #0F172A 0%, #1E3A8A 52%, #2563EB 100%);
-  --admin-sidebar-bg: #0F172A;
+  --admin-primary: #2563eb;
+  --admin-primary-dark: #1d4ed8;
+  --admin-secondary: #2563eb;
+  --admin-soft: #dbeafe;
+  --admin-bg: #f8fafc;
+  --admin-page-bg: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    #f8fafc 48%,
+    #eff6ff 100%
+  );
+  --admin-surface: #ffffff;
+  --admin-raised: #ffffff;
+  --admin-ink: #0f172a;
+  --admin-muted: #64748b;
+  --admin-border: #e2e8f0;
+  --admin-field-bg: #ffffff;
+  --admin-table-head: #0f172a;
+  --admin-hero-bg: linear-gradient(
+    135deg,
+    #0f172a 0%,
+    #1e3a8a 52%,
+    #2563eb 100%
+  );
+  --admin-sidebar-bg: #0f172a;
   --admin-shadow: 0 14px 34px rgba(15, 23, 42, 0.08);
 }
 
@@ -2489,7 +2588,7 @@ body,
 .admin-login-card,
 .table {
   border-color: var(--admin-border) !important;
-  background: #FFFFFF !important;
+  background: #ffffff !important;
   box-shadow: var(--admin-shadow) !important;
 }
 
@@ -2512,45 +2611,45 @@ body,
 .admin-ai-button,
 .icon-btn:hover {
   border: 0 !important;
-  color: #FFFFFF !important;
-  background: #2563EB !important;
+  color: #ffffff !important;
+  background: #2563eb !important;
   box-shadow: 0 12px 24px rgba(37, 99, 235, 0.18) !important;
 }
 
 .admin-shell .btn:hover,
 .admin-shell .btn-primary:hover,
 .admin-shell .btn-success:hover {
-  background: #1D4ED8 !important;
+  background: #1d4ed8 !important;
 }
 
 .admin-shell .nav .nav-link:hover,
 .admin-shell .nav .nav-link.active {
-  color: #FFFFFF !important;
-  background: #2563EB !important;
+  color: #ffffff !important;
+  background: #2563eb !important;
 }
 
 .review-doctor-admin,
 .review-status-pill.approved,
 .doctor-availability-banner.available {
-  color: #1D4ED8 !important;
-  border-color: #BFDBFE !important;
-  background: #DBEAFE !important;
+  color: #1d4ed8 !important;
+  border-color: #bfdbfe !important;
+  background: #dbeafe !important;
 }
 
 .review-stars .filled,
 .review-hero-score svg,
 .review-stat-card .metric-icon svg,
 .table a {
-  color: #2563EB !important;
+  color: #2563eb !important;
 }
 
 .table thead th {
-  background: #0F172A !important;
+  background: #0f172a !important;
 }
 
 .table tbody tr:hover td,
 .table tbody tr:hover th {
-  background: #EFF6FF !important;
+  background: #eff6ff !important;
 }
 
 /* EOF action-button override: prevents blank white controls in the topbar. */
@@ -2571,7 +2670,12 @@ body[data-theme] .admin-shell .admin-action-button {
   line-height: 1 !important;
   white-space: nowrap !important;
   cursor: pointer !important;
-  transition: transform 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease !important;
+  transition:
+    transform 0.22s ease,
+    box-shadow 0.22s ease,
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease !important;
 }
 
 .admin-shell .admin-action-button:hover,
@@ -2712,11 +2816,16 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
   padding: 0 44px 0 14px !important;
   color: #0f172a !important;
   background:
-    linear-gradient(45deg, transparent 50%, #2563eb 50%) calc(100% - 22px) 50% / 7px 7px no-repeat,
-    linear-gradient(135deg, #2563eb 50%, transparent 50%) calc(100% - 16px) 50% / 7px 7px no-repeat,
+    linear-gradient(45deg, transparent 50%, #2563eb 50%) calc(100% - 22px) 50% /
+      7px 7px no-repeat,
+    linear-gradient(135deg, #2563eb 50%, transparent 50%) calc(100% - 16px)
+      50% / 7px 7px no-repeat,
     linear-gradient(180deg, #ffffff, #f8fbff) !important;
   box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06) !important;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
 }
 
 .admin-shell select:hover,
@@ -2733,7 +2842,9 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
 .doctor-detail-field select:focus {
   outline: none !important;
   border-color: #2563eb !important;
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14), 0 16px 36px rgba(15, 23, 42, 0.12) !important;
+  box-shadow:
+    0 0 0 4px rgba(37, 99, 235, 0.14),
+    0 16px 36px rgba(15, 23, 42, 0.12) !important;
 }
 
 .admin-history-dashboard {
@@ -2890,8 +3001,12 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
 /* Premium patient directory dashboard */
 .patient-directory-hero {
   align-items: center !important;
-  background:
-    linear-gradient(135deg, #0f172a 0%, #1e3a8a 58%, #0f766e 100%) !important;
+  background: linear-gradient(
+    135deg,
+    #0f172a 0%,
+    #1e3a8a 58%,
+    #2563eb 100%
+  ) !important;
   color: #ffffff !important;
 }
 
@@ -2983,7 +3098,10 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
   gap: 12px;
   min-height: 126px;
   padding: 16px;
-  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+  transition:
+    transform 0.22s ease,
+    box-shadow 0.22s ease,
+    border-color 0.22s ease;
 }
 
 .patient-directory-stat:hover,
@@ -3000,7 +3118,7 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
   place-items: center;
   border-radius: 12px;
   color: #ffffff;
-  background: linear-gradient(135deg, #2563eb, #0f766e);
+  background: linear-gradient(135deg, #2563eb, #2563eb);
   font-weight: 950;
 }
 
@@ -3038,7 +3156,10 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
   display: grid;
   gap: 14px;
   padding: 16px;
-  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+  transition:
+    transform 0.22s ease,
+    box-shadow 0.22s ease,
+    border-color 0.22s ease;
 }
 
 .patient-profile-card-top,
@@ -3132,7 +3253,7 @@ body[data-theme] .admin-shell .admin-action-button--primary:focus-visible {
 
 .patient-completion-meter progress::-webkit-progress-value,
 .profile-completion-cell progress::-webkit-progress-value {
-  background: linear-gradient(90deg, #2563eb, #0f766e);
+  background: linear-gradient(90deg, #2563eb, #2563eb);
 }
 
 .patient-directory-card {
@@ -3396,8 +3517,14 @@ button.patient-details-link {
 }
 
 @keyframes patientDrawerIn {
-  from { opacity: 0; transform: translateX(28px); }
-  to { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 @media (max-width: 1180px) {
@@ -3446,8 +3573,7 @@ button.patient-details-link {
   min-height: auto !important;
   padding: 22px !important;
   border-color: #dbeafe !important;
-  background:
-    linear-gradient(180deg, #ffffff, #f8fbff) !important;
+  background: linear-gradient(180deg, #ffffff, #f8fbff) !important;
   color: #0f172a !important;
   box-shadow: 0 14px 34px rgba(15, 23, 42, 0.07) !important;
 }
@@ -3481,7 +3607,10 @@ button.patient-details-link {
 }
 
 .patient-filter-panel {
-  grid-template-columns: minmax(220px, 1fr) minmax(170px, 220px) minmax(170px, 220px);
+  grid-template-columns: minmax(220px, 1fr) minmax(170px, 220px) minmax(
+      170px,
+      220px
+    );
   margin-bottom: 14px;
   padding: 14px;
   box-shadow: 0 10px 24px rgba(15, 23, 42, 0.05);
@@ -3671,7 +3800,7 @@ button.patient-details-link {
   color: #ffffff !important;
   border-color: #059669 !important;
   background: linear-gradient(135deg, #059669, #10b981) !important;
-  box-shadow: 0 14px 28px rgba(16, 185, 129, 0.2) !important;
+  box-shadow: 0 14px 28px rgba(34, 197, 94, 0.2) !important;
 }
 
 .admin-shell .approval-reject,
@@ -3811,7 +3940,10 @@ button.patient-details-link {
   border-radius: 14px;
   background: #f8fbff;
   text-align: center;
-  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    transform 0.2s ease;
 }
 
 .gallery-dropzone.active {
@@ -4028,7 +4160,9 @@ button.patient-details-link {
   border-radius: 14px;
   background: linear-gradient(135deg, #ffffff, #f8fbff);
   box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .revenue-doctor-row:hover {
@@ -4165,4 +4299,126 @@ button.patient-details-link {
   .revenue-doctor-title strong {
     max-width: 100%;
   }
+}
+
+/* ---------- Hospital Logo Upload & Display ---------- */
+.hospital-logo-upload {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+}
+
+.hospital-logo-preview {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #f8fafc;
+}
+
+.hospital-logo-preview.cover {
+  width: 100%;
+  height: 90px;
+}
+
+.hospital-logo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+
+.hospital-logo-preview.cover img {
+  object-fit: cover;
+}
+
+.hospital-logo-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(239, 68, 68, 0.9);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease;
+}
+
+.hospital-logo-remove:hover {
+  transform: scale(1.1);
+  background: #dc2626;
+}
+
+.hospital-logo-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 120px;
+  height: 120px;
+  border: 2px dashed #cbd5e1;
+  border-radius: 12px;
+  color: #64748b;
+  background: #f8fafc;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease,
+    background 0.2s ease;
+}
+
+.hospital-logo-placeholder:hover {
+  border-color: #6366f1;
+  color: #6366f1;
+  background: #eef2ff;
+}
+
+.hospital-logo-placeholder svg {
+  font-size: 1.4rem;
+}
+
+.hospital-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.hospital-cell-logo {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  object-fit: contain;
+  object-position: center;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 3px;
+}
+
+.hospital-cell > div {
+  min-width: 0;
+}
+
+.hospital-cell strong {
+  display: block;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

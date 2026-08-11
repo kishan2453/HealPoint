@@ -9,6 +9,7 @@ import {
   getMyWebMessages,
   getPublicReviews,
   getUserData,
+  googleLogin,
   loadToken,
   login,
   register,
@@ -73,6 +74,20 @@ const authSlice = createSlice({
         state.success = true;
       })
       .addCase(register.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
+      })
+      //google login (same store shape as email/password login)--------------
+      .addCase(googleLogin.pending, (state) => {
+        state.loading = true;
+      })
+      .addCase(googleLogin.fulfilled, (state, action) => {
+        state.loading = false;
+        state.success = true;
+        state.user = action.payload.user;
+        state.token = action.payload.token;
+      })
+      .addCase(googleLogin.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload;
       })

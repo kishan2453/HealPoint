@@ -8,8 +8,22 @@ const PremiumEmptyState = ({
   title, 
   description, 
   actionText, 
-  actionLink 
+  actionLink,
+  actions = [],
 }) => {
+  const renderedActions = actions.map((action, index) => {
+    const className = `${action.className || "btn btn-primary premium-action-btn"} empty-state-action-btn`;
+    return action.link ? (
+      <Link key={index} to={action.link} className={className}>
+        {action.icon || null} {action.text}
+      </Link>
+    ) : (
+      <button key={index} type="button" className={className} onClick={action.onClick}>
+        {action.icon || null} {action.text}
+      </button>
+    );
+  });
+
   return (
     <motion.div 
       className="premium-empty-state"
@@ -27,11 +41,11 @@ const PremiumEmptyState = ({
       </motion.div>
       <h3 className="empty-state-title">{title}</h3>
       <p className="empty-state-description">{description}</p>
-      {actionText && actionLink && (
+      {(actions.length ? renderedActions : (actionText && actionLink ? (
         <Link to={actionLink} className="btn btn-primary premium-action-btn">
           {actionText}
         </Link>
-      )}
+      ) : null))}
     </motion.div>
   );
 };

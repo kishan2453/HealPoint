@@ -1,0 +1,90 @@
+/* Favorite toggle button – matches HealPoint premium design system */
+.favorite-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid #f472b6;
+  border-radius: 12px !important;
+  color: #be185d;
+  background: #fff;
+  font-weight: 700 !important;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+.favorite-toggle-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: #fdf2f8;
+  border-color: #f472b6;
+}
+.favorite-toggle-btn.active {
+  color: #fff;
+  background: #ec4899;
+  border-color: #ec4899;
+}
+.favorite-toggle-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* Compact heart icon used on doctor cards */
+.favorite-toggle-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  border-radius: 50% !important;
+  color: #64748b;
+  background: rgba(255, 255, 255, 0.9);
+  font-size: 1.05rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.favorite-toggle-icon:hover:not(:disabled) {
+  transform: scale(1.08);
+  color: #ec4899;
+  border-color: #f472b6;
+  background: #fff;
+}
+.favorite-toggle-icon.active {
+  color: #fff;
+  background: #ec4899;
+  border-color: #ec4899;
+}
+.favorite-toggle-icon:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.favorite-spinner {
+  animation: hpFavoriteSpin 0.8s linear infinite;
+}
+@keyframes hpFavoriteSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+body.site-dark .favorite-toggle-btn {
+  color: #f9a8d4;
+  background: #1e293b;
+  border-color: #ec4899;
+}
+body.site-dark .favorite-toggle-btn.active {
+  color: #fff;
+  background: #ec4899;
+}
+body.site-dark .favorite-toggle-icon {
+  color: #cbd5e1;
+  background: #1e293b;
+  border-color: rgba(148, 163, 184, 0.4);
+}

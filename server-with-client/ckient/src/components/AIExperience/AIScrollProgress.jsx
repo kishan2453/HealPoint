@@ -17,11 +17,11 @@ const AIScrollProgress = () => {
         left: 0,
         right: 0,
         height: "4px",
-        background: "linear-gradient(90deg, #0f766e, #14b8a6, #2dd4bf)",
+        background: "linear-gradient(90deg, #2563eb, #3b82f6, #2563eb)",
         transformOrigin: "0%",
         scaleX,
         zIndex: 10000,
-        boxShadow: "0 2px 10px rgba(20, 184, 166, 0.5)"
+        boxShadow: "0 2px 10px rgba(37, 99, 235, 0.5)"
       }}
     />
   );

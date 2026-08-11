@@ -2,12 +2,21 @@ import { useEffect, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { Link, NavLink } from "react-router";
 import { getUserData } from "../../../redux/actions/authActions";
-import { FaLock, FaMoon, FaSun, FaUserCircle } from "react-icons/fa";
+import NotificationsBell from "./NotificationsBell";
+import {
+  FaBuilding,
+  FaHeart,
+  FaLock,
+  FaMoon,
+  FaSun,
+  FaUserCircle,
+} from "react-icons/fa";
 
 const NavMenu = () => {
   const dispatch = useDispatch();
   const [theme, setTheme] = useState("light");
-  const navClass = ({ isActive }) => (isActive ? "nav-link active" : "nav-link");
+  const navClass = ({ isActive }) =>
+    isActive ? "nav-link active" : "nav-link";
 
   useEffect(() => {
     dispatch(getUserData());
@@ -53,6 +62,11 @@ const NavMenu = () => {
                 </NavLink>
               </li>
               <li className="nav-item">
+                <NavLink className={navClass} to="/hospitals">
+                  <FaBuilding /> Hospitals
+                </NavLink>
+              </li>
+              <li className="nav-item">
                 <NavLink className={navClass} to="/doctors">
                   Doctors
                 </NavLink>
@@ -84,6 +98,7 @@ const NavMenu = () => {
               </li>
             </ul>
             <div className="navbar-actions">
+              {user && <NotificationsBell />}
               <button
                 className="theme-toggle"
                 type="button"
@@ -94,22 +109,33 @@ const NavMenu = () => {
                 {theme === "dark" ? <FaSun /> : <FaMoon />}
                 <span>{theme === "dark" ? "Day" : "Night"}</span>
               </button>
-              <Link
-                to={"/doctors"}
-                className="btn nav-cta"
-              >
+              <Link to={"/doctors"} className="btn nav-cta">
                 Book Appointment
               </Link>
             </div>
             {/* login user */}
             <ul className="navbar-nav ms-auto mb-2 mb-lg-0">
               {user ? (
-                <li className="nav-item">
-                  <NavLink className="nav-login-pill account-pill" to="/user/dashboard">
-                    <FaUserCircle />
-                    My Account
-                  </NavLink>
-                </li>
+                <>
+                  <li className="nav-item">
+                    <NavLink
+                      className="nav-login-pill account-favorites-pill"
+                      to="/user/favorites"
+                    >
+                      <FaHeart />
+                      Favorites
+                    </NavLink>
+                  </li>
+                  <li className="nav-item">
+                    <NavLink
+                      className="nav-login-pill account-pill"
+                      to="/user/dashboard"
+                    >
+                      <FaUserCircle />
+                      My Account
+                    </NavLink>
+                  </li>
+                </>
               ) : (
                 <li className="nav-item">
                   <NavLink className="nav-login-pill" to="/login">

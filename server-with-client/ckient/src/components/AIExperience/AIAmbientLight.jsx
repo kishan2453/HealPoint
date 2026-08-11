@@ -54,7 +54,7 @@ const AIAmbientLight = () => {
           width: "800px",
           height: "800px",
           borderRadius: "50%",
-          background: "radial-gradient(circle, rgba(15, 118, 110, 0.08) 0%, rgba(20, 184, 166, 0.03) 40%, rgba(255,255,255,0) 70%)",
+          background: "radial-gradient(circle, rgba(37, 99, 235, 0.08) 0%, rgba(37, 99, 235, 0.03) 40%, rgba(255,255,255,0) 70%)",
           position: "absolute",
           filter: "blur(60px)",
         }}

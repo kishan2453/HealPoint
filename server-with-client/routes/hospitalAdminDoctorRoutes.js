@@ -1,5 +1,6 @@
 import express from "express";
 import { userAuth, isAdmin, isHospitalAdmin } from "../middlewares/authMiddlewares.js";
+import upload from "../middlewares/multer.js";
 import {
   getAllDoctors,
   createDoctor,
@@ -16,9 +17,9 @@ router.use(userAuth, isAdmin, isHospitalAdmin);
 
 // Routes
 router.get("/", getAllDoctors);
-router.post("/", createDoctor);
+router.post("/", upload.single("image"), createDoctor);
 router.get("/:doctorId", getDoctorById);
-router.put("/:doctorId", updateDoctor);
+router.put("/:doctorId", upload.single("image"), updateDoctor);
 router.delete("/:doctorId", deleteDoctor);
 router.put("/:doctorId/status", updateDoctorStatus);
 

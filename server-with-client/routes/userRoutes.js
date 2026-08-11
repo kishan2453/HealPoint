@@ -20,12 +20,16 @@ import {
   userLogin,
   userLogout,
   userRegister,
+  googleLogin,
   forgotPassword,
   resetAdminPasswordWithOTP,
   verifyOTP,
   resetPassword,
   sendAdminPasswordOTP,
-  verifyAdminPasswordOTP
+  verifyAdminPasswordOTP,
+  getFavorites,
+  addFavorite,
+  removeFavorite,
 } from "../controllers/userController.js";
 import { isAdmin, isSuperAdmin, userAuth } from "../middlewares/authMiddlewares.js";
 import upload from "../middlewares/multer.js";
@@ -38,6 +42,9 @@ router.post("/register", authRateLimit, userRegister);
 
 //LOGIN || POST
 router.post("/login", authRateLimit, userLogin);
+
+//GOOGLE OAUTH LOGIN (PATIENT PORTAL) || POST
+router.post("/google/login", authRateLimit, googleLogin);
 
 //FORGOT PASSWORD || POST
 router.post("/forgot-password", authRateLimit, forgotPassword);
@@ -88,5 +95,10 @@ router.patch("/admin/admins/:id", userAuth, isAdmin, isSuperAdmin, updateAdmin);
 router.patch("/admin/admins/:id/status", userAuth, isAdmin, isSuperAdmin, updateHospitalAdminStatus);
 router.patch("/admin/admins/:id/reset-password", userAuth, isAdmin, isSuperAdmin, resetHospitalAdminPasswordById);
 router.delete("/admin/admins/:id", userAuth, isAdmin, isSuperAdmin, deleteAdmin);
+
+//FAVORITE DOCTORS (user-scoped) -------------------------------------------
+router.get("/favorites", userAuth, getFavorites);
+router.post("/favorites/:doctorId", userAuth, writeRateLimit, addFavorite);
+router.delete("/favorites/:doctorId", userAuth, writeRateLimit, removeFavorite);
 
 export default router;

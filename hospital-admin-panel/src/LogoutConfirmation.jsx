@@ -19,7 +19,7 @@ export default function LogoutConfirmation() {
   return (
     <div className="portal-logout-backdrop" role="presentation" onMouseDown={() => setOpen(false)}>
       <div className="portal-logout-dialog" role="dialog" aria-modal="true" onMouseDown={(event) => event.stopPropagation()}>
-        <div className="portal-logout-icon">↗</div>
+        <div className="portal-logout-icon">?</div>
         <h3>Are you sure you want to logout?</h3>
         <p>Your Hospital Admin session will be closed.</p>
         <div className="portal-logout-actions">

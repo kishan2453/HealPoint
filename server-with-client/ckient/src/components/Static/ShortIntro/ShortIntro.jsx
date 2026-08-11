@@ -15,7 +15,7 @@ const ShortIntro = () => {
             <h1>Healthcare booking made simple</h1>
             <h6>A modern appointment platform for patients and doctors</h6>
             <p>
-              Anand Hospital helps patients discover specialists, check doctor
+              HealPoint helps patients discover specialists, check doctor
               availability, compare consultation fees, and book appointments quickly.
             </p>
             <p>

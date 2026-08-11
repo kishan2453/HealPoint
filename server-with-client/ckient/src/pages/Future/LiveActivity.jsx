@@ -21,7 +21,7 @@ const LiveActivity = () => {
             <span className="future-kicker"><FaBell /> Live Hospital Activity</span>
             <h1>A real-time command feed for intelligent hospital movement.</h1>
             <p>
-              Watch Anand Hospital breathe through animated operational signals:
+              Watch HealPoint breathe through animated operational signals:
               patient registrations, appointments, doctors, reviews, emergency alerts, revenue, and AI recommendations.
             </p>
           </div>

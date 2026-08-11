@@ -8,7 +8,7 @@ const WhyChoose = () => {
   return (
     <>
       <section className="why-section">
-        <h1>Why Anand Hospital feels different</h1>
+        <h1>Why HealPoint feels different</h1>
         <div className="why-container">
         <article className="why-card">
           <img src={Image1} alt="image1" width={"150px"} />

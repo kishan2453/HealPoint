@@ -94,9 +94,9 @@ const generatedDoctorSignature = (name = "Doctor") => {
   const svg = `
     <svg xmlns="http://www.w3.org/2000/svg" width="420" height="140" viewBox="0 0 420 140">
       <rect width="420" height="140" rx="18" fill="none"/>
-      <path d="M32 92 C78 42, 118 119, 160 70 S232 50, 258 82 S322 102, 388 56" fill="none" stroke="#0f766e" stroke-width="4" stroke-linecap="round"/>
+      <path d="M32 92 C78 42, 118 119, 160 70 S232 50, 258 82 S322 102, 388 56" fill="none" stroke="#2563eb" stroke-width="4" stroke-linecap="round"/>
       <text x="210" y="82" text-anchor="middle" font-family="Brush Script MT, Segoe Script, cursive" font-size="44" fill="#0f172a">${safeName}</text>
-      <line x1="56" y1="108" x2="364" y2="108" stroke="#0f766e" stroke-width="2" stroke-dasharray="7 7"/>
+      <line x1="56" y1="108" x2="364" y2="108" stroke="#2563eb" stroke-width="2" stroke-dasharray="7 7"/>
       <text x="210" y="128" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#64748b">AI Generated Digital Signature</text>
     </svg>
   `;
@@ -110,6 +110,7 @@ const AppointmentDetails = () => {
   const [rescheduleDate, setRescheduleDate] = useState("");
   const [rescheduleTime, setRescheduleTime] = useState(timeSlots[0]);
   const [rescheduleReason, setRescheduleReason] = useState("");
+  const [rescheduling, setRescheduling] = useState(false);
   
   const [reportFile, setReportFile] = useState(null);
   const [reportFileMeta, setReportFileMeta] = useState(null);
@@ -245,11 +246,13 @@ const AppointmentDetails = () => {
   const displayAppointmentId = appointment ? getAppointmentDisplayId(appointment) : "Appointment pending";
 
   const handleReschedule = async () => {
+    if (rescheduling) return; // prevent duplicate reschedule requests
     const slotDate = toSlotDate(rescheduleDate);
     if (!slotDate || !rescheduleTime) {
       toast.error("Please select a valid appointment date and time");
       return;
     }
+    setRescheduling(true);
     try {
       await dispatch(
         rescheduleAppointment({
@@ -263,6 +266,8 @@ const AppointmentDetails = () => {
       dispatch(getAppointmentDetails(id));
     } catch (error) {
       toast.error(error);
+    } finally {
+      setRescheduling(false);
     }
   };
 
@@ -312,7 +317,7 @@ const AppointmentDetails = () => {
                 padding: '12px 24px', 
                 borderRadius: '12px 12px 0 0', 
                 border: 'none', 
-                backgroundColor: activeTab === 'details' ? '#0f766e' : 'transparent', 
+                backgroundColor: activeTab === 'details' ? '#2563eb' : 'transparent', 
                 color: activeTab === 'details' ? '#fff' : '#64748b', 
                 fontWeight: '600',
                 transition: 'all 0.2s',
@@ -328,7 +333,7 @@ const AppointmentDetails = () => {
                 padding: '12px 24px', 
                 borderRadius: '12px 12px 0 0', 
                 border: 'none', 
-                backgroundColor: activeTab === 'management' ? '#0f766e' : 'transparent', 
+                backgroundColor: activeTab === 'management' ? '#2563eb' : 'transparent', 
                 color: activeTab === 'management' ? '#fff' : '#64748b', 
                 fontWeight: '600',
                 transition: 'all 0.2s',
@@ -344,7 +349,7 @@ const AppointmentDetails = () => {
                 padding: '12px 24px', 
                 borderRadius: '12px 12px 0 0', 
                 border: 'none', 
-                backgroundColor: activeTab === 'medical' ? '#0f766e' : 'transparent', 
+                backgroundColor: activeTab === 'medical' ? '#2563eb' : 'transparent', 
                 color: activeTab === 'medical' ? '#fff' : '#64748b', 
                 fontWeight: '600',
                 transition: 'all 0.2s',
@@ -377,12 +382,12 @@ const AppointmentDetails = () => {
               </div>
               <div style={{ padding: '16px', backgroundColor: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
                 <span style={{ display: 'block', fontSize: '0.85rem', color: '#64748b', marginBottom: '4px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Phone</span>
-                <strong style={{ fontSize: '1.1rem', color: '#1e293b', display: 'flex', alignItems: 'center', gap: '8px' }}><FaPhoneAlt color="#0f766e" size={14}/> {appointment?.doctorPhone || "Not available"}</strong>
+                <strong style={{ fontSize: '1.1rem', color: '#1e293b', display: 'flex', alignItems: 'center', gap: '8px' }}><FaPhoneAlt color="#2563eb" size={14}/> {appointment?.doctorPhone || "Not available"}</strong>
               </div>
               <div style={{ padding: '16px', backgroundColor: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
                 <span style={{ display: 'block', fontSize: '0.85rem', color: '#64748b', marginBottom: '4px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Email</span>
                 <strong style={{ fontSize: '1.1rem', color: '#1e293b', display: 'flex', alignItems: 'center', gap: '8px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={appointment?.doctorEmail || "Not available"}>
-                  <FaEnvelope color="#0f766e" size={14} style={{ flexShrink: 0 }}/> 
+                  <FaEnvelope color="#2563eb" size={14} style={{ flexShrink: 0 }}/> 
                   <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{appointment?.doctorEmail || "Not available"}</span>
                 </strong>
               </div>
@@ -406,7 +411,7 @@ const AppointmentDetails = () => {
               </div>
               <div style={{ padding: '16px', backgroundColor: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
                 <span style={{ display: 'block', fontSize: '0.85rem', color: '#64748b', marginBottom: '4px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Time</span>
-                <strong style={{ fontSize: '1.1rem', color: '#1e293b', display: 'flex', alignItems: 'center', gap: '8px' }}><FaClock color="#0f766e" size={14}/> {appointment?.bookingTime || "Not available"}</strong>
+                <strong style={{ fontSize: '1.1rem', color: '#1e293b', display: 'flex', alignItems: 'center', gap: '8px' }}><FaClock color="#2563eb" size={14}/> {appointment?.bookingTime || "Not available"}</strong>
               </div>
               <div style={{ padding: '16px', backgroundColor: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
                 <span style={{ display: 'block', fontSize: '0.85rem', color: '#64748b', marginBottom: '4px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Booking Status</span>
@@ -429,7 +434,7 @@ const AppointmentDetails = () => {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px' }}>
               <div style={{ padding: '16px', backgroundColor: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
                 <span style={{ display: 'block', fontSize: '0.85rem', color: '#64748b', marginBottom: '4px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Amount</span>
-                <strong style={{ fontSize: '1.25rem', color: '#0f766e', display: 'flex', alignItems: 'center', gap: '4px' }}><FaRupeeSign size={16}/> {formatMoney(appointment?.amount).replace('Rs ', '')}</strong>
+                <strong style={{ fontSize: '1.25rem', color: '#2563eb', display: 'flex', alignItems: 'center', gap: '4px' }}><FaRupeeSign size={16}/> {formatMoney(appointment?.amount).replace('Rs ', '')}</strong>
               </div>
               <div style={{ padding: '16px', backgroundColor: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
                 <span style={{ display: 'block', fontSize: '0.85rem', color: '#64748b', marginBottom: '4px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Payment Method</span>
@@ -656,8 +661,8 @@ const AppointmentDetails = () => {
                 </div>
               </div>
               <div className="text-end">
-                <button className="btn" style={{ backgroundColor: '#0f766e', color: '#fff', borderRadius: '8px', padding: '10px 24px', fontWeight: '600', border: 'none', transition: 'background-color 0.2s' }} onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d635c'} onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#0f766e'} type="button" onClick={handleReschedule}>
-                  Confirm Reschedule
+                <button className="btn" style={{ backgroundColor: '#2563eb', color: '#fff', borderRadius: '8px', padding: '10px 24px', fontWeight: '600', border: 'none', transition: 'background-color 0.2s', opacity: rescheduling ? 0.7 : 1 }} onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#0d635c'} onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#2563eb'} type="button" onClick={handleReschedule} disabled={rescheduling}>
+                  {rescheduling ? (<><span className="btn-spinner"> </span> Updating...</>) : "Confirm Reschedule"}
                 </button>
               </div>
             </div>
@@ -747,9 +752,9 @@ const AppointmentDetails = () => {
               <div 
                 className="upload-report-box p-4" 
                 style={{ 
-                  border: isDragging ? '2px dashed #0f766e' : '2px dashed #cbd5e1', 
+                  border: isDragging ? '2px dashed #2563eb' : '2px dashed #cbd5e1', 
                   borderRadius: '16px', 
-                  backgroundColor: isDragging ? '#f0fdfa' : '#f8fafc',
+                  backgroundColor: isDragging ? '#eff6ff' : '#f8fafc',
                   transition: 'all 0.2s ease',
                   textAlign: 'center'
                 }}
@@ -757,7 +762,7 @@ const AppointmentDetails = () => {
                 onDragLeave={onDragLeave}
                 onDrop={onDrop}
               >
-                <div style={{ marginBottom: '16px', color: isDragging ? '#0f766e' : '#64748b' }}>
+                <div style={{ marginBottom: '16px', color: isDragging ? '#2563eb' : '#64748b' }}>
                   <FaFileUpload size={36} />
                   <h5 className="fs-6 mt-2 mb-1" style={{ color: '#1e293b', fontWeight: '600' }}>Drag & Drop or Click to Upload</h5>
                   <p style={{ fontSize: '0.85rem', margin: 0 }}>Supported formats: PDF, JPG, PNG (Max 5MB)</p>
@@ -796,7 +801,7 @@ const AppointmentDetails = () => {
                   <div className="col-md-2" style={{ alignSelf: 'flex-end' }}>
                     <button 
                       className="btn w-100" 
-                      style={{ backgroundColor: '#0f766e', color: '#fff', borderRadius: '8px', fontWeight: '600', padding: '8px 16px' }}
+                      style={{ backgroundColor: '#2563eb', color: '#fff', borderRadius: '8px', fontWeight: '600', padding: '8px 16px' }}
                       onClick={submitReportUpload} 
                       disabled={isUploading || !reportFile}
                     >
@@ -809,14 +814,14 @@ const AppointmentDetails = () => {
           </div>
 
           {(appointment?.diagnosis || appointment?.prescription || appointment?.followUpAdvice) && (
-            <div className="appointment-detail-section" style={{ backgroundColor: '#f0fdfa', borderRadius: '16px', padding: '24px', marginBottom: '24px', boxShadow: '0 4px 24px rgba(0,0,0,0.04)', border: '1px solid #ccfbf1', borderLeft: '6px solid #0f766e' }}>
-              <div className="appointment-section-heading" style={{ marginBottom: '20px', borderBottom: '1px solid #ccfbf1', paddingBottom: '16px', display: 'flex', alignItems: 'center' }}>
-                <div style={{ backgroundColor: '#fff', color: '#0f766e', padding: '12px', borderRadius: '12px', marginRight: '16px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
+            <div className="appointment-detail-section" style={{ backgroundColor: '#eff6ff', borderRadius: '16px', padding: '24px', marginBottom: '24px', boxShadow: '0 4px 24px rgba(0,0,0,0.04)', border: '1px solid #dbeafe', borderLeft: '6px solid #2563eb' }}>
+              <div className="appointment-section-heading" style={{ marginBottom: '20px', borderBottom: '1px solid #dbeafe', paddingBottom: '16px', display: 'flex', alignItems: 'center' }}>
+                <div style={{ backgroundColor: '#fff', color: '#2563eb', padding: '12px', borderRadius: '12px', marginRight: '16px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
                   <FaUserMd size={20} />
                 </div>
                 <div>
                   <h3 style={{ margin: 0, fontSize: '1.25rem', color: '#0f172a', fontWeight: '600' }}>Doctor's Notes & Prescription</h3>
-                  <p style={{ margin: '4px 0 0', color: '#0f766e', fontSize: '0.9rem' }}>Consultation details provided by your doctor.</p>
+                  <p style={{ margin: '4px 0 0', color: '#2563eb', fontSize: '0.9rem' }}>Consultation details provided by your doctor.</p>
                 </div>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '16px' }}>
@@ -855,7 +860,7 @@ const AppointmentDetails = () => {
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
               <div style={{ padding: '20px', backgroundColor: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', transition: 'transform 0.2s', cursor: 'default' }} onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-2px)'} onMouseLeave={(e) => e.currentTarget.style.transform = 'none'}>
-                <span style={{ fontSize: '2rem', fontWeight: '700', color: '#0f766e', marginBottom: '8px' }}>{patientHistory.totalAppointments || 0}</span>
+                <span style={{ fontSize: '2rem', fontWeight: '700', color: '#2563eb', marginBottom: '8px' }}>{patientHistory.totalAppointments || 0}</span>
                 <strong style={{ color: '#475569', fontSize: '0.9rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Total Appointments</strong>
               </div>
               <div style={{ padding: '20px', backgroundColor: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', transition: 'transform 0.2s', cursor: 'default' }} onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-2px)'} onMouseLeave={(e) => e.currentTarget.style.transform = 'none'}>

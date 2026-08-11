@@ -16,6 +16,7 @@ import {
   FaUserMd,
 } from "react-icons/fa";
 import PremiumEmptyState from "../../components/common/PremiumEmptyState";
+import { AppointmentCardSkeletonList } from "../../components/common/Skeletons";
 import { getAppointmentDisplayId } from "../../utils/appointmentDisplayId";
 
 const formatMoney = (value) => `Rs ${Number(value || 0).toLocaleString("en-IN")}`;
@@ -51,13 +52,19 @@ const MyAppointments = () => {
   const dispatch = useDispatch();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [appointmentsLoading, setAppointmentsLoading] = useState(false);
+  const [cancellingId, setCancellingId] = useState("");
 
   const loadAppointments = useCallback(() => {
     const localData = localStorage.getItem("appData");
     const appData = JSON.parse(localData);
     if (appData) {
       const id = appData?.user?._id;
-      dispatch(getAllAppointments(id));
+      setAppointmentsLoading(true);
+      dispatch(getAllAppointments(id))
+        .unwrap()
+        .catch(() => {})
+        .finally(() => setAppointmentsLoading(false));
     }
   }, [dispatch]);
 
@@ -128,12 +135,16 @@ const MyAppointments = () => {
   );
 
   const handleCancel = async (id) => {
+    if (cancellingId) return; // prevent duplicate cancel requests
+    setCancellingId(id);
     try {
       await dispatch(cancelStatus(id)).unwrap();
-      toast.success("Cancel Successfully");
+      toast.success("Appointment cancelled successfully");
       loadAppointments();
     } catch (error) {
       toast.error(error);
+    } finally {
+      setCancellingId("");
     }
   };
 
@@ -143,8 +154,17 @@ const MyAppointments = () => {
         <button
           className="btn btn-danger"
           onClick={() => handleCancel(appointment?._id)}
+          disabled={cancellingId === appointment?._id}
         >
-          <FaTimes /> Cancel
+          {cancellingId === appointment?._id ? (
+            <>
+              <span className="btn-spinner"> </span> Cancelling...
+            </>
+          ) : (
+            <>
+              <FaTimes /> Cancel
+            </>
+          )}
         </button>
       );
     }
@@ -202,8 +222,11 @@ const MyAppointments = () => {
           </select>
         </div>
 
+        {appointmentsLoading && <AppointmentCardSkeletonList count={4} />}
+
         <div className="my-appointments-list">
-          {filteredAppointments.map((appointment, index) => (
+          {!appointmentsLoading &&
+            filteredAppointments.map((appointment, index) => (
             <article className="my-appointment-card" key={appointment?._id || index}>
               <div className="my-appointment-date">
                 <FaCalendarAlt />
@@ -236,12 +259,12 @@ const MyAppointments = () => {
           ))}
         </div>
 
-        {!filteredAppointments.length && (
+        {!appointmentsLoading && !filteredAppointments.length && (
           <PremiumEmptyState
             icon={FaCalendarAlt}
-            title="No appointments found"
-            description="Try a different search or book a new doctor appointment to get started."
-            actionText="Find Doctors"
+            title="No upcoming appointments."
+            description="Your saved bookings and reminders will appear here. Book a new doctor appointment to get started."
+            actionText="Find a Doctor"
             actionLink="/doctors"
           />
         )}
