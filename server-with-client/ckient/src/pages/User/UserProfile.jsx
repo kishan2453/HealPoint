@@ -6,17 +6,20 @@ import { useDispatch, useSelector } from "react-redux";
 import { logout, reset } from "../../redux/slice/authSlice";
 import { getLoginUserDetails } from "../../redux/actions/authActions";
 import { imageSrc } from "../../utils/imageSrc";
+import { openPrintReport } from "../../utils/printReport";
 import API from "../../Api/API";
 import {
   FaBirthdayCake,
   FaCalendarCheck,
   FaEnvelope,
   FaEnvelopeOpenText,
+  FaFilePdf,
   FaHistory,
   FaLock,
   FaMapMarkerAlt,
   FaPhoneAlt,
   FaPowerOff,
+  FaPrint,
   FaRegEdit,
   FaSignInAlt,
   FaSignOutAlt,
@@ -98,6 +101,31 @@ const UserProfile = () => {
   );
   const securityActivity = useMemo(() => user?.securityActivity || [], [user]);
 
+  const handleGenerateReport = () => {
+    openPrintReport({
+      title: "Patient Profile",
+      docTitle: "HealPoint — Patient Profile",
+      owner: user?.name || "Patient",
+      blocks: [
+        {
+          heading: "Personal Information",
+          fields: [
+            { label: "Full Name", value: displayValue(user?.name) },
+            { label: "Gender", value: displayValue(user?.gender) },
+            { label: "Date of Birth", value: displayValue(user?.dob) },
+            { label: "Email", value: displayValue(user?.email) },
+            { label: "Phone", value: displayValue(user?.phone) },
+            { label: "Address", value: displayValue(user?.address) },
+            { label: "Profile Completion", value: `${profileCompletion}%` },
+            { label: "Member Since", value: formatDateTime(user?.createdAt) },
+          ],
+        },
+      ],
+      footNote:
+        "This report contains only the account details you are authorised to view.",
+    });
+  };
+
   const confirmLogout = async () => {
     try {
       await API.post("/user/logout");
@@ -121,9 +149,25 @@ const UserProfile = () => {
             <h1>Manage Your Account</h1>
             <p>Keep your personal details current and jump quickly into appointments, password settings, or profile updates.</p>
           </div>
-          <button className="btn btn-primary" type="button" onClick={() => setIsOpen(true)}>
-            <FaRegEdit /> Edit Profile
-          </button>
+          <div className="profile-hero-actions">
+            <button
+              className="btn btn-light"
+              type="button"
+              onClick={handleGenerateReport}
+            >
+              <FaPrint /> Print
+            </button>
+            <button
+              className="btn btn-light"
+              type="button"
+              onClick={handleGenerateReport}
+            >
+              <FaFilePdf /> Download PDF
+            </button>
+            <button className="btn btn-primary" type="button" onClick={() => setIsOpen(true)}>
+              <FaRegEdit /> Edit Profile
+            </button>
+          </div>
         </section>
 
         <section className="profile-dashboard-shell">

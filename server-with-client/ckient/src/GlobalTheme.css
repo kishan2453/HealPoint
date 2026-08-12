@@ -6833,3 +6833,1468 @@ body.site-dark .site-back-button {
   transform: translateZ(0);
   backface-visibility: hidden;
 }
+/* ============================================================
+   HealPoint — Final UI/UX polish layer
+   Coherent professional healthcare theme (white / blue / teal)
+   for the patient-facing portal. Presentation-only pass; all
+   existing markup, routes and functionality remain untouched.
+   ============================================================ */
+
+/* ---------- Theme primitives ---------- */
+::selection {
+  background: rgba(13, 148, 136, 0.2);
+  color: #0b2e3b;
+  text-shadow: none;
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid rgba(37, 99, 235, 0.55);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.012em;
+}
+
+/* ---------- Emergency / topbar strip ---------- */
+.topbar-container,
+body[data-theme] .topbar-container {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0 !important;
+  padding: 6px var(--page-gutter, 20px) !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(125, 211, 252, 0.16) !important;
+  background: linear-gradient(90deg, #081127 0%, #0e2147 45%, #0e5a5e 100%) !important;
+  color: #dbeafe !important;
+}
+
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  width: 100%;
+  max-width: var(--page-max, 1240px);
+  margin: 0 auto;
+}
+
+.topbar-container .topbar-emergency {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  order: 1;
+  margin-right: auto;
+  padding: 5px 13px;
+  border: 1px solid rgba(45, 212, 191, 0.38);
+  border-radius: 999px;
+  color: #ffffff !important;
+  background: rgba(13, 148, 136, 0.22);
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.topbar-container .topbar-emergency svg {
+  color: #4ade80;
+  font-size: 0.84rem;
+}
+
+.topbar-container .topbar-emergency-label {
+  color: #7ee7d6;
+  font-weight: 800;
+}
+
+.topbar-container .topbar-emergency-number {
+  color: #ffffff;
+  font-weight: 900;
+  text-decoration: none;
+  transition: color 0.18s ease;
+}
+
+.topbar-container .topbar-emergency-number:hover {
+  color: #5eead4;
+}
+
+.topbar-container .topbar-separator {
+  width: 1px;
+  height: 18px;
+  order: 2;
+  background: rgba(219, 234, 254, 0.2);
+}
+
+.topbar-container .topbar-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  order: 3;
+  color: #cfe3fa !important;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.topbar-container .topbar-item svg {
+  color: #34d3b8 !important;
+  font-size: 0.86rem;
+}
+
+@media (max-width: 920px) {
+  .topbar-container .topbar-tagline {
+    display: none !important;
+  }
+}
+
+@media (max-width: 700px) {
+  .topbar-container {
+    padding: 6px 10px !important;
+  }
+
+  .topbar-inner {
+    justify-content: center;
+    gap: 6px 12px;
+  }
+
+  .topbar-container .topbar-email,
+  .topbar-container .topbar-separator {
+    display: none !important;
+  }
+
+  .topbar-container .topbar-emergency {
+    font-size: 0.76rem;
+    margin-right: 0;
+    padding: 4px 10px;
+  }
+}
+
+/* ---------- Navigation bar ---------- */
+.navbar-container,
+body[data-theme] .navbar-container {
+  border-bottom: 1px solid #e2e8f0 !important;
+  background: rgba(255, 255, 255, 0.97) !important;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.07) !important;
+}
+
+body.site-dark .navbar-container,
+body.site-dark[data-theme] .navbar-container {
+  border-bottom: 1px solid rgba(125, 211, 252, 0.14) !important;
+  background: rgba(10, 19, 34, 0.97) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28) !important;
+}
+
+.navbar-main {
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 18px;
+  padding: 10px var(--page-gutter, 32px) 12px;
+}
+
+.navbar-nav {
+  align-items: center;
+}
+
+.navbar-nav .nav-link,
+body[data-theme] .navbar-nav .nav-link {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  margin: 0 2px !important;
+  padding: 9px 12px !important;
+  border-radius: 10px !important;
+  color: #334155 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 0.9rem !important;
+  font-weight: 800 !important;
+  white-space: nowrap;
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease !important;
+}
+
+.navbar-nav .nav-link svg {
+  color: #2563eb;
+  font-size: 0.98rem;
+  transition: color 0.18s ease, transform 0.18s ease;
+}
+
+.navbar-nav .nav-link:hover,
+.navbar-nav .nav-link.active {
+  color: #1d4ed8 !important;
+  background: rgba(37, 99, 235, 0.08) !important;
+  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.18) !important;
+  transform: translateY(-1px);
+}
+
+.navbar-nav .nav-link.active {
+  color: #0f766e !important;
+  background: rgba(13, 148, 136, 0.1) !important;
+  box-shadow: inset 0 0 0 1px rgba(13, 148, 136, 0.26) !important;
+}
+
+.navbar-nav .nav-link:hover svg,
+.navbar-nav .nav-link.active svg {
+  color: #0f9488;
+  transform: scale(1.08);
+}
+
+.navbar-nav .nav-link.active::after {
+  left: 14px;
+  right: 14px;
+  bottom: 5px;
+  height: 2px;
+  background: linear-gradient(90deg, #0d9488, #2563eb);
+}
+
+body.site-dark .navbar-nav .nav-link,
+body.site-dark[data-theme] .navbar-nav .nav-link {
+  color: #c7d8ee !important;
+}
+
+body.site-dark .navbar-nav .nav-link svg {
+  color: #60a5fa;
+}
+
+body.site-dark .navbar-nav .nav-link:hover,
+body.site-dark .navbar-nav .nav-link.active {
+  background: rgba(37, 99, 235, 0.16) !important;
+  box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.28) !important;
+  color: #ffffff !important;
+}
+
+body.site-dark .navbar-nav .nav-link:hover svg,
+body.site-dark .navbar-nav .nav-link.active svg {
+  color: #5eead4;
+}
+
+.navbar-actions {
+  gap: 8px;
+  margin: 0 4px 0 6px;
+}
+
+.nav-cta,
+.nav-login-pill,
+.account-pill {
+  border: 0 !important;
+  border-radius: 999px !important;
+  color: #ffffff !important;
+  background: linear-gradient(135deg, #1d4ed8, #2563eb 55%, #0d9488) !important;
+  box-shadow: 0 10px 22px rgba(37, 99, 235, 0.18) !important;
+}
+
+.nav-cta:hover,
+.nav-login-pill:hover,
+.account-pill:hover {
+  background: linear-gradient(135deg, #1e40af, #1d4ed8 55%, #0b7a73) !important;
+  box-shadow: 0 14px 30px rgba(29, 78, 216, 0.26) !important;
+  transform: translateY(-2px);
+}
+
+.account-favorites-pill {
+  border-radius: 999px !important;
+  border-color: rgba(236, 72, 153, 0.35) !important;
+  background: rgba(253, 242, 248, 0.85) !important;
+}
+
+.account-favorites-pill:hover,
+.account-favorites-pill.active {
+  background: linear-gradient(135deg, #db2777, #ec4899) !important;
+  border-color: #ec4899 !important;
+}
+
+@media (max-width: 991px) {
+  .navbar-main {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    padding: 8px 14px 12px;
+  }
+
+  .navbar-collapse {
+    margin-top: 10px !important;
+    padding: 12px 14px !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 14px !important;
+    background: rgba(255, 255, 255, 0.98) !important;
+    box-shadow: 0 20px 44px rgba(15, 23, 42, 0.12) !important;
+  }
+
+  body.site-dark .navbar-collapse {
+    border-color: rgba(125, 211, 252, 0.14) !important;
+    background: rgba(13, 23, 40, 0.98) !important;
+  }
+
+  .navbar-nav .nav-link {
+    justify-content: flex-start;
+  }
+}
+
+/* ---------- Global controls polish ---------- */
+.btn {
+  border-radius: 10px !important;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease !important;
+}
+
+.btn-primary {
+  border-color: #1d4ed8 !important;
+  background: linear-gradient(135deg, #1d4ed8, #2563eb) !important;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.16);
+}
+
+.btn-primary:hover {
+  border-color: #1e40af !important;
+  background: linear-gradient(135deg, #1e40af, #1d4ed8) !important;
+  box-shadow: 0 12px 26px rgba(29, 78, 216, 0.24);
+}
+
+body input,
+body select,
+body textarea {
+  border-radius: 10px;
+}
+
+/* ---------- Footer ---------- */
+.footer-container,
+body[data-theme] .footer-container {
+  margin-top: clamp(40px, 5vw, 64px) !important;
+  border-top: 1px solid rgba(125, 211, 252, 0.14) !important;
+  background:
+    radial-gradient(circle at 14% 0%, rgba(45, 212, 191, 0.14), transparent 24rem),
+    linear-gradient(135deg, #0a1430 0%, #0f2550 58%, #0e5f67 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.footer-inner {
+  padding: clamp(38px, 5vw, 56px) var(--page-gutter, 20px) 16px;
+  text-align: left;
+}
+
+.footer-brand {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.footer-brand-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  color: #ffffff;
+  background: linear-gradient(135deg, #0d9488, #2563eb);
+  box-shadow: 0 12px 26px rgba(13, 148, 136, 0.3);
+  font-size: 1.35rem;
+}
+
+.footer-container .footer-brand-title {
+  margin: 0 0 6px;
+  color: #ffffff !important;
+  font-size: clamp(1.4rem, 3vw, 1.8rem);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.footer-container .footer-brand-tagline {
+  max-width: 620px;
+  margin: 0;
+  color: #b8cbdf !important;
+  line-height: 1.7;
+}
+
+.footer-divider {
+  height: 1px;
+  margin: 26px 0 30px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(45, 212, 191, 0.35),
+    rgba(96, 165, 250, 0.35),
+    transparent
+  );
+}
+
+.footer-column-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(20px, 4vw, 40px);
+  margin-bottom: 32px;
+}
+
+.footer-column {
+  min-width: 0;
+}
+
+.footer-column h3 {
+  position: relative;
+  margin: 0 0 16px;
+  padding-bottom: 10px;
+  color: #e8f4ff !important;
+  font-size: 0.86rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.footer-column h3::after {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 28px;
+  height: 3px;
+  border-radius: 999px;
+  content: "";
+  background: linear-gradient(90deg, #2dd4bf, #60a5fa);
+}
+
+.footer-column ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footer-column ul li {
+  min-width: 0;
+  color: #c6d8ec;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.footer-column ul a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #c6d8ec;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 0.18s ease, transform 0.18s ease;
+}
+
+.footer-column ul a svg {
+  flex: 0 0 auto;
+  color: #2dd4bf;
+  font-size: 0.78rem;
+  transition: transform 0.18s ease;
+}
+
+.footer-column ul a:hover {
+  color: #ffffff;
+  transform: translateX(4px);
+}
+
+.footer-column ul a:hover svg {
+  transform: translateX(2px);
+}
+
+.footer-column ul a:focus-visible {
+  outline: 2px solid rgba(45, 212, 191, 0.6);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.footer-contact-column ul li {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.footer-contact-column ul li > svg {
+  flex: 0 0 auto;
+  margin-top: 4px;
+  color: #2dd4bf;
+  font-size: 0.92rem;
+}
+
+.footer-container .footer-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 18px 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(207, 227, 250, 0.75) !important;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+/* ---------- Footer responsive ---------- */
+@media (max-width: 980px) {
+  .footer-column-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 32px;
+  }
+}
+
+@media (max-width: 560px) {
+  .footer-column-grid {
+    grid-template-columns: 1fr;
+    gap: 26px;
+    margin-bottom: 26px;
+  }
+
+  .footer-brand {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .footer-column h3 {
+    margin-bottom: 12px;
+  }
+
+  .footer-bottom {
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+/* ============================================================
+   HealPoint — Light Premium Polish (final pass)
+   Merged design direction: light healthcare theme with white /
+   soft backgrounds, crisp medical green + teal + soft blue
+   accents, one consistent premium Back button, subtle motion.
+   ============================================================ */
+
+/* ---------- Light topbar (emergency strip) ---------- */
+.topbar-container,
+body[data-theme] .topbar-container {
+  border-bottom: 1px solid #d9ece5 !important;
+  background: linear-gradient(180deg, #ffffff 0%, #f1faf7 100%) !important;
+  color: #475569 !important;
+}
+
+.topbar-container .topbar-item {
+  color: #475569 !important;
+}
+
+.topbar-container .topbar-item svg,
+.topbar-container .topbar-emergency svg {
+  color: #0d9488 !important;
+}
+
+.topbar-container .topbar-emergency {
+  border-color: #b6e2d6 !important;
+  color: #0f766e !important;
+  background: #e8f7f2 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.topbar-container .topbar-emergency-label {
+  color: #0f766e !important;
+}
+
+.topbar-container .topbar-emergency-number {
+  color: #0c4f49 !important;
+}
+
+.topbar-container .topbar-emergency-number:hover {
+  color: #0d9488 !important;
+}
+
+.topbar-container .topbar-separator {
+  background: #d5e6e0 !important;
+}
+
+/* Dark-mode fallback for the topbar (keeps existing theme toggle working) */
+body.site-dark .topbar-container,
+body.site-dark[data-theme] .topbar-container {
+  border-bottom-color: rgba(125, 211, 252, 0.16) !important;
+  background: linear-gradient(90deg, #0a1526 0%, #10233f 45%, #0d403f 100%) !important;
+  color: #cbd5e1 !important;
+}
+
+body.site-dark .topbar-container .topbar-item,
+body.site-dark[data-theme] .topbar-container .topbar-item {
+  color: #cbd5e1 !important;
+}
+
+body.site-dark .topbar-container .topbar-item svg,
+body.site-dark[data-theme] .topbar-container .topbar-item svg {
+  color: #2dd4bf !important;
+}
+
+body.site-dark .topbar-container .topbar-emergency,
+body.site-dark[data-theme] .topbar-container .topbar-emergency {
+  color: #7ee7d6 !important;
+  border-color: rgba(45, 212, 191, 0.35) !important;
+  background: rgba(13, 148, 136, 0.16) !important;
+}
+
+body.site-dark .topbar-container .topbar-emergency svg,
+body.site-dark[data-theme] .topbar-container .topbar-emergency svg {
+  color: #4ade80 !important;
+}
+
+body.site-dark .topbar-container .topbar-emergency-number,
+body.site-dark[data-theme] .topbar-container .topbar-emergency-number {
+  color: #a7f3d0 !important;
+}
+
+body.site-dark .topbar-container .topbar-emergency-number:hover,
+body.site-dark[data-theme] .topbar-container .topbar-emergency-number:hover {
+  color: #5eead4 !important;
+}
+
+/* ---------- Light footer ---------- */
+.footer-container,
+body[data-theme] .footer-container {
+  border-top: 1px solid #e2e8f0 !important;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(13, 148, 136, 0.08), transparent 22rem),
+    linear-gradient(180deg, #ffffff 0%, #eef8f4 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.footer-container .footer-brand-title {
+  color: #0f172a !important;
+}
+
+.footer-container .footer-brand-tagline {
+  color: #475569 !important;
+}
+
+.footer-column h3 {
+  color: #0f766e !important;
+}
+
+.footer-column ul li {
+  color: #475569 !important;
+}
+
+.footer-column ul a {
+  color: #334155 !important;
+}
+
+.footer-column ul a svg {
+  color: #0d9488 !important;
+}
+
+.footer-column ul a:hover {
+  color: #0d9488 !important;
+}
+
+.footer-column ul a:hover svg {
+  color: #0f766e !important;
+}
+
+.footer-column ul a:focus-visible {
+  outline-color: rgba(13, 148, 136, 0.6) !important;
+}
+
+.footer-contact-column ul li > svg {
+  color: #0d9488 !important;
+}
+
+.footer-divider {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(13, 148, 136, 0.28),
+    rgba(37, 99, 235, 0.22),
+    transparent
+  );
+}
+
+.footer-container .footer-bottom {
+  border-top-color: #e2e8f0 !important;
+  color: #64748b !important;
+}
+
+/* Dark-mode footer fallback (keeps existing theme toggle working) */
+body.site-dark .footer-container,
+body.site-dark[data-theme] .footer-container {
+  border-top-color: rgba(125, 211, 252, 0.14) !important;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(13, 148, 136, 0.12), transparent 22rem),
+    linear-gradient(180deg, #0d1b2e 0%, #10253c 100%) !important;
+}
+
+body.site-dark .footer-container .footer-brand-title,
+body.site-dark[data-theme] .footer-container .footer-brand-title {
+  color: #eef6ff !important;
+}
+
+body.site-dark .footer-container .footer-brand-tagline,
+body.site-dark[data-theme] .footer-container .footer-brand-tagline {
+  color: #b8cbdf !important;
+}
+
+body.site-dark .footer-column h3,
+body.site-dark[data-theme] .footer-column h3 {
+  color: #5eead4 !important;
+}
+
+body.site-dark .footer-column ul li,
+body.site-dark[data-theme] .footer-column ul li {
+  color: #c6d8ec !important;
+}
+
+body.site-dark .footer-column ul a,
+body.site-dark[data-theme] .footer-column ul a {
+  color: #c6d8ec !important;
+}
+
+body.site-dark .footer-column ul a:hover,
+body.site-dark[data-theme] .footer-column ul a:hover {
+  color: #ffffff !important;
+}
+
+body.site-dark .footer-container .footer-bottom,
+body.site-dark[data-theme] .footer-container .footer-bottom {
+  border-top-color: rgba(255, 255, 255, 0.1) !important;
+  color: rgba(207, 227, 250, 0.75) !important;
+}
+
+/* ---------- Unified premium Back button (user side) ---------- */
+.healpoint-back-button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center;
+  gap: 9px !important;
+  min-height: 42px !important;
+  padding: 8px 16px 8px 9px !important;
+  border: 1px solid rgba(13, 148, 136, 0.3) !important;
+  border-radius: 999px !important;
+  color: #0f766e !important;
+  background: #ffffff !important;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.09) !important;
+  font-size: 0.9rem !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  text-decoration: none !important;
+  cursor: pointer !important;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease !important;
+}
+
+.healpoint-back-button svg {
+  box-sizing: content-box;
+  width: 15px !important;
+  height: 15px !important;
+  padding: 6px !important;
+  border-radius: 50% !important;
+  color: #ffffff !important;
+  background: linear-gradient(135deg, #0d9488, #2563eb) !important;
+  box-shadow: 0 6px 14px rgba(13, 148, 136, 0.28) !important;
+  transition: transform 0.2s ease !important;
+}
+
+.healpoint-back-button:hover {
+  color: #0d9488 !important;
+  border-color: rgba(13, 148, 136, 0.5) !important;
+  background: #f0fbf7 !important;
+  box-shadow: 0 14px 30px rgba(13, 148, 136, 0.16) !important;
+  transform: translateY(-2px) !important;
+}
+
+.healpoint-back-button:hover svg {
+  transform: translateX(-2px);
+}
+
+.healpoint-back-button:active {
+  transform: translateY(0) !important;
+}
+
+body.site-dark .healpoint-back-button {
+  color: #7ee7d6 !important;
+  border-color: rgba(45, 212, 191, 0.32) !important;
+  background: rgba(15, 23, 42, 0.92) !important;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28) !important;
+}
+
+body.site-dark .healpoint-back-button:hover {
+  color: #a7f3d0 !important;
+  background: rgba(13, 59, 56, 0.85) !important;
+}
+
+/* Shared floating Back button (all inner pages) matches the same design */
+.site-back-button {
+  position: fixed !important;
+  top: clamp(96px, 9vw, 110px) !important;
+  left: clamp(14px, 3vw, 28px) !important;
+  z-index: 70 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+  min-height: 42px !important;
+  padding: 8px 15px 8px 8px !important;
+  border: 1px solid rgba(13, 148, 136, 0.3) !important;
+  border-radius: 999px !important;
+  color: #0f766e !important;
+  background: rgba(255, 255, 255, 0.97) !important;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12) !important;
+  backdrop-filter: blur(14px) !important;
+  font-size: 0.9rem !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease !important;
+}
+
+.site-back-button span {
+  display: inline-grid !important;
+  place-items: center !important;
+  width: 27px !important;
+  height: 27px !important;
+  border-radius: 50% !important;
+  color: #ffffff !important;
+  background: linear-gradient(135deg, #0d9488, #2563eb) !important;
+  box-shadow: 0 6px 14px rgba(13, 148, 136, 0.28) !important;
+  transition: transform 0.2s ease !important;
+}
+
+.site-back-button svg {
+  width: 15px !important;
+  height: 15px !important;
+  stroke-width: 2.4;
+}
+
+.site-back-button:hover {
+  color: #0d9488 !important;
+  border-color: rgba(13, 148, 136, 0.5) !important;
+  background: #ffffff !important;
+  box-shadow: 0 16px 34px rgba(13, 148, 136, 0.18) !important;
+  transform: translateY(-2px) !important;
+}
+
+.site-back-button:hover span {
+  transform: translateX(-2px);
+}
+
+.site-back-button:focus-visible {
+  outline: 2px solid rgba(13, 148, 136, 0.55) !important;
+  outline-offset: 2px;
+}
+
+body.site-dark .site-back-button {
+  color: #7ee7d6 !important;
+  border-color: rgba(45, 212, 191, 0.3) !important;
+  background: rgba(15, 23, 42, 0.9) !important;
+}
+
+@media (max-width: 640px) {
+  .site-back-button {
+    top: 94px !important;
+    left: 12px !important;
+    min-height: 38px !important;
+    padding: 7px 13px 7px 7px !important;
+    font-size: 0.85rem !important;
+  }
+
+  .site-back-button span {
+    width: 25px !important;
+    height: 25px !important;
+  }
+}
+
+/* Skeleton bar for the back row matches the new pill shape */
+.hp-back-bar {
+  width: 156px !important;
+  height: 42px !important;
+  border-radius: 999px !important;
+}
+
+/* ---------- Appointment statuses (clean progress-style pills) ---------- */
+.booking-status-badge,
+.payment-status-badge {
+  gap: 7px !important;
+  padding: 6px 13px 6px 11px !important;
+  letter-spacing: 0.01em !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05) !important;
+}
+
+.booking-status-badge::before,
+.payment-status-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.85;
+  flex: 0 0 auto;
+}
+
+.my-appointment-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
+}
+
+.my-appointment-card:hover {
+  transform: translateY(-3px) !important;
+  border-color: rgba(13, 148, 136, 0.28) !important;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12) !important;
+}
+
+/* ---------- Favorites – clean premium heart ---------- */
+.favorite-toggle-btn,
+.favorite-toggle-icon {
+  box-shadow: 0 6px 16px rgba(236, 72, 153, 0.12) !important;
+}
+
+.favorite-toggle-icon {
+  width: 42px !important;
+  height: 42px !important;
+}
+
+.favorite-toggle-icon.active,
+.favorite-toggle-btn.active {
+  background: linear-gradient(135deg, #db2777, #ec4899) !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 22px rgba(219, 39, 119, 0.3) !important;
+}
+
+/* ---------- Hospital + Doctor directory cards ---------- */
+.doctor-directory-card,
+.hospital-directory-card {
+  border-radius: 18px !important;
+  border-color: #e2e8f0 !important;
+}
+
+.doctor-directory-card {
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease !important;
+}
+
+.doctor-directory-card:hover,
+.hospital-doctor-card:hover {
+  transform: translateY(-5px) !important;
+  border-color: rgba(13, 148, 136, 0.3) !important;
+  box-shadow: 0 22px 48px rgba(15, 23, 42, 0.12) !important;
+}
+
+.doctor-directory-card:hover .doctor-card-image,
+.hospital-doctor-card:hover .hospital-doctor-card-image {
+  transform: scale(1.04);
+}
+
+/* ---------- Chat / contact polish ---------- */
+.contact-reply-block {
+  border-radius: 12px !important;
+}
+
+/* ---------- Subtle lightweight animations ---------- */
+@keyframes hpFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.doctor-directory-hero,
+.hospital-directory-hero,
+.my-appointments-hero,
+.patient-dashboard-hero {
+  animation: hpFadeUp 0.5s ease both;
+}
+
+.btn,
+.nav-cta,
+.nav-login-pill {
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    background 0.18s ease !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doctor-directory-hero,
+  .hospital-directory-hero,
+  .my-appointments-hero,
+  .patient-dashboard-hero {
+    animation: none !important;
+  }
+}
+
+/* ============================================================
+   HealPoint — Language switcher + "How to Book" video guide
+   Light healthcare theme styling for the two new user-side
+   features. Presentation only.
+   ============================================================ */
+
+/* ---------- Language switcher ---------- */
+.lang-switcher {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.lang-switcher-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #d9e9e4;
+  border-radius: 999px;
+  color: #0f766e;
+  background: #ffffff;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+  font-weight: 800;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.lang-switcher-trigger:hover,
+.lang-switcher-trigger.open {
+  border-color: rgba(13, 148, 136, 0.5);
+  background: #f0fbf7;
+  transform: translateY(-1px);
+}
+
+.lang-switcher-trigger svg {
+  color: #0d9488;
+  font-size: 0.95rem;
+}
+
+.lang-switcher-trigger .lang-switcher-current {
+  min-width: 0;
+  line-height: 1;
+}
+
+.lang-switcher-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 1200;
+  min-width: 180px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 20px 48px rgba(15, 23, 42, 0.16);
+  animation: hpLangIn 0.18s ease both;
+}
+
+.lang-switcher-menu li button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 10px;
+  color: #334155;
+  background: transparent;
+  font-size: 0.9rem;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.lang-switcher-menu li button:hover {
+  color: #0f766e;
+  background: #eff9f5;
+}
+
+.lang-switcher-menu li button.active {
+  color: #ffffff;
+  background: linear-gradient(135deg, #0d9488, #2563eb);
+}
+
+.lang-switcher-flag {
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+@keyframes hpLangIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+body.site-dark .lang-switcher-trigger {
+  color: #7ee7d6;
+  border-color: rgba(45, 212, 191, 0.32);
+  background: rgba(15, 23, 42, 0.9);
+}
+
+body.site-dark .lang-switcher-menu {
+  border-color: rgba(125, 211, 252, 0.14);
+  background: #122340;
+}
+
+body.site-dark .lang-switcher-menu li button {
+  color: #cbd5e1;
+}
+
+body.site-dark .lang-switcher-menu li button:hover {
+  background: rgba(13, 148, 136, 0.16);
+  color: #7ee7d6;
+}
+
+/* ---------- How to book video guide ---------- */
+.home-guide-row {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.howto-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 16px 8px 9px;
+  border: 1px solid rgba(13, 148, 136, 0.32);
+  border-radius: 999px;
+  color: #0f766e;
+  background: #ffffff;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.howto-toggle:hover {
+  color: #0d9488;
+  border-color: rgba(13, 148, 136, 0.55);
+  background: #f0fbf7;
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px rgba(13, 148, 136, 0.16);
+}
+
+/* Compact "How to Book" guide button — top-right header */
+.my-appointments-hero-actions,
+.profile-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .my-appointments-hero-actions,
+  .profile-hero-actions {
+    justify-content: flex-start;
+    width: 100%;
+  }
+}
+
+.howto-nav-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid rgba(13, 148, 136, 0.28);
+  border-radius: 999px;
+  color: #0f766e;
+  background: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.howto-nav-toggle:hover {
+  color: #0d9488;
+  border-color: rgba(13, 148, 136, 0.55);
+  background: #f0fbf7;
+  transform: translateY(-1px);
+}
+
+.howto-nav-toggle-icon {
+  color: #0d9488;
+  font-size: 1rem;
+}
+
+@media (max-width: 575px) {
+  .howto-nav-toggle span {
+    display: none;
+  }
+  .howto-nav-toggle {
+    padding: 8px;
+  }
+}
+
+.howto-toggle-icon {
+  color: #0d9488;
+  font-size: 2rem;
+  filter: drop-shadow(0 6px 12px rgba(13, 148, 136, 0.3));
+}
+
+.howto-toggle-copy {
+  display: grid;
+  gap: 2px;
+}
+
+.howto-toggle-copy strong {
+  font-size: 0.9rem;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.howto-toggle-copy small {
+  color: #64748b;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.howto-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(8, 17, 32, 0.6);
+  backdrop-filter: blur(8px);
+  animation: hpFadeIn 0.2s ease both;
+}
+
+.howto-modal {
+  width: min(880px, 100%);
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 36px 90px rgba(15, 23, 42, 0.3);
+  animation: hpModalIn 0.24s ease both;
+}
+
+.howto-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px;
+  border-bottom: 1px solid #eef2f6;
+  background: linear-gradient(135deg, #ffffff, #f0faf7);
+}
+
+.howto-modal-head h2 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+
+.howto-modal-head p {
+  margin: 4px 0 0;
+  color: #64748b;
+  font-size: 0.88rem;
+}
+
+.howto-modal-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #e2e8f0;
+  border-radius: 50%;
+  color: #475569;
+  background: #ffffff;
+  cursor: pointer;
+  transition: color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+}
+
+.howto-modal-close:hover {
+  color: #ffffff;
+  background: #0d9488;
+  transform: rotate(90deg);
+}
+
+.howto-modal-body {
+  padding: 22px;
+}
+
+.howto-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  background: #0b1b33;
+}
+
+.howto-video-placeholder {
+  display: grid;
+  place-items: center;
+  gap: 14px;
+  min-height: 320px;
+  padding: 24px;
+  border: 1px dashed rgba(13, 148, 136, 0.4);
+  border-radius: 14px;
+  color: #0f766e;
+  background: #f4fdfa;
+  text-align: center;
+}
+
+.howto-video-placeholder > svg {
+  color: #0d9488;
+  font-size: 3rem;
+}
+
+.howto-video-placeholder p {
+  max-width: 380px;
+  margin: 0;
+  color: #475569;
+  font-weight: 700;
+}
+
+@keyframes hpFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes hpModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+body.site-dark .howto-modal {
+  border-color: rgba(125, 211, 252, 0.16);
+  background: #101d33;
+}
+
+body.site-dark .howto-modal-head {
+  background: linear-gradient(135deg, #12203a, #0f1e33);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+body.site-dark .howto-modal-head h2 {
+  color: #eef6ff;
+}
+
+body.site-dark .howto-modal-head p {
+  color: #cbd5e1;
+}
+
+body.site-dark .howto-modal-close {
+  color: #cbd5e1;
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+@media (max-width: 640px) {
+  .howto-modal-body {
+    padding: 14px;
+  }
+
+  .howto-modal-head {
+    padding: 14px 16px;
+  }
+
+  .howto-toggle-copy strong {
+    font-size: 0.82rem;
+  }
+}
+/* ============================================================
+   HealPoint — Global horizontal-overflow root-cause fixes
+   The sticky navbar lives OUTSIDE the clipped <main>, so any
+   over-wide flex row inside it widened the whole document and
+   pushed every page's content toward the right (login/register
+   included). Fix the nav flex layout so its rows wrap instead
+   of overflowing, then guard <html>/<body> so no stray element
+   can ever create a page-level horizontal scroll.
+   ============================================================ */
+
+/* 1) Let the nav rows wrap instead of overflowing their track */
+.navbar-nav {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.navbar-actions {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.navbar-collapse,
+.menu-area,
+.navbar-main > *,
+.navbar .container-fluid {
+  min-width: 0;
+}
+
+@media (min-width: 992px) {
+  .navbar-collapse {
+    flex-basis: auto;
+    width: auto;
+    flex-wrap: wrap;
+  }
+}
+
+.navbar-container {
+  overflow: clip;
+}
+
+/* 2) Final safety net — never allow a page-level horizontal scroll.
+      `clip` avoids creating a scroll container; `hidden` is the
+      fallback for older browsers. */
+html,
+body {
+  overflow-x: hidden;
+  overflow-x: clip;
+}
+
+#root,
+.cinematic-page {
+  max-width: 100%;
+}
+
+@media print {
+  html,
+  body {
+    overflow: visible;
+  }
+}

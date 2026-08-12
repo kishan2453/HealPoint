@@ -49,7 +49,18 @@ function App() {
     "/doctors",
     "/user",
   ];
+  // Detail pages (e.g. a hospital or doctor profile, appointment details, and
+  // the reset-password view) already render their own in-content Back button,
+  // so the shared floating back button would duplicate it there. Keep the
+  // shared back button everywhere else and let each detail page keep its own
+  // visible back control.
+  const isDetailPageWithOwnBack =
+    /^\/(hospitals|doctors)\/[\w.-]+$/.test(location.pathname) ||
+    location.pathname.startsWith("/user/appointments/") ||
+    location.pathname.startsWith("/user/reset-password/");
+
   const showBackButton =
+    !isDetailPageWithOwnBack &&
     !["/", "/login", "/register"].includes(location.pathname) &&
     location.pathname !== "/doctors" &&
     userInnerPrefixes.some(

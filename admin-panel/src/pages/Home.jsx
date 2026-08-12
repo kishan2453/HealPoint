@@ -13,7 +13,12 @@ import {
   FaStethoscope,
   FaUserInjured,
   FaChartLine,
-  FaChartPie
+  FaChartPie,
+  FaHospital,
+  FaUsers,
+  FaPlus,
+  FaVideo,
+  FaCog,
 } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import CountUp from "react-countup";
@@ -36,6 +41,20 @@ const formatMoney = (value) => `Rs ${Number(value || 0).toLocaleString("en-IN")}
 
 const hasChartData = (data, key) =>
   Array.isArray(data) && data.some((item) => Number(item?.[key] || 0) > 0);
+
+const notificationIcons = {
+  appointment_new: <FaBell />,
+  appointment_cancelled: <FaCalendarCheck />,
+  payment_success: <FaRupeeSign />,
+  patient_registered: <FaUsers />,
+  doctor_added: <FaStethoscope />,
+  doctor_updated: <FaStethoscope />,
+  doctor_deleted: <FaStethoscope />,
+  review_submitted: <FaBell />,
+  review_reported: <FaBell />,
+  message_received: <FaBell />,
+  admin_action: <FaBell />,
+};
 
 const getGreeting = () => {
   const hour = new Date().getHours();
@@ -62,6 +81,13 @@ const Home = () => {
   const metricCards = useMemo(
     () => [
       {
+        label: "Total Hospitals",
+        value: stats?.totalHospitals || analytics?.totalHospitals || 0,
+        icon: <FaHospital />,
+        note: `${analytics?.activeHospitals || 0} active on the platform`,
+        color: "#0d9488"
+      },
+      {
         label: "Total Doctors",
         value: stats?.totalDoctors || analytics?.totalDoctors || 0,
         icon: <FaStethoscope />,
@@ -69,18 +95,25 @@ const Home = () => {
         color: "#3b82f6"
       },
       {
-        label: "This Month",
-        value: analytics?.currentMonthAppointments || analytics?.liveMonthlyStatistics?.appointments || 0,
+        label: "Total Users",
+        value: stats?.totalUsers || analytics?.totalPatients || 0,
+        icon: <FaUsers />,
+        note: "Registered patient accounts",
+        color: "#8b5cf6"
+      },
+      {
+        label: "Total Appointments",
+        value: stats?.totalAppointments || analytics?.totalAppointments || 0,
         icon: <FaCalendarCheck />,
-        note: `${analytics?.previousMonthComparison || analytics?.liveMonthlyStatistics?.appointmentChange || 0}% vs previous month`,
+        note: "All-time bookings",
         color: "#10b981"
       },
       {
-        label: "Patient Growth",
-        value: analytics?.currentMonthPatientGrowth || analytics?.liveMonthlyStatistics?.patients || 0,
-        icon: <FaUserInjured />,
-        note: `${analytics?.patientGrowthComparison || analytics?.liveMonthlyStatistics?.patientChange || 0}% vs previous month`,
-        color: "#8b5cf6"
+        label: "This Month",
+        value: analytics?.currentMonthAppointments || analytics?.liveMonthlyStatistics?.appointments || 0,
+        icon: <FaChartLine />,
+        note: `${analytics?.previousMonthComparison || analytics?.liveMonthlyStatistics?.appointmentChange || 0}% vs previous month`,
+        color: "#f59e0b"
       },
       {
         label: "Month Revenue",
@@ -88,7 +121,7 @@ const Home = () => {
         isCurrency: true,
         icon: <FaRupeeSign />,
         note: `${formatMoney(analytics?.previousMonthRevenue || analytics?.liveMonthlyStatistics?.previousRevenue)} previous month`,
-        color: "#f59e0b"
+        color: "#ef4444"
       },
     ],
     [analytics, stats]
@@ -251,12 +284,37 @@ const Home = () => {
             <span>Fast navigation</span>
           </div>
           <div className="quick-action-grid premium-action-grid">
-            <button className="btn btn-light premium-hover" onClick={() => navigate("/hospitals")}>Hospitals</button>
-            <button className="btn btn-light premium-hover" onClick={() => navigate("/admin-management")}><FaUserCog /> Hospital Admins</button>
-            <button className="btn btn-light premium-hover" onClick={() => navigate("/settings")}>Platform Settings</button>
-            <button className="btn btn-light premium-hover" onClick={() => navigate("/notifications")}><FaComments /> Security & Audit Alerts</button>
+            <button className="btn btn-light premium-hover" onClick={() => navigate("/hospitals")}><FaPlus /> Add Hospital</button>
+            <button className="btn btn-light premium-hover" onClick={() => navigate("/hospitals")}><FaHospital /> Manage Hospitals</button>
+            <button className="btn btn-light premium-hover" onClick={() => navigate("/admin-management")}><FaUserCog /> Manage Hospital Admins</button>
+            <button className="btn btn-light premium-hover" onClick={() => navigate("/video-guide")}><FaVideo /> Manage Video Guide</button>
+            <button className="btn btn-light premium-hover" onClick={() => navigate("/settings")}><FaCog /> Platform Settings</button>
+            <button className="btn btn-light premium-hover" onClick={() => navigate("/notifications")}><FaBell /> Notifications</button>
           </div>
         </article>
+      </section>
+
+      <section className="panel-card premium-card mt-4">
+        <div className="panel-heading">
+          <h3><FaBell /> Recent Activity</h3>
+          <span>Latest platform alerts</span>
+        </div>
+        {(notifications || []).length ? (
+          <div className="recent-activity-list">
+            {(notifications || []).slice(0, 6).map((notification) => (
+              <div className="recent-activity-item" key={notification._id}>
+                <span className="recent-activity-icon">{notificationIcons[notification.type] || <FaBell />}</span>
+                <div>
+                  <strong>{notification.title}</strong>
+                  <p>{notification.message}</p>
+                  <small>{new Date(notification.createdAt).toLocaleString()}</small>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="empty-state">No recent activity yet.</div>
+        )}
       </section>
     </Layout>
   );

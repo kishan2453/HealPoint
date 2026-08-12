@@ -15,8 +15,15 @@ import {
   FaBuilding,
   FaStethoscope,
   FaCogs,
+  FaEye,
+  FaSearch,
+  FaTimes,
+  FaChevronLeft,
+  FaChevronRight,
+  FaSyncAlt,
 } from "react-icons/fa";
 import Layout from "../components/Layout/Layout";
+import ConfirmDialog from "../components/common/ConfirmDialog";
 import API from "../Api/API";
 import toast from "../utils/notify";
 
@@ -43,29 +50,54 @@ const HospitalManagement = () => {
   const [hospitals, setHospitals] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [editing, setEditing] = useState(null);
-  const [filters, setFilters] = useState({ search: "", status: "all" });
+  const [filters, setFilters] = useState({ search: "", status: "all", city: "all" });
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [formErrors, setFormErrors] = useState({});
+  const [confirmDelete, setConfirmDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [viewing, setViewing] = useState(null);
+  const [page, setPage] = useState(1);
   const [logoFile, setLogoFile] = useState(null);
   const [logoPreview, setLogoPreview] = useState("");
   const [coverFile, setCoverFile] = useState(null);
   const [coverPreview, setCoverPreview] = useState("");
   const logoInputRef = useRef(null);
   const coverInputRef = useRef(null);
+  const PAGE_SIZE = 8;
 
   const load = async () => {
+    setLoading(true);
+    setLoadError("");
     try {
       const { data } = await API.get("/hospital/get-all");
       setHospitals(data.hospitals || []);
     } catch (error) {
-      toast.error(error.response?.data?.message || "Unable to load hospitals");
+      setLoadError(error.response?.data?.message || "Unable to load hospitals");
+    } finally {
+      setLoading(false);
     }
   };
 
   useEffect(() => {
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const visibleHospitals = useMemo(
+  const cityOptions = useMemo(
+    () =>
+      [
+        ...new Set(
+          (hospitals || [])
+            .map((hospital) => hospital.location?.city)
+            .filter(Boolean),
+        ),
+      ].sort((a, b) => a.localeCompare(b)),
+    [hospitals],
+  );
+
+  const filteredHospitals = useMemo(
     () =>
       hospitals.filter((hospital) => {
         const search = filters.search.trim().toLowerCase();
@@ -85,14 +117,32 @@ const HospitalManagement = () => {
           (filters.status === "active"
             ? hospital.isActive
             : !hospital.isActive);
-        return matchesSearch && matchesStatus;
+        const matchesCity =
+          filters.city === "all" ||
+          hospital.location?.city === filters.city;
+        return matchesSearch && matchesStatus && matchesCity;
       }),
     [hospitals, filters],
   );
 
+  const totalPages = Math.max(1, Math.ceil(filteredHospitals.length / PAGE_SIZE));
+  const visibleHospitals = useMemo(
+    () =>
+      filteredHospitals.slice(
+        (Math.min(page, totalPages) - 1) * PAGE_SIZE,
+        Math.min(page, totalPages) * PAGE_SIZE,
+      ),
+    [filteredHospitals, page, totalPages],
+  );
+
+  useEffect(() => {
+    setPage(1);
+  }, [filters.search, filters.status, filters.city]);
+
   const resetForm = () => {
     setEditing(null);
     setForm(emptyForm);
+    setFormErrors({});
     setLogoFile(null);
     setLogoPreview("");
     setCoverFile(null);
@@ -159,8 +209,51 @@ const HospitalManagement = () => {
     reader.readAsDataURL(file);
   };
 
+  const validateForm = () => {
+    const errors = {};
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!form.name.trim()) errors.name = "Hospital name is required";
+    if (!form.address.trim()) errors.address = "Address is required";
+    if (!form.city.trim()) errors.city = "City is required";
+    if (!form.state.trim()) errors.state = "State is required";
+    if (!form.pincode.trim()) errors.pincode = "Pincode is required";
+    if (!form.phone.trim()) errors.phone = "Phone is required";
+    if (!form.email.trim()) {
+      errors.email = "Email is required";
+    } else if (!emailPattern.test(form.email.trim())) {
+      errors.email = "Please enter a valid email address";
+    }
+    if (form.mapsUrl && !/^https?:\/\//i.test(form.mapsUrl.trim())) {
+      errors.mapsUrl = "Maps URL must start with http:// or https://";
+    }
+    if (form.website && !/^https?:\/\//i.test(form.website.trim())) {
+      errors.website = "Website must start with http:// or https://";
+    }
+    if (!editing) {
+      if (!form.adminName.trim()) errors.adminName = "Admin name is required";
+      if (!form.adminEmail.trim()) {
+        errors.adminEmail = "Admin email is required";
+      } else if (!emailPattern.test(form.adminEmail.trim())) {
+        errors.adminEmail = "Please enter a valid admin email";
+      }
+      if (!form.adminPassword.trim()) {
+        errors.adminPassword = "Admin password is required";
+      } else if (form.adminPassword.trim().length < 6) {
+        errors.adminPassword = "Password must be at least 6 characters";
+      }
+    }
+    return errors;
+  };
+
   const submit = async (event) => {
     event.preventDefault();
+    const errors = validateForm();
+    if (Object.keys(errors).length) {
+      setFormErrors(errors);
+      toast.error("Please fix the highlighted fields below");
+      return;
+    }
+    setFormErrors({});
     setBusy(true);
     try {
       const payload = {
@@ -209,21 +302,23 @@ const HospitalManagement = () => {
     }
   };
 
-  const deleteHospital = async (hospital) => {
-    if (
-      !window.confirm(
-        `Delete ${hospital.name}? Hospitals with linked clinical records must be suspended instead.`,
-      )
-    )
-      return;
+  const requestDelete = (hospital) => setConfirmDelete(hospital);
+
+  const confirmDeleteHospital = async () => {
+    if (!confirmDelete) return;
+    setDeleting(true);
     try {
-      await API.delete(`/hospital/${hospital._id}`);
+      await API.delete(`/hospital/${confirmDelete._id}`);
       toast.success("Hospital deleted");
+      setConfirmDelete(null);
       await load();
     } catch (error) {
+      setConfirmDelete(null);
       toast.error(
         error.response?.data?.message || "Hospital could not be deleted",
       );
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -260,6 +355,9 @@ const HospitalManagement = () => {
               value={form.name}
               onChange={(event) => setField("name", event.target.value)}
             />
+            {formErrors.name && (
+              <span className="admin-field-error">{formErrors.name}</span>
+            )}
           </label>
 
           <div className="admin-account-grid compact">
@@ -365,6 +463,9 @@ const HospitalManagement = () => {
               value={form.address}
               onChange={(event) => setField("address", event.target.value)}
             />
+            {formErrors.address && (
+              <span className="admin-field-error">{formErrors.address}</span>
+            )}
           </label>
           <div className="admin-account-grid compact">
             <label className="form-label">
@@ -374,6 +475,9 @@ const HospitalManagement = () => {
                 value={form.city}
                 onChange={(event) => setField("city", event.target.value)}
               />
+              {formErrors.city && (
+                <span className="admin-field-error">{formErrors.city}</span>
+              )}
             </label>
             <label className="form-label">
               State
@@ -382,6 +486,9 @@ const HospitalManagement = () => {
                 value={form.state}
                 onChange={(event) => setField("state", event.target.value)}
               />
+              {formErrors.state && (
+                <span className="admin-field-error">{formErrors.state}</span>
+              )}
             </label>
             <label className="form-label">
               Pincode
@@ -390,6 +497,9 @@ const HospitalManagement = () => {
                 value={form.pincode}
                 onChange={(event) => setField("pincode", event.target.value)}
               />
+              {formErrors.pincode && (
+                <span className="admin-field-error">{formErrors.pincode}</span>
+              )}
             </label>
           </div>
           <label className="form-label">
@@ -400,6 +510,9 @@ const HospitalManagement = () => {
               onChange={(event) => setField("mapsUrl", event.target.value)}
               placeholder="https://maps.google.com/..."
             />
+            {formErrors.mapsUrl && (
+              <span className="admin-field-error">{formErrors.mapsUrl}</span>
+            )}
           </label>
 
           <h4>Contact</h4>
@@ -411,6 +524,9 @@ const HospitalManagement = () => {
                 value={form.phone}
                 onChange={(event) => setField("phone", event.target.value)}
               />
+              {formErrors.phone && (
+                <span className="admin-field-error">{formErrors.phone}</span>
+              )}
             </label>
             <label className="form-label">
               Email
@@ -420,6 +536,9 @@ const HospitalManagement = () => {
                 value={form.email}
                 onChange={(event) => setField("email", event.target.value)}
               />
+              {formErrors.email && (
+                <span className="admin-field-error">{formErrors.email}</span>
+              )}
             </label>
             <label className="form-label">
               Website <small>(optional)</small>
@@ -429,6 +548,9 @@ const HospitalManagement = () => {
                 onChange={(event) => setField("website", event.target.value)}
                 placeholder="https://hospital.com"
               />
+              {formErrors.website && (
+                <span className="admin-field-error">{formErrors.website}</span>
+              )}
             </label>
           </div>
 
@@ -462,6 +584,9 @@ const HospitalManagement = () => {
                     setField("adminName", event.target.value)
                   }
                 />
+                {formErrors.adminName && (
+                  <span className="admin-field-error">{formErrors.adminName}</span>
+                )}
               </label>
               <label className="form-label">
                 Admin Email
@@ -473,6 +598,9 @@ const HospitalManagement = () => {
                     setField("adminEmail", event.target.value)
                   }
                 />
+                {formErrors.adminEmail && (
+                  <span className="admin-field-error">{formErrors.adminEmail}</span>
+                )}
               </label>
               <label className="form-label">
                 Admin Password
@@ -484,6 +612,9 @@ const HospitalManagement = () => {
                     setField("adminPassword", event.target.value)
                   }
                 />
+                {formErrors.adminPassword && (
+                  <span className="admin-field-error">{formErrors.adminPassword}</span>
+                )}
               </label>
             </>
           )}
@@ -532,8 +663,25 @@ const HospitalManagement = () => {
               <option value="suspended">Suspended</option>
             </select>
           </label>
+          <label className="form-label">
+            City
+            <select
+              value={filters.city}
+              onChange={(event) =>
+                setFilters({ ...filters, city: event.target.value })
+              }
+            >
+              <option value="all">All cities</option>
+              {cityOptions.map((city) => (
+                <option key={city} value={city}>
+                  {city}
+                </option>
+              ))}
+            </select>
+          </label>
           <p className="admin-help-text">
-            Showing {visibleHospitals.length} of {hospitals.length} hospitals.
+            Showing {visibleHospitals.length} of {filteredHospitals.length}{" "}
+            hospitals (page {Math.min(page, totalPages)} of {totalPages}).
           </p>
         </section>
       </section>
@@ -545,6 +693,20 @@ const HospitalManagement = () => {
             Refresh
           </button>
         </div>
+        {loading ? (
+          <p className="admin-help-text">
+            <span className="spinner-border spinner-border-sm me-2" /> Loading
+            hospitals…
+          </p>
+        ) : loadError ? (
+          <div className="admin-error-box">
+            <p>{loadError}</p>
+            <button type="button" className="btn btn-light" onClick={load}>
+              <FaSyncAlt /> Retry
+            </button>
+          </div>
+        ) : (
+          <>
         <div className="admin-table-scroll">
           <table className="table">
             <thead>
@@ -609,6 +771,14 @@ const HospitalManagement = () => {
                       <button
                         type="button"
                         className="btn btn-light"
+                        title="View details"
+                        onClick={() => setViewing(hospital)}
+                      >
+                        <FaEye />
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-light"
                         title="Edit"
                         onClick={() => startEdit(hospital)}
                       >
@@ -626,7 +796,7 @@ const HospitalManagement = () => {
                         type="button"
                         className="btn btn-light"
                         title="Delete"
-                        onClick={() => deleteHospital(hospital)}
+                        onClick={() => requestDelete(hospital)}
                       >
                         <FaTrash />
                       </button>
@@ -642,7 +812,161 @@ const HospitalManagement = () => {
             No hospitals match the selected filters.
           </div>
         )}
+        {filteredHospitals.length > PAGE_SIZE && (
+          <div className="pagination-row">
+            <button
+              type="button"
+              className="btn btn-light"
+              disabled={page <= 1}
+              onClick={() => setPage((value) => Math.max(1, value - 1))}
+            >
+              <FaChevronLeft /> Previous
+            </button>
+            <span>
+              Page {Math.min(page, totalPages)} of {totalPages}
+            </span>
+            <button
+              type="button"
+              className="btn btn-light"
+              disabled={page >= totalPages}
+              onClick={() =>
+                setPage((value) => Math.min(totalPages, value + 1))
+              }
+            >
+              Next <FaChevronRight />
+            </button>
+          </div>
+        )}
+          </>
+        )}
       </section>
+
+      <ConfirmDialog
+        open={Boolean(confirmDelete)}
+        title="Delete this hospital?"
+        message={[
+          "Are you sure you want to delete",
+          confirmDelete?.name,
+          "? This action cannot be undone.",
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        details="Hospitals with linked doctors, patients, or appointments cannot be deleted and must be suspended instead."
+        confirmLabel="Yes, Delete"
+        onConfirm={confirmDeleteHospital}
+        onCancel={() => setConfirmDelete(null)}
+        loading={deleting}
+      />
+
+      {viewing && (
+        <div
+          className="admin-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setViewing(null)}
+        >
+          <div
+            className="admin-confirm-modal hospital-view-modal"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="hospital-view-head">
+              <div>
+                <h3>
+                  {viewing.logo && (
+                    <img
+                      src={viewing.logo}
+                      alt={`${viewing.name} logo`}
+                      className="hospital-cell-logo"
+                    />
+                  )}
+                  {viewing.name}
+                </h3>
+                <span>
+                  {viewing.isActive ? "Active" : "Suspended"} · {viewing.slug}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="app-confirm-close"
+                aria-label="Close details"
+                onClick={() => setViewing(null)}
+              >
+                <FaTimes />
+              </button>
+            </div>
+            <div className="hospital-view-grid">
+              <div>
+                <strong>Location</strong>
+                <p>
+                  <FaMapMarkerAlt />{" "}
+                  {[
+                    viewing.location?.address,
+                    viewing.location?.city,
+                    viewing.location?.state,
+                    viewing.location?.pincode,
+                  ]
+                    .filter(Boolean)
+                    .join(", ") || "Not available"}
+                </p>
+                {viewing.location?.mapsUrl && (
+                  <a
+                    href={viewing.location.mapsUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <FaGlobe /> Open in Maps
+                  </a>
+                )}
+              </div>
+              <div>
+                <strong>Contact</strong>
+                <p>
+                  <FaPhoneAlt /> {viewing.contact?.phone || "Not available"}
+                </p>
+                <p>
+                  <FaEnvelope /> {viewing.contact?.email || "Not available"}
+                </p>
+                {viewing.contact?.website && (
+                  <a
+                    href={viewing.contact.website}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <FaGlobe /> {viewing.contact.website}
+                  </a>
+                )}
+              </div>
+            </div>
+            <div className="hospital-view-stats">
+              <span>
+                <FaBuilding /> {viewing.doctorCount || 0} Doctors
+              </span>
+              <span>
+                <FaStethoscope /> {viewing.patientCount || 0} Patients
+              </span>
+              <span>
+                <FaCalendarCheck /> {viewing.appointmentCount || 0} Appointments
+              </span>
+            </div>
+            <div className="hospital-view-section">
+              <strong>Departments</strong>
+              <p>
+                {(viewing.departments || []).length
+                  ? (viewing.departments || []).join(", ")
+                  : "Not available"}
+              </p>
+            </div>
+            <div className="hospital-view-section">
+              <strong>Services</strong>
+              <p>
+                {(viewing.services || []).length
+                  ? (viewing.services || []).join(", ")
+                  : "Not available"}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </Layout>
   );
 };

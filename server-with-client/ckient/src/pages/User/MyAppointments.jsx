@@ -9,15 +9,19 @@ import toast from "../../utils/notify";
 import {
   FaCalendarAlt,
   FaEye,
+  FaFilePdf,
   FaFilter,
   FaMoneyBillWave,
+  FaPrint,
   FaSearch,
   FaTimes,
   FaUserMd,
 } from "react-icons/fa";
 import PremiumEmptyState from "../../components/common/PremiumEmptyState";
+import ConfirmDialog from "../../components/common/ConfirmDialog";
 import { AppointmentCardSkeletonList } from "../../components/common/Skeletons";
 import { getAppointmentDisplayId } from "../../utils/appointmentDisplayId";
+import { openPrintReport } from "../../utils/printReport";
 
 const formatMoney = (value) => `Rs ${Number(value || 0).toLocaleString("en-IN")}`;
 const statusLabels = {
@@ -54,6 +58,7 @@ const MyAppointments = () => {
   const [statusFilter, setStatusFilter] = useState("all");
   const [appointmentsLoading, setAppointmentsLoading] = useState(false);
   const [cancellingId, setCancellingId] = useState("");
+  const [cancelTarget, setCancelTarget] = useState(null);
 
   const loadAppointments = useCallback(() => {
     const localData = localStorage.getItem("appData");
@@ -72,7 +77,7 @@ const MyAppointments = () => {
     loadAppointments();
   }, [loadAppointments]);
 
-  const { appointments } = useSelector((state) => state.auth);
+  const { appointments, user } = useSelector((state) => state.auth);
   const appointmentList = appointments || [];
 
   const filteredAppointments = useMemo(() => {
@@ -148,12 +153,18 @@ const MyAppointments = () => {
     }
   };
 
+  const confirmCancel = async () => {
+    if (!cancelTarget) return;
+    await handleCancel(cancelTarget._id);
+    setCancelTarget(null);
+  };
+
   const renderBookingAction = (appointment) => {
     if (canCancelAppointment(appointment)) {
       return (
         <button
           className="btn btn-danger"
-          onClick={() => handleCancel(appointment?._id)}
+          onClick={() => setCancelTarget(appointment)}
           disabled={cancellingId === appointment?._id}
         >
           {cancellingId === appointment?._id ? (
@@ -176,6 +187,49 @@ const MyAppointments = () => {
     );
   };
 
+  const handleGenerateReport = () => {
+    if (!filteredAppointments.length) {
+      toast.error("No appointments to export.");
+      return;
+    }
+    openPrintReport({
+      title: "Appointments Report",
+      docTitle: "HealPoint — Appointments Report",
+      owner: user?.name || "Patient",
+      blocks: [
+        {
+          heading: "Appointments",
+          table: {
+            columns: [
+              "Appointment ID",
+              "Doctor",
+              "Hospital",
+              "Date",
+              "Time",
+              "Status",
+              "Payment",
+              "Amount",
+            ],
+            rows: filteredAppointments.map((appointment) => [
+              getAppointmentDisplayId(appointment),
+              getDoctorName(appointment),
+              appointment?.hospitalName ||
+                appointment?.hospitalId?.name ||
+                "—",
+              appointment?.slotDate || appointment?.bookingDate || "—",
+              getAppointmentTime(appointment),
+              prettyStatus(appointment?.status),
+              `${appointment?.paymentMethod === "online" ? "Online" : "Cash"} · ${prettyStatus(
+                appointment?.paymentStatus
+              )}`,
+              formatMoney(appointment?.amount),
+            ]),
+          },
+        },
+      ],
+    });
+  };
+
   return (
     <main className="my-appointments-page">
       <section className="my-appointments-hero">
@@ -184,9 +238,27 @@ const MyAppointments = () => {
           <h1>My Appointments</h1>
           <p>Track bookings, payments, and appointment status from one clean view.</p>
         </div>
-        <Link className="btn btn-primary" to="/doctors">
-          <FaUserMd /> Book Doctor
-        </Link>
+        <div className="my-appointments-hero-actions">
+          <button
+            type="button"
+            className="btn btn-light"
+            onClick={handleGenerateReport}
+            disabled={!filteredAppointments.length}
+          >
+            <FaPrint /> Print
+          </button>
+          <button
+            type="button"
+            className="btn btn-light"
+            onClick={handleGenerateReport}
+            disabled={!filteredAppointments.length}
+          >
+            <FaFilePdf /> Download PDF
+          </button>
+          <Link className="btn btn-primary" to="/doctors">
+            <FaUserMd /> Book Doctor
+          </Link>
+        </div>
       </section>
 
       <section className="my-appointment-stats">
@@ -269,6 +341,21 @@ const MyAppointments = () => {
           />
         )}
       </section>
+
+      <ConfirmDialog
+        open={Boolean(cancelTarget)}
+        title="Cancel this appointment?"
+        message={
+          cancelTarget
+            ? `Cancel your booking with ${getDoctorName(cancelTarget)}? This cannot be undone.`
+            : ""
+        }
+        confirmLabel="Cancel appointment"
+        cancelLabel="Keep booking"
+        onConfirm={confirmCancel}
+        onCancel={() => setCancelTarget(null)}
+        loading={cancellingId === cancelTarget?._id}
+      />
     </main>
   );
 };

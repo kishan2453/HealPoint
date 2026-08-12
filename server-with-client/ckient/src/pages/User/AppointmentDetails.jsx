@@ -279,7 +279,10 @@ const AppointmentDetails = () => {
           <h1>Your Appointment Details</h1>
           <p>Review doctor contact, visit timing, booking status, and payment information in one place.</p>
         </div>
-        <Link className="btn btn-primary" to="/user/appointments">
+        <Link
+          className="btn btn-primary healpoint-back-button"
+          to="/user/appointments"
+        >
           <FaArrowLeft /> Go Back
         </Link>
       </section>

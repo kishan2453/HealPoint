@@ -17,9 +17,11 @@ import API from "../../Api/API";
 import { imageSrc } from "../../utils/imageSrc";
 import PremiumEmptyState from "../../components/common/PremiumEmptyState";
 import { HospitalCardSkeletonGrid } from "../../components/common/Skeletons";
+import { useLanguage } from "../../i18n";
 import "./Hospitals.css";
 
 const AllHospitals = () => {
+  const { t } = useLanguage();
   const [searchParams] = useSearchParams();
   const [search, setSearch] = useState(searchParams.get("q") || "");
   const [hospitals, setHospitals] = useState([]);
@@ -66,32 +68,29 @@ const AllHospitals = () => {
       <section className="hospital-directory-hero">
         <div>
           <span className="directory-eyebrow">
-            <FaBuilding /> Trusted hospital network
-          </span>
-          <h1>Browse every hospital on the platform.</h1>
-          <p>
-            Explore active hospitals, review their departments and doctors, then
-            book an appointment with confidence.
-          </p>
+          <FaBuilding /> {t("Trusted hospital network")}
+        </span>
+          <h1>{t("Browse every hospital on the platform.")}</h1>
+          <p>{t("Explore active hospitals, review their departments and doctors, then book an appointment with confidence.")}</p>
         </div>
         <div className="directory-hero-stat">
           <FaHeartbeat />
           <strong>{hospitals.length}</strong>
-          <span>hospitals available</span>
+          <span>{t("hospitals available")}</span>
         </div>
       </section>
 
       <section
         className="hospital-directory-toolbar"
-        aria-label="Hospital search"
+        aria-label={t("Hospital search")}
       >
         <label className="hospital-search-field">
           <FaSearch />
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search by hospital name, city, or department"
-            aria-label="Search hospitals"
+            placeholder={t("Search by hospital name, city, or department")}
+            aria-label={t("Search hospitals")}
           />
           {search && (
             <button
@@ -104,14 +103,17 @@ const AllHospitals = () => {
           )}
         </label>
         <span className="directory-result-count">
-          Showing {filteredHospitals.length} of {hospitals.length} hospitals
+          {t("Showing {count} of {total} hospitals", {
+            count: filteredHospitals.length,
+            total: hospitals.length,
+          })}
         </span>
       </section>
 
       {loading && <HospitalCardSkeletonGrid count={6} />}
       {!loading && error && (
         <div className="hospital-directory-state error">
-          Unable to load hospitals. Please try again.
+          {t("Unable to load hospitals. Please try again.")}
         </div>
       )}
 
@@ -129,7 +131,7 @@ const AllHospitals = () => {
                 <span
                   className={`hospital-status ${hospital.isActive ? "active" : "inactive"}`}
                 >
-                  {hospital.isActive ? "Active" : "Suspended"}
+                  {hospital.isActive ? t("Active") : t("Suspended")}
                 </span>
               </div>
               <div className="hospital-card-content">
@@ -147,7 +149,7 @@ const AllHospitals = () => {
                     )}
                     <div className="hospital-card-title-text">
                       <h2>{hospital.name}</h2>
-                      <p>{hospital.location?.city || "City details pending"}</p>
+                      <p>{hospital.location?.city || t("City details pending")}</p>
                     </div>
                   </div>
                   <span className="hospital-rating">
@@ -163,26 +165,26 @@ const AllHospitals = () => {
                       hospital.location?.state,
                     ]
                       .filter(Boolean)
-                      .join(", ") || "Address pending"}
+                      .join(", ") || t("Address pending")}
                   </span>
                   <span>
                     <FaPhoneAlt />{" "}
                     {hospital.contact?.phone ||
                       hospital.contact?.reception ||
-                      "Contact pending"}
+                      t("Contact pending")}
                   </span>
                   <span>
-                    <FaUserMd /> {hospital.doctorCount || 0} doctors
+                    <FaUserMd /> {hospital.doctorCount || 0} {t("doctors")}
                   </span>
                   <span>
                     <FaStethoscope /> {hospital.departments?.length || 0}{" "}
-                    departments
+                    {t("Departments")}
                   </span>
                 </div>
                 <div className="hospital-card-badges">
                   {hospital.emergencyFacility && (
                     <span>
-                      <FaAmbulance /> Emergency
+                      <FaAmbulance /> {t("Emergency")}
                     </span>
                   )}
                   {hospital.icu && (
@@ -192,7 +194,7 @@ const AllHospitals = () => {
                   )}
                   {hospital.beds > 0 && (
                     <span>
-                      <FaBed /> {hospital.beds} beds
+                      <FaBed /> {hospital.beds} {t("beds")}
                     </span>
                   )}
                 </div>
@@ -201,13 +203,13 @@ const AllHospitals = () => {
                     className="hospital-profile-button"
                     to={`/hospitals/${hospital._id}`}
                   >
-                    View Hospital
+                    {t("View Hospital")}
                   </Link>
                   <Link
                     className="hospital-book-button"
                     to={`/hospitals/${hospital._id}`}
                   >
-                    <FaCalendarCheck /> Explore & Book
+                    <FaCalendarCheck /> {t("Explore & Book")}
                   </Link>
                 </div>
               </div>
@@ -219,17 +221,19 @@ const AllHospitals = () => {
       {!loading && !error && filteredHospitals.length === 0 && (
         <PremiumEmptyState
           icon={FaSearch}
-          title="No hospitals available for this selection."
-          description="Try clearing your search text to see every active hospital on the platform."
+          title={t("No hospitals available for this selection.")}
+          description={t(
+            "Try clearing your search text to see every active hospital on the platform.",
+          )}
           actions={[
             {
-              text: "Clear Search",
+              text: t("Clear Search"),
               className: "btn btn-light premium-action-btn",
               onClick: () => setSearch(""),
               icon: <FaSearch />,
             },
             {
-              text: "Browse Doctors",
+              text: t("Browse Doctors"),
               className: "btn btn-primary premium-action-btn",
               link: "/doctors",
               icon: <FaCalendarCheck />,

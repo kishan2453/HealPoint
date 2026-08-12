@@ -526,7 +526,7 @@ const Appointments = () => {
       <main className="patient-doctor-profile-page">
         <button
           type="button"
-          className="patient-profile-back"
+          className="patient-profile-back healpoint-back-button"
           onClick={() => navigate("/doctors")}
         >
           <FaArrowLeft /> Back to doctors

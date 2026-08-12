@@ -23,10 +23,12 @@ import { imageSrc } from "../../utils/imageSrc";
 import { getDoctorPortrait } from "../../utils/doctorPortrait";
 import PremiumEmptyState from "../../components/common/PremiumEmptyState";
 import { HospitalDetailSkeleton } from "../../components/common/Skeletons";
+import { useLanguage } from "../../i18n";
 import "./Hospitals.css";
 
 const HospitalDetails = () => {
   const { id } = useParams();
+  const { t } = useLanguage();
   const [hospital, setHospital] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -87,7 +89,10 @@ const HospitalDetails = () => {
           {error || "Hospital not found"}
         </div>
         <div className="hospital-detail-back-row">
-          <Link className="hospital-profile-button" to="/hospitals">
+          <Link
+            className="hospital-profile-button healpoint-back-button"
+            to="/hospitals"
+          >
             <FaArrowLeft /> Back to Hospitals
           </Link>
         </div>
@@ -98,7 +103,10 @@ const HospitalDetails = () => {
   return (
     <main className="hospital-detail-page">
       <div className="hospital-detail-back-row">
-        <Link className="hospital-profile-button" to="/hospitals">
+        <Link
+          className="hospital-profile-button healpoint-back-button"
+          to="/hospitals"
+        >
           <FaArrowLeft /> Back to Hospitals
         </Link>
       </div>
@@ -120,7 +128,7 @@ const HospitalDetails = () => {
         </div>
         <div className="hospital-detail-hero-copy">
           <span className="directory-eyebrow">
-            <FaBuilding /> Hospital profile
+            <FaBuilding /> {t("Hospital profile")}
           </span>
           <h1>{hospital.name}</h1>
           <p className="hospital-detail-about">
@@ -129,22 +137,23 @@ const HospitalDetails = () => {
           <div className="hospital-detail-facts">
             <span>
               <FaStar /> {Number(hospital.rating || 0).toFixed(1)} (
-              {hospital.reviewCount || 0} reviews)
+              {hospital.reviewCount || 0} {t("reviews")})
             </span>
             <span>
-              <FaUserMd /> {hospital.doctorCount || 0} doctors
+              <FaUserMd /> {hospital.doctorCount || 0} {t("doctors")}
             </span>
             <span>
-              <FaCheckCircle /> {hospital.availableDoctorCount ?? hospital.doctorCount ?? 0} available
+              <FaCheckCircle /> {hospital.availableDoctorCount ?? hospital.doctorCount ?? 0}{" "}
+              {t("available")}
             </span>
             <span>
-              <FaStethoscope /> {departments.length} departments
+              <FaStethoscope /> {departments.length} {t("Departments")}
             </span>
             <span>
-              <FaBed /> {hospital.beds || 0} beds
+              <FaBed /> {hospital.beds || 0} {t("beds")}
             </span>
             <span>
-              <FaHeartbeat /> {hospital.icuBeds || 0} ICU beds
+              <FaHeartbeat /> {hospital.icuBeds || 0} {t("ICU beds")}
             </span>
           </div>
           <div className="hospital-detail-contact">
@@ -177,12 +186,12 @@ const HospitalDetails = () => {
           <div className="hospital-detail-badges">
             {hospital.emergencyFacility && (
               <span>
-                <FaAmbulance /> 24x7 Emergency
+                <FaAmbulance /> {t("24x7 Emergency")}
               </span>
             )}
             {hospital.icu && (
               <span>
-                <FaHeartbeat /> ICU Available
+                <FaHeartbeat /> {t("ICU Available")}
               </span>
             )}
             {(hospital.facilitiesInfo?.facilities || []).map((facility) => (
@@ -197,12 +206,15 @@ const HospitalDetails = () => {
       <section className="hospital-departments-section">
         <div className="hospital-section-heading">
           <span className="directory-eyebrow">
-            <FaStethoscope /> Departments
+            <FaStethoscope /> {t("Departments")}
           </span>
-          <h2>Care departments at {hospital.name}.</h2>
+          <h2>
+            {t("Care departments at {name}.", { name: hospital.name })}
+          </h2>
           <p>
-            Select a department to see its doctors, or search across all
-            doctors.
+            {t(
+              "Select a department to see its doctors, or search across all doctors.",
+            )}
           </p>
         </div>
 
@@ -213,7 +225,7 @@ const HospitalDetails = () => {
               className={activeDepartment === "all" ? "active" : ""}
               onClick={() => setActiveDepartment("all")}
             >
-              All Departments
+              {t("All Departments")}
             </button>
             {departments.map((department) => (
               <button
@@ -234,7 +246,7 @@ const HospitalDetails = () => {
                 onChange={(event) => setActiveDepartment(event.target.value)}
                 aria-label="Select department"
               >
-                <option value="all">All Departments</option>
+                <option value="all">{t("All Departments")}</option>
                 {departments.map((department) => (
                   <option key={department} value={department}>
                     {department}
@@ -260,7 +272,7 @@ const HospitalDetails = () => {
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search doctors at this hospital"
+              placeholder={t("Search doctors at this hospital")}
               aria-label="Search doctors at this hospital"
             />
             {search && (
@@ -294,7 +306,7 @@ const HospitalDetails = () => {
                       doctor.available ? "available" : "unavailable"
                     }`}
                   >
-                    {doctor.available ? "Available" : "Unavailable"}
+                    {doctor.available ? t("Available") : t("Unavailable")}
                   </span>
                 </div>
                 <div className="hospital-doctor-card-content">
@@ -302,13 +314,13 @@ const HospitalDetails = () => {
                     <div>
                       <h3>{doctor.name}</h3>
                       <p>
-                        {doctor.speciality || doctor.department || "Specialist"}
+                        {doctor.speciality || doctor.department || t("Specialist")}
                       </p>
                     </div>
                     {doctor.verificationStatus === "Verified" && (
                       <FaCheckCircle
                         className="hospital-doctor-verified"
-                        title="Verified doctor"
+                        title={t("Verified doctor")}
                       />
                     )}
                   </div>
@@ -317,10 +329,10 @@ const HospitalDetails = () => {
                       <FaStar /> {Number(doctor.rating || 0).toFixed(1)}
                     </span>
                     <span>
-                      <FaUserMd /> {doctor.experience || 0}+ yrs
+                      <FaUserMd /> {doctor.experience || 0}+ {t("yrs")}
                     </span>
                     <span>
-                      <FaShieldAlt /> {doctor.verificationStatus || "Verified"}
+                      <FaShieldAlt /> {doctor.verificationStatus || t("Verified")}
                     </span>
                   </div>
                   <div className="hospital-doctor-card-actions">
@@ -328,13 +340,13 @@ const HospitalDetails = () => {
                       className="hospital-doctor-profile-link"
                       to={`/doctors/${doctor._id}`}
                     >
-                      View Profile
+                      {t("View Profile")}
                     </Link>
                     <Link
                       className="hospital-doctor-book-link"
                       to={`/doctors/${doctor._id}`}
                     >
-                      <FaCalendarCheck /> Book
+                      <FaCalendarCheck /> {t("Book")}
                     </Link>
                   </div>
                 </div>
@@ -344,23 +356,25 @@ const HospitalDetails = () => {
         ) : (
           <PremiumEmptyState
             icon={FaSearch}
-            title="No doctors available for this selection."
-            description="Try another department, clear the search, or browse another hospital."
+            title={t("No doctors available for this selection.")}
+            description={t(
+              "Try another department, clear the search, or browse another hospital.",
+            )}
             actions={[
               {
-                text: "Change Hospital",
+                text: t("Change Hospital"),
                 className: "btn btn-primary premium-action-btn",
                 link: "/hospitals",
                 icon: <FaBuilding />,
               },
               {
-                text: "Change Department",
+                text: t("Change Department"),
                 className: "btn btn-light premium-action-btn",
                 onClick: () => setActiveDepartment("all"),
                 icon: <FaStethoscope />,
               },
               {
-                text: "Clear Filters",
+                text: t("Clear Filters"),
                 className: "btn btn-light premium-action-btn",
                 onClick: () => {
                   setActiveDepartment("all");

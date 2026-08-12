@@ -102,7 +102,11 @@ const ResetPassword = () => {
             <span><FaCheckCircle /> Uppercase and lowercase letters</span>
             <span><FaCheckCircle /> At least one number</span>
           </div>
-          <button type="button" className="btn btn-light" onClick={() => navigate(-1)}>
+          <button
+            type="button"
+            className="btn btn-light healpoint-back-button"
+            onClick={() => navigate(-1)}
+          >
             <FaArrowLeft /> Back
           </button>
         </aside>

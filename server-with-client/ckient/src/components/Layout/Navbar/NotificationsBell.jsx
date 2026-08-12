@@ -13,6 +13,7 @@ import {
 import { formatDistanceToNow } from "date-fns";
 import API from "../../../Api/API";
 import toast from "../../../utils/notify";
+import { useLanguage } from "../../../i18n";
 import "./NotificationsBell.css";
 
 const typeMeta = {
@@ -50,6 +51,7 @@ const notifLink = (item) => {
 
 const NotificationsBell = () => {
   const [open, setOpen] = useState(false);
+  const { t } = useLanguage();
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(false);
   const [markingAll, setMarkingAll] = useState(false);
@@ -119,7 +121,7 @@ const NotificationsBell = () => {
         type="button"
         className={`notifications-bell ${open ? "open" : ""}`}
         onClick={() => setOpen((value) => !value)}
-        aria-label={`Notifications${unreadCount ? ` (${unreadCount} unread)` : ""}`}
+        aria-label={`${t("Notifications")}${unreadCount ? ` (${unreadCount} ${t("unread")})` : ""}`}
         aria-expanded={open}
       >
         <FaBell />
@@ -132,21 +134,24 @@ const NotificationsBell = () => {
 {open && (
         <div className="notifications-dropdown">
           <div className="notifications-dropdown-header">
-            <strong>Notifications</strong>
+            <strong>{t("Notifications")}</strong>
             {unreadCount > 0 && (
               <button type="button" onClick={markAllRead} disabled={markingAll}>
-                <FaCheckDouble /> {markingAll ? "Marking..." : "Mark all read"}
+                <FaCheckDouble />{" "}
+                {markingAll ? t("Marking...") : t("Mark all read")}
               </button>
             )}
           </div>
 
           <div className="notifications-list">
             {loading && notifications.length === 0 && (
-              <div className="notifications-empty">Loading notifications…</div>
+              <div className="notifications-empty">
+                {t("Loading notifications…")}
+              </div>
             )}
             {!loading && notifications.length === 0 && (
               <div className="notifications-empty">
-                <FaBell /> No notifications yet
+                <FaBell /> {t("No notifications yet")}
               </div>
             )}
             {notifications.map((item) => {
@@ -193,7 +198,7 @@ const NotificationsBell = () => {
             className="notifications-dropdown-footer"
             onClick={() => setOpen(false)}
           >
-            Open account dashboard
+            {t("Open account dashboard")}
           </Link>
         </div>
       )}

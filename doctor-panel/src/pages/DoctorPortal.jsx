@@ -21,8 +21,129 @@ import {
   FaUserInjured,
   FaUserMd,
   FaTimes,
+  FaPrint,
+  FaFilePdf,
 } from "react-icons/fa";
 import api from "../services/api";
+import { jsPDF } from "jspdf";
+
+/* ---------- Shared Print / PDF report helpers (no new files) ---------- */
+const writePdfLines = (doc, lines) => {
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(50);
+  let y = 52;
+  const pageHeight = 285;
+  lines.forEach((line) => {
+    const wrapped = doc.splitTextToSize(line, 182);
+    wrapped.forEach((piece) => {
+      if (y > pageHeight) {
+        doc.addPage();
+        y = 20;
+      }
+      doc.text(piece, 14, y);
+      y += 5;
+    });
+  });
+};
+
+const buildPdf = (title, lines, filename) => {
+  const doc = new jsPDF();
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(18);
+  doc.setTextColor(13, 148, 136);
+  doc.text("HealPoint", 14, 18);
+  doc.setFontSize(10);
+  doc.setTextColor(90);
+  doc.text("Healing made human · Healthcare report", 14, 24);
+  doc.setFontSize(14);
+  doc.setTextColor(15, 23, 42);
+  doc.text(title, 14, 33);
+  doc.setTextColor(110);
+  doc.setFontSize(9);
+  doc.text(`Generated on ${new Date().toLocaleString("en-IN")}`, 14, 39);
+  writePdfLines(doc, lines);
+  doc.save(filename);
+};
+
+const openPrintWindow = (title, lines, meta = "") => {
+  const printWindow = window.open("", "_blank", "width=820,height=620");
+  if (!printWindow) return;
+  printWindow.document.write(`<!doctype html><html><head><title>${title}</title>
+    <style>
+      body{font-family:Arial,Helvetica,sans-serif;color:#0f172a;padding:28px;}
+      .hp-brand{color:#0d9488;font-size:22px;font-weight:800;}
+      .hp-sub{color:#64748b;font-size:12px;margin-top:2px;}
+      h1{font-size:17px;margin:22px 0 4px;}
+      .hp-meta{color:#64748b;font-size:11px;margin-bottom:14px;}
+      pre{font-family:inherit;font-size:12px;line-height:1.7;white-space:pre-wrap;}
+      ${meta}
+      @media print{body{padding:10px;}}
+    </style></head><body>
+    <div class="hp-brand">HealPoint</div>
+    <div class="hp-sub">Healing made human · Healthcare report</div>
+    <h1>${title}</h1>
+    <div class="hp-meta">Generated on ${new Date().toLocaleString("en-IN")}</div>
+    <pre>${lines.join("\n")}</pre>
+    </body></html>`);
+  printWindow.document.close();
+  printWindow.focus();
+  setTimeout(() => printWindow.print(), 250);
+};
+
+const appointmentToReportLine = (item) => {
+  const patient = item.patient || item.userId || {};
+  const phoneEmail = [patient.phone, patient.email].filter(Boolean).join(" · ");
+  return [
+    `Patient: ${patient.name || "Patient"}`,
+    `Contact: ${phoneEmail || "Not available"}`,
+    `Date/Time: ${item.slotDate || "—"} at ${item.slotTime || "—"} | Type: ${item.consultationType || "clinic"}`,
+    `Status: ${statusLabel[item.status] || item.status} | Payment: ${item.paymentStatus || "cash_pending"} | Rs ${item.amount || 0}`,
+    `Diagnosis: ${item.diagnosis || "Not recorded"} | Notes: ${item.medicalNotes || "—"}`,
+    "------------------------------------------------",
+  ];
+};
+
+const appointmentReportTitle = (viewTitle) =>
+  viewTitle ? `${viewTitle} — HealPoint` : "Appointments — HealPoint";
+
+const appointmentLines = (appointments) => {
+  const lines = [`Total appointments: ${(appointments || []).length}`];
+  (appointments || []).forEach((item, index) => {
+    lines.push(`\n#${index + 1}`, ...appointmentToReportLine(item));
+  });
+  return lines;
+};
+
+const patientReportLines = (patient) => {
+  const appointments = patient?.appointments || [];
+  const totalSpent = appointments.reduce(
+    (sum, item) => sum + Number(item.amount || 0),
+    0,
+  );
+  const lines = [
+    `Patient: ${patient.name || "Patient"}`,
+    `Email: ${patient.email || "Not available"} | Phone: ${patient.phone || "Not available"}`,
+    `Age / Gender: ${
+      patient.dob
+        ? new Date().getFullYear() - new Date(patient.dob).getFullYear()
+        : "Not available"
+    } / ${patient.gender || "Not available"}`,
+    `Total appointments: ${appointments.length} | Lifetime spend: Rs ${totalSpent || 0}`,
+    "",
+  ];
+  appointments.forEach((item, index) => {
+    lines.push(
+      `#${index + 1} ${item.slotDate || "—"} at ${item.slotTime || "—"}`,
+      `Status: ${statusLabel[item.status] || item.status} | Doctor: ${item.doctorId?.name || "Self"}`,
+      `Diagnosis: ${item.diagnosis || "Not recorded"} | Prescription: ${item.prescription || "—"}`,
+      "------------------------------------------------",
+    );
+  });
+  if (!appointments.length) lines.push("No appointment history yet.");
+  return lines;
+};
+
 
 const menuItems = [
   ["dashboard", "Dashboard", <FaStethoscope />],
@@ -554,8 +675,35 @@ function AppointmentsView({
   onStatus,
   onReschedule,
 }) {
+  const reportTitle = appointmentReportTitle(title);
   return (
     <Panel title={title}>
+      <div className="dp-report-toolbar">
+        <button
+          type="button"
+          className="dp-report-btn"
+          onClick={() =>
+            openPrintWindow(reportTitle, appointmentLines(appointments))
+          }
+        >
+          <FaPrint /> Print
+        </button>
+        <button
+          type="button"
+          className="dp-report-btn"
+          onClick={() =>
+            buildPdf(
+              reportTitle,
+              appointmentLines(appointments),
+              `${String(title || "appointments")
+                .toLowerCase()
+                .replace(/\W+/g, "-") || "appointments"}-${Date.now()}.pdf`,
+            )
+          }
+        >
+          <FaFilePdf /> Download PDF
+        </button>
+      </div>
       <AppointmentList
         appointments={appointments}
         onStatus={onStatus}
@@ -773,11 +921,66 @@ function AppointmentDetailsView({
     URL.revokeObjectURL(url);
   };
 
+  const downloadPrescriptionPdf = () => {
+    const pdfLines = [
+      `Doctor        : ${doctorName} (${doctorSpeciality})`,
+      `Hospital      : ${hospitalName}`,
+      "",
+      "PATIENT DETAILS",
+      `Patient       : ${patientName}`,
+      `Email         : ${patientEmail || "—"}`,
+      `Phone         : ${patientPhone || "—"}`,
+      `Age / Gender  : ${patientAge} / ${patientGender}`,
+      "",
+      "APPOINTMENT",
+      `Date / Time   : ${appointment.slotDate || "—"} at ${appointment.slotTime || "—"}`,
+      `Status        : ${statusLabel[appointment.status] || appointment.status || "—"}`,
+      `Payment       : ${appointment.paymentStatus || "cash_pending"} | Rs ${appointment.amount || 0}`,
+      "",
+      "DIAGNOSIS",
+      appointment.diagnosis || "Not recorded",
+      "",
+      "PRESCRIPTION",
+      appointment.prescription || "Not recorded",
+      "",
+      "MEDICAL NOTES",
+      appointment.medicalNotes || "Not recorded",
+      "",
+      "FOLLOW-UP ADVICE",
+      appointment.followUpAdvice || "Not recorded",
+    ];
+
+    if (reportEntries.length) {
+      pdfLines.push("", "ATTACHED REPORTS");
+      reportEntries.forEach((report) =>
+        pdfLines.push(
+          `- ${report.name} (${(report.type || "report").replace(/_/g, " ")})`,
+        ),
+      );
+    }
+
+    pdfLines.push(
+      "",
+      "----------------------------------------------",
+      `Generated electronically by HealPoint on ${new Date().toLocaleString("en-IN")}`,
+      `Doctor signature: ${doctorName}`,
+    );
+
+    buildPdf(
+      `Medical Prescription — ${patientName}`,
+      pdfLines,
+      `prescription-${appointment._id}.pdf`,
+    );
+  };
+
   return (
     <Panel title="Appointment Details">
       <div className="dp-actions">
         <button type="button" onClick={() => window.print()}>
           Print Prescription
+        </button>
+        <button type="button" onClick={downloadPrescriptionPdf}>
+          Download PDF
         </button>
         <button type="button" onClick={downloadText}>
           Download Prescription
@@ -995,6 +1198,33 @@ function PatientDetailsView({ patient }) {
   ).length;
   return (
     <Panel title="Patient Details">
+      <div className="dp-report-toolbar">
+        <button
+          type="button"
+          className="dp-report-btn"
+          onClick={() =>
+            openPrintWindow(
+              `Patient: ${patient.name || "Patient"} — HealPoint`,
+              patientReportLines(patient),
+            )
+          }
+        >
+          <FaPrint /> Print
+        </button>
+        <button
+          type="button"
+          className="dp-report-btn"
+          onClick={() =>
+            buildPdf(
+              `Patient Report — ${patient.name || "Patient"}`,
+              patientReportLines(patient),
+              `patient-${patient._id || Date.now()}.pdf`,
+            )
+          }
+        >
+          <FaFilePdf /> Download PDF
+        </button>
+      </div>
       <div className="dp-patient-profile">
         {patientImage ? (
           <img

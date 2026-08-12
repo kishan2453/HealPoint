@@ -7,8 +7,10 @@ import { register } from "../../redux/actions/authActions";
 import { reset } from "../../redux/slice/authSlice";
 import { FaEye, FaEyeSlash, FaLock, FaUserPlus } from "react-icons/fa";
 import GoogleSignInButton from "../../components/common/GoogleSignInButton";
+import { useLanguage } from "../../i18n";
 
 const Register = () => {
+  const { t } = useLanguage();
   const [formData, setFormData] = useState({ name: "", email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
   const [touched, setTouched] = useState({});
@@ -34,15 +36,15 @@ const Register = () => {
 
     if (!name || !email || !password) {
       setTouched({ name: true, email: true, password: true });
-      return toast.error("Please provide all fields");
+      return toast.error(t("Please provide all fields"));
     }
     if (!/^\S+@\S+\.\S+$/.test(email)) {
       setTouched((value) => ({ ...value, email: true }));
-      return toast.error("Please enter a valid email");
+      return toast.error(t("Please enter a valid email"));
     }
     if (!passwordRegex.test(password)) {
       setTouched((value) => ({ ...value, password: true }));
-      return toast.error(passwordError);
+      return toast.error(t(passwordError));
     }
 
     dispatch(register({ name, email, password }));
@@ -55,7 +57,7 @@ const Register = () => {
         toast.success("Logged in with Google");
         navigate("/doctors");
       } else {
-        toast.success("Register successfully");
+        toast.success(t("Register successfully"));
         setFormData({ name: "", email: "", password: "" });
         navigate("/login");
       }
@@ -75,13 +77,13 @@ const Register = () => {
         <div className="login-logo">
           <FaUserPlus />
         </div>
-        <span className="eyebrow">New patient access</span>
-        <h1>Create HealPoint Account</h1>
-        <p>Register once to book appointments, manage visits, and access your profile.</p>
+        <span className="eyebrow">{t("New patient access")}</span>
+        <h1>{t("Create HealPoint Account")}</h1>
+        <p>{t("Register once to book appointments, manage visits, and access your profile.")}</p>
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label className="form-label">Full name</label>
+            <label className="form-label">{t("Full name")}</label>
             <input
               type="text"
               name="name"
@@ -89,13 +91,13 @@ const Register = () => {
               value={formData.name}
               onBlur={() => setTouched((value) => ({ ...value, name: true }))}
               onChange={handleChange}
-              placeholder="Enter your name"
+              placeholder={t("Enter your name")}
             />
-            {touched.name && !formData.name && <small>Name is required.</small>}
+            {touched.name && !formData.name && <small>{t("Name is required.")}</small>}
           </div>
 
           <div className="form-group">
-            <label className="form-label">Email</label>
+            <label className="form-label">{t("Email")}</label>
             <input
               type="email"
               name="email"
@@ -105,11 +107,11 @@ const Register = () => {
               onChange={handleChange}
               placeholder="you@domain.com"
             />
-            {touched.email && !formData.email && <small>Email is required.</small>}
+            {touched.email && !formData.email && <small>{t("Email is required.")}</small>}
           </div>
 
           <div className="form-group">
-            <label className="form-label">Password</label>
+            <label className="form-label">{t("Password")}</label>
             <div className="password-field">
               <FaLock />
               <input
@@ -118,7 +120,7 @@ const Register = () => {
                 value={formData.password}
                 onBlur={() => setTouched((value) => ({ ...value, password: true }))}
                 onChange={handleChange}
-                placeholder="Create a strong password"
+                placeholder={t("Create a strong password")}
               />
               <button type="button" onClick={() => setShowPassword((value) => !value)}>
                 {showPassword ? <FaEyeSlash /> : <FaEye />}
@@ -127,25 +129,26 @@ const Register = () => {
             {formData.password && (
               <small className={passwordRegex.test(formData.password) ? "valid-text" : "error-text"}>
                 {passwordRegex.test(formData.password)
-                  ? "Strong password. Numbers and special characters are allowed."
-                  : passwordError}
+                  ? t("Strong password. Numbers and special characters are allowed.")
+                  : t(passwordError)}
               </small>
             )}
-            {touched.password && !formData.password && <small>Password is required.</small>}
+            {touched.password && !formData.password && <small>{t("Password is required.")}</small>}
           </div>
 
           <button className="btn btn-primary login-submit" type="submit" disabled={loading}>
-            {loading ? <span className="spinner" /> : "Create account"}
+            {loading ? <span className="spinner" /> : t("Create account")}
           </button>
         </form>
 
         <div className="google-divider">
-          <span>or</span>
+          <span>{t("or")}</span>
         </div>
         <GoogleSignInButton />
 
         <p className="mt-3">
-          Already a patient ? <NavLink to="/login">Login here!</NavLink>
+          {t("Already a patient ?")}{" "}
+          <NavLink to="/login">{t("Login here!")}</NavLink>
         </p>
       </section>
     </main>

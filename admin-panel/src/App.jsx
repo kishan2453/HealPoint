@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import AdminPreloader from "./components/AIExperience/AdminPreloader";
 import HospitalManagement from "./pages/HospitalManagement";
 import HospitalAdminManagement from "./pages/HospitalAdminManagement";
+import VideoManagement from "./pages/VideoManagement";
 
 const ProtectedRoute = ({ children }) => {
   const appData = JSON.parse(localStorage.getItem("appData") || "null");
@@ -74,6 +75,7 @@ function App() {
         <Route path="/manage-account" element={<ProtectedRoute><AdminAccount defaultTab="security" /></ProtectedRoute>} />
         <Route path="/admin-management" element={<ProtectedRoute><HospitalAdminManagement /></ProtectedRoute>} />
         <Route path="/gallery-management" element={<ProtectedRoute><GalleryManagement /></ProtectedRoute>} />
+        <Route path="/video-guide" element={<ProtectedRoute><VideoManagement /></ProtectedRoute>} />
         <Route path="/reviews" element={<Navigate to="/home" replace />} />
         <Route path="/all-users" element={<Navigate to="/home" replace />} />
         <Route path="/all-doctors" element={<Navigate to="/home" replace />} />

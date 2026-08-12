@@ -20,8 +20,11 @@ import {
   FaTimes,
   FaUserInjured,
   FaUserMd,
+  FaPrint,
+  FaFilePdf,
 } from "react-icons/fa";
 import api from "./services/api";
+import { jsPDF } from "jspdf";
 import HospitalLogin from "./pages/HospitalLogin";
 import Doctors from "./pages/Doctors";
 
@@ -75,6 +78,114 @@ const toInputDate = (value) => {
 const toSlotDate = (value) => {
   const [year, month, day] = String(value || "").split("-");
   return year ? `${day}-${month}-${year}` : "";
+};
+
+/* ---------- Shared Print / PDF report helpers (no new files) ---------- */
+const writePdfLines = (doc, lines) => {
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(50);
+  let y = 52;
+  const pageHeight = 285;
+  lines.forEach((line) => {
+    const wrapped = doc.splitTextToSize(line, 182);
+    wrapped.forEach((piece) => {
+      if (y > pageHeight) {
+        doc.addPage();
+        y = 20;
+      }
+      doc.text(piece, 14, y);
+      y += 5;
+    });
+  });
+};
+
+const buildPdf = (title, lines, filename) => {
+  const doc = new jsPDF();
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(18);
+  doc.setTextColor(13, 148, 136);
+  doc.text("HealPoint", 14, 18);
+  doc.setFontSize(10);
+  doc.setTextColor(90);
+  doc.text("Healing made human · Healthcare report", 14, 24);
+  doc.setFontSize(14);
+  doc.setTextColor(15, 23, 42);
+  doc.text(title, 14, 33);
+  doc.setTextColor(110);
+  doc.setFontSize(9);
+  doc.text(`Generated on ${new Date().toLocaleString("en-IN")}`, 14, 39);
+  writePdfLines(doc, lines);
+  doc.save(filename);
+};
+
+const openPrintWindow = (title, lines) => {
+  const printWindow = window.open("", "_blank", "width=820,height=620");
+  if (!printWindow) return;
+  printWindow.document.write(`<!doctype html><html><head><title>${title}</title>
+    <style>
+      body{font-family:Arial,Helvetica,sans-serif;color:#0f172a;padding:28px;}
+      .hp-brand{color:#0d9488;font-size:22px;font-weight:800;}
+      .hp-sub{color:#64748b;font-size:12px;margin-top:2px;}
+      h1{font-size:17px;margin:22px 0 4px;}
+      .hp-meta{color:#64748b;font-size:11px;margin-bottom:14px;}
+      pre{font-family:inherit;font-size:12px;line-height:1.7;white-space:pre-wrap;}
+      @media print{body{padding:10px;}}
+    </style></head><body>
+    <div class="hp-brand">HealPoint</div>
+    <div class="hp-sub">Healing made human · Healthcare report</div>
+    <h1>${title}</h1>
+    <div class="hp-meta">Generated on ${new Date().toLocaleString("en-IN")}</div>
+    <pre>${lines.join("\n")}</pre>
+    </body></html>`);
+  printWindow.document.close();
+  printWindow.focus();
+  setTimeout(() => printWindow.print(), 250);
+};
+
+const appointmentReportLines = (list) => {
+  const lines = [`Total appointments: ${(list || []).length}`];
+  (list || []).forEach((item, index) => {
+    lines.push(
+      `\n#${index + 1}`,
+      `Patient: ${item.userId?.name || "Patient"} | ${item.userId?.phone || ""}`,
+      `Doctor: ${item.doctorId?.name ? `Dr. ${item.doctorId.name}` : "Doctor"} | ${item.doctorId?.speciality || ""}`,
+      `Date/Time: ${item.slotDate || "—"} at ${item.slotTime || "—"} | Type: ${item.consultationType || "clinic"}`,
+      `Status: ${statusLabel(item.status)} | Payment: ${item.paymentStatus || "pending"} | ${formatMoney(item.amount)}`,
+      "------------------------------------------------",
+    );
+  });
+  return lines;
+};
+
+const patientReportLines = (list) => {
+  const lines = [`Total patients: ${(list || []).length}`];
+  (list || []).forEach((patient, index) => {
+    lines.push(
+      `\n#${index + 1}`,
+      `Name: ${patient.name || "Patient"} | ${patient.email || ""}`,
+      `Phone: ${patient.phone || "—"} | Gender: ${patient.gender || "—"}`,
+      `Registered: ${patient.createdAt
+        ? new Date(patient.createdAt).toLocaleDateString("en-IN")
+        : "—"}`,
+      "------------------------------------------------",
+    );
+  });
+  return lines;
+};
+
+const doctorReportLines = (list) => {
+  const lines = [`Total doctors: ${(list || []).length}`];
+  (list || []).forEach((doctor, index) => {
+    lines.push(
+      `\n#${index + 1}`,
+      `Name: ${doctor.name} | ${doctor.email}`,
+      `Phone: ${doctor.phone || "—"} | Speciality: ${doctor.speciality || doctor.department || "General care"}`,
+      `Availability: ${doctor.available ? "Available" : "Unavailable"} | Verification: ${doctor.verificationStatus || "Pending"}`,
+      "------------------------------------------------",
+    );
+  });
+  return lines;
 };
 
 function Protected({ children }) {
@@ -332,6 +443,7 @@ function Portal() {
             reschedule={setReschedule}
             changeStatus={changeAppointment}
             busyId={busyId}
+            reportData={appointments}
           />
         )}
         {view === "doctors" && <Doctors />}
@@ -550,13 +662,34 @@ function AppointmentsView({
   reschedule,
   changeStatus,
   busyId,
+  reportData,
 }) {
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const reportList = reportData || appointments;
+  const reportTitle = "Appointments — HealPoint";
   return (
     <Panel
       title="Appointment management"
       action={<span className="record-count">{total} records</span>}
     >
+      <div className="report-toolbar">
+        <button
+          type="button"
+          className="report-btn"
+          onClick={() => openPrintWindow(reportTitle, appointmentReportLines(reportList))}
+        >
+          <FaPrint /> Print
+        </button>
+        <button
+          type="button"
+          className="report-btn"
+          onClick={() =>
+            buildPdf(reportTitle, appointmentReportLines(reportList), `appointments-${Date.now()}.pdf`)
+          }
+        >
+          <FaFilePdf /> Download PDF
+        </button>
+      </div>
       <AppointmentFilters {...{ range, setRange, search, setSearch }} />
       <DataTable
         columns={[
@@ -640,6 +773,24 @@ function AppointmentsView({
 function DoctorsView({ doctors, onUpdate, busyId }) {
   return (
     <Panel title="Doctors">
+      <div className="report-toolbar">
+        <button
+          type="button"
+          className="report-btn"
+          onClick={() => openPrintWindow("Doctors — HealPoint", doctorReportLines(doctors))}
+        >
+          <FaPrint /> Print
+        </button>
+        <button
+          type="button"
+          className="report-btn"
+          onClick={() =>
+            buildPdf("Doctors — HealPoint", doctorReportLines(doctors), `doctors-${Date.now()}.pdf`)
+          }
+        >
+          <FaFilePdf /> Download PDF
+        </button>
+      </div>
       <DataTable
         columns={[
           "Doctor",
@@ -704,6 +855,24 @@ function DoctorsView({ doctors, onUpdate, busyId }) {
 function PatientsView({ patients }) {
   return (
     <Panel title="Patients">
+      <div className="report-toolbar">
+        <button
+          type="button"
+          className="report-btn"
+          onClick={() => openPrintWindow("Patients — HealPoint", patientReportLines(patients))}
+        >
+          <FaPrint /> Print
+        </button>
+        <button
+          type="button"
+          className="report-btn"
+          onClick={() =>
+            buildPdf("Patients — HealPoint", patientReportLines(patients), `patients-${Date.now()}.pdf`)
+          }
+        >
+          <FaFilePdf /> Download PDF
+        </button>
+      </div>
       <DataTable
         columns={["Patient", "Contact", "Gender", "Joined"]}
         rows={patients.map((patient) => (
@@ -1067,6 +1236,33 @@ function AppointmentModal({ appointment, onClose }) {
         <button type="button" className="modal-close" onClick={onClose}>
           <FaTimes />
         </button>
+        <div className="report-toolbar">
+          <button
+            type="button"
+            className="report-btn"
+            onClick={() =>
+              openPrintWindow(
+                `Appointment — ${appointment.userId?.name || "Patient"}`,
+                appointmentReportLines([appointment]),
+              )
+            }
+          >
+            <FaPrint /> Print
+          </button>
+          <button
+            type="button"
+            className="report-btn"
+            onClick={() =>
+              buildPdf(
+                `Appointment — ${appointment.userId?.name || "Patient"}`,
+                appointmentReportLines([appointment]),
+                `appointment-${appointment._id}.pdf`,
+              )
+            }
+          >
+            <FaFilePdf /> Download PDF
+          </button>
+        </div>
         <span className={statusClass(appointment.status)}>
           {statusLabel(appointment.status)}
         </span>

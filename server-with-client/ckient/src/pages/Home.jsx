@@ -4,6 +4,8 @@ import {
   FaAmbulance,
   FaCalendarCheck,
   FaChevronDown,
+  FaChevronLeft,
+  FaChevronRight,
   FaCreditCard,
   FaHeartbeat,
   FaLock,
@@ -21,7 +23,13 @@ import hospitalImage from "../assets/images/hospital/hos.jpg";
 import bannerOne from "../assets/images/banner1.png";
 import bannerTwo from "../assets/images/banner2.jpg";
 import bannerThree from "../assets/images/banner3.png";
+import { useLanguage } from "../i18n";
 import "./Home.css";
+
+/* Background video for the hero banner — replace this single value with your
+   hospital/doctor MP4 URL. Leave empty to use the static light fallback
+   (mobile always uses the static fallback for performance). */
+const HOME_HERO_VIDEO_URL = "";
 
 const heroSlides = [
   {
@@ -43,7 +51,7 @@ const heroSlides = [
     title: "Explore trusted doctors across major departments in one place.",
     text: "Cardiology, child care, dental, skin, neuro, ortho and more are available for booking.",
     cta: "Explore Specialists",
-    image: bannerOne,
+    image: bannerThree,
   },
 ];
 
@@ -119,6 +127,7 @@ const Home = () => {
   const [activeSlide, setActiveSlide] = useState(0);
   const [activeReview, setActiveReview] = useState(0);
   const [openFaq, setOpenFaq] = useState(0);
+  const { t } = useLanguage();
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -134,55 +143,92 @@ const Home = () => {
   return (
     <main className="home-redesign">
       <section className="home-hero">
+        {HOME_HERO_VIDEO_URL && (
+          <video
+            className="home-hero-video"
+            src={HOME_HERO_VIDEO_URL}
+            autoPlay
+            muted
+            loop
+            playsInline
+            poster={slide.image}
+            aria-hidden="true"
+          />
+        )}
+        <div className="home-hero-overlay" aria-hidden="true" />
         <div className="home-hero-copy" key={slide.title}>
           <span className="home-eyebrow">
-            <FaRobot /> {slide.eyebrow}
+            <FaRobot /> {t(slide.eyebrow)}
           </span>
-          <h1>{slide.title}</h1>
-          <p>{slide.text}</p>
+          <h1>{t(slide.title)}</h1>
+          <p>{t(slide.text)}</p>
 
           <div className="home-actions">
             <Link className="home-btn magnetic" to={doctorsPath}>
-              <FaSearch /> {slide.cta}
+              <FaSearch /> {t(slide.cta)}
             </Link>
             <Link className="home-btn secondary magnetic" to="/contact">
-              <FaAmbulance /> Emergency Help
+              <FaAmbulance /> {t("Emergency Help")}
             </Link>
           </div>
 
           <div className="home-trust-row">
-            <span><FaShieldAlt /> Verified doctors</span>
-            <span><FaCreditCard /> Secure booking</span>
-            <span><FaVideo /> Online consult</span>
+            <span><FaShieldAlt /> {t("Verified doctors")}</span>
+            <span><FaCreditCard /> {t("Secure booking")}</span>
+            <span><FaVideo /> {t("Online consult")}</span>
           </div>
         </div>
 
         <div className="home-hero-media">
           <img src={slide.image} alt={slide.eyebrow} key={slide.image} />
           <div className="home-media-card">
-            <span>Live availability</span>
+            <span>{t("Live availability")}</span>
             <strong>18 doctors matched</strong>
-            <small>Based on speciality and open slots</small>
+            <small>{t("Based on speciality and open slots")}</small>
           </div>
           <div className="home-slider-controls">
-            {heroSlides.map((item, index) => (
-              <button
-                className={index === activeSlide ? "active" : ""}
-                key={item.title}
-                type="button"
-                aria-label={`Show ${item.eyebrow}`}
-                onClick={() => setActiveSlide(index)}
-              />
-            ))}
+            <button
+              type="button"
+              className="home-slider-arrow"
+              aria-label={t("Previous slide")}
+              onClick={() =>
+                setActiveSlide(
+                  (value) => (value - 1 + heroSlides.length) % heroSlides.length,
+                )
+              }
+            >
+              <FaChevronLeft aria-hidden="true" />
+            </button>
+            <div className="home-slider-dots">
+              {heroSlides.map((item, index) => (
+                <button
+                  className={index === activeSlide ? "active" : ""}
+                  key={item.title}
+                  type="button"
+                  aria-label={`Show ${t(item.eyebrow)}`}
+                  onClick={() => setActiveSlide(index)}
+                />
+              ))}
+            </div>
+            <button
+              type="button"
+              className="home-slider-arrow"
+              aria-label={t("Next slide")}
+              onClick={() =>
+                setActiveSlide((value) => (value + 1) % heroSlides.length)
+              }
+            >
+              <FaChevronRight aria-hidden="true" />
+            </button>
           </div>
         </div>
       </section>
 
       <section className="home-section">
         <div className="home-section-heading center">
-          <span><FaStethoscope /> Popular specialities</span>
-          <h2>Start with the care department you need.</h2>
-          <p>Quick links help patients reach the doctors page without searching through the whole site.</p>
+          <span><FaStethoscope /> {t("Popular specialities")}</span>
+          <h2>{t("Start with the care department you need.")}</h2>
+          <p>{t("Quick links help patients reach the doctors page without searching through the whole site.")}</p>
         </div>
         <div className="speciality-clean-grid">
           {specialities.map((speciality) => (
@@ -196,9 +242,9 @@ const Home = () => {
 
       <section className="home-section split-section">
         <div className="home-section-heading">
-          <span><FaShieldAlt /> Why choose us</span>
-          <h2>Clear booking, trusted doctors and simple follow-up.</h2>
-          <p>HealPoint keeps the appointment journey focused, patient-friendly and reliable.</p>
+          <span><FaShieldAlt /> {t("Why choose us")}</span>
+          <h2>{t("Clear booking, trusted doctors and simple follow-up.")}</h2>
+          <p>{t("HealPoint keeps the appointment journey focused, patient-friendly and reliable.")}</p>
         </div>
         <div className="reason-grid">
           {reasons.map((item) => (
@@ -213,8 +259,8 @@ const Home = () => {
 
       <section className="home-section">
         <div className="home-section-heading center">
-          <span><FaCalendarCheck /> Appointment process</span>
-          <h2>Four steps from search to consultation.</h2>
+          <span><FaCalendarCheck /> {t("Appointment process")}</span>
+          <h2>{t("Four steps from search to consultation.")}</h2>
         </div>
         <div className="steps-clean-grid">
           {steps.map((step, index) => (
@@ -229,11 +275,11 @@ const Home = () => {
 
       <section className="home-section trusted-section">
         <div className="home-section-heading">
-          <span><FaUserMd /> Featured care</span>
-          <h2>Preview common care paths before booking.</h2>
-          <p>Browse specialists, review fees and select the appointment slot that works best.</p>
+          <span><FaUserMd /> {t("Featured care")}</span>
+          <h2>{t("Preview common care paths before booking.")}</h2>
+          <p>{t("Browse specialists, review fees and select the appointment slot that works best.")}</p>
           <div className="home-actions">
-            <Link className="home-btn" to="/doctors">View All Doctors</Link>
+            <Link className="home-btn" to="/doctors">{t("View All Doctors")}</Link>
           </div>
         </div>
         <div className="doctor-clean-grid">
@@ -253,8 +299,8 @@ const Home = () => {
       <section className="home-section review-slider-section">
         <article className="review-clean-card">
           <div className="home-section-heading center">
-            <span><FaStar /> Patient reviews</span>
-            <h2>Patients feel confident booking here.</h2>
+            <span><FaStar /> {t("Patient reviews")}</span>
+            <h2>{t("Patients feel confident booking here.")}</h2>
           </div>
           <p className="review-text">"{review.text}"</p>
           <strong>{review.name}</strong>
@@ -274,17 +320,17 @@ const Home = () => {
 
       <section className="emergency-clean-banner">
         <div>
-          <span><FaAmbulance /> 24/7 emergency support</span>
-          <h2>Need urgent medical guidance?</h2>
-          <p>Reach the hospital desk for emergency support, contact replies and appointment guidance.</p>
+          <span><FaAmbulance /> {t("24/7 emergency support")}</span>
+          <h2>{t("Need urgent medical guidance?")}</h2>
+          <p>{t("Reach the hospital desk for emergency support, contact replies and appointment guidance.")}</p>
         </div>
-        <Link className="home-btn" to="/contact">Contact Hospital</Link>
+        <Link className="home-btn" to="/contact">{t("Contact Hospital")}</Link>
       </section>
 
       <section className="home-section faq-clean-section">
         <div className="home-section-heading">
           <span><FaShieldAlt /> FAQ</span>
-          <h2>Common appointment questions.</h2>
+          <h2>{t("Common appointment questions.")}</h2>
         </div>
         <div className="faq-clean-list">
           {faqs.map((item, index) => (
@@ -301,11 +347,11 @@ const Home = () => {
 
       <section className="home-footer-strip">
         <div>
-          <h2>Ready to book your next appointment?</h2>
-          <p>Find the right specialist, confirm a slot and manage everything from your account.</p>
+          <h2>{t("Ready to book your next appointment?")}</h2>
+          <p>{t("Find the right specialist, confirm a slot and manage everything from your account.")}</p>
         </div>
         <Link className="home-btn" to="/doctors">
-          <FaMobileAlt /> Book Now
+          <FaMobileAlt /> {t("Book Now")}
         </Link>
       </section>
     </main>

@@ -3,11 +3,21 @@ import { useSelector, useDispatch } from "react-redux";
 import { Link, NavLink } from "react-router";
 import { getUserData } from "../../../redux/actions/authActions";
 import NotificationsBell from "./NotificationsBell";
+import LanguageSwitcher from "./LanguageSwitcher";
+import HowToBookGuide from "../../common/HowToBookModal";
+import { useLanguage } from "../../../i18n";
 import {
   FaBuilding,
+  FaCalendarCheck,
+  FaEnvelope,
   FaHeart,
+  FaHome,
+  FaImages,
+  FaInfoCircle,
   FaLock,
   FaMoon,
+  FaStar,
+  FaStethoscope,
   FaSun,
   FaUserCircle,
 } from "react-icons/fa";
@@ -30,6 +40,7 @@ const NavMenu = () => {
   }, []);
 
   const { user } = useSelector((state) => state.auth);
+  const { t } = useLanguage();
 
   const toggleTheme = () => {
     const nextTheme = theme === "dark" ? "light" : "dark";
@@ -57,47 +68,51 @@ const NavMenu = () => {
           <div className="collapse navbar-collapse" id="navbarTogglerDemo01">
             <ul className="navbar-nav me-auto mb-2 mb-lg-0">
               <li className="nav-item">
-                <NavLink className={navClass} aria-current="page" to="/">
-                  Home
+                <NavLink end className={navClass} aria-current="page" to="/">
+                  <FaHome aria-hidden="true" />
+                  <span>{t("Home")}</span>
                 </NavLink>
               </li>
               <li className="nav-item">
                 <NavLink className={navClass} to="/hospitals">
-                  <FaBuilding /> Hospitals
+                  <FaBuilding aria-hidden="true" />
+                  <span>{t("Hospitals")}</span>
                 </NavLink>
               </li>
               <li className="nav-item">
                 <NavLink className={navClass} to="/doctors">
-                  Doctors
-                </NavLink>
-              </li>
-              <li className="nav-item">
-                <NavLink className={navClass} to="/doctors?panel=true">
-                  Doctor Panel
+                  <FaStethoscope aria-hidden="true" />
+                  <span>{t("Doctors")}</span>
                 </NavLink>
               </li>
               <li className="nav-item">
                 <NavLink className={navClass} to="/contact">
-                  Contact
+                  <FaEnvelope aria-hidden="true" />
+                  <span>{t("Contact")}</span>
                 </NavLink>
               </li>
               <li className="nav-item">
                 <NavLink className={navClass} to="/reviews">
-                  Reviews
+                  <FaStar aria-hidden="true" />
+                  <span>{t("Reviews")}</span>
                 </NavLink>
               </li>
               <li className="nav-item">
                 <NavLink className={navClass} to="/gallery">
-                  Gallery
+                  <FaImages aria-hidden="true" />
+                  <span>{t("Gallery")}</span>
                 </NavLink>
               </li>
               <li className="nav-item">
                 <NavLink className={navClass} to="/about">
-                  About
+                  <FaInfoCircle aria-hidden="true" />
+                  <span>{t("About")}</span>
                 </NavLink>
               </li>
             </ul>
             <div className="navbar-actions">
+              <HowToBookGuide variant="header" />
+              <LanguageSwitcher />
               {user && <NotificationsBell />}
               <button
                 className="theme-toggle"
@@ -107,10 +122,11 @@ const NavMenu = () => {
                 title={theme === "dark" ? "Day mode" : "Night mode"}
               >
                 {theme === "dark" ? <FaSun /> : <FaMoon />}
-                <span>{theme === "dark" ? "Day" : "Night"}</span>
+                <span>{t(theme === "dark" ? "Day" : "Night")}</span>
               </button>
               <Link to={"/doctors"} className="btn nav-cta">
-                Book Appointment
+                <FaCalendarCheck aria-hidden="true" />
+                {t("Book Appointment")}
               </Link>
             </div>
             {/* login user */}
@@ -123,7 +139,7 @@ const NavMenu = () => {
                       to="/user/favorites"
                     >
                       <FaHeart />
-                      Favorites
+                      {t("Favorites")}
                     </NavLink>
                   </li>
                   <li className="nav-item">
@@ -132,7 +148,7 @@ const NavMenu = () => {
                       to="/user/dashboard"
                     >
                       <FaUserCircle />
-                      My Account
+                      {t("My Account")}
                     </NavLink>
                   </li>
                 </>
@@ -140,7 +156,7 @@ const NavMenu = () => {
                 <li className="nav-item">
                   <NavLink className="nav-login-pill" to="/login">
                     <FaLock />
-                    Login
+                    {t("Login")}
                   </NavLink>
                 </li>
               )}

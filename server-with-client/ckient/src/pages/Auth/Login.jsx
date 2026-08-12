@@ -8,8 +8,10 @@ import { login } from "../../redux/actions/authActions";
 import { FaEye, FaEyeSlash, FaLock, FaUserShield } from "react-icons/fa";
 import ForgotPasswordModal from "../../components/common/ForgotPasswordModal";
 import GoogleSignInButton from "../../components/common/GoogleSignInButton";
+import { useLanguage } from "../../i18n";
 
 const Login = () => {
+  const { t } = useLanguage();
   const [email, setEmail] = useState(localStorage.getItem("patientRememberEmail") || "");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -27,11 +29,11 @@ const Login = () => {
     e?.preventDefault();
     if (!email || !password) {
       setTouched({ email: true, password: true });
-      return toast.error("Please provide email and password");
+      return toast.error(t("Please provide email and password"));
     }
     if (!/^\S+@\S+\.\S+$/.test(email)) {
       setTouched((value) => ({ ...value, email: true }));
-      return toast.error("Please enter a valid email");
+      return toast.error(t("Please enter a valid email"));
     }
 
     if (remember) {
@@ -48,7 +50,7 @@ const Login = () => {
 
   useEffect(() => {
     if (success) {
-      toast.success("Login Successfully");
+      toast.success(t("Login Successfully"));
       if (user?.isAdmin) {
         const adminUrl = import.meta.env.VITE_ADMIN_URL || "http://localhost:5174";
         const adminSession = {
@@ -84,12 +86,12 @@ const Login = () => {
           <div className="login-logo">
             <FaUserShield />
           </div>
-          <span className="eyebrow">Secure patient access</span>
-          <h1>HealPoint Patient Portal</h1>
-          <p>Sign in to manage your appointments and profile.</p>
+          <span className="eyebrow">{t("Secure patient access")}</span>
+          <h1>{t("HealPoint Patient Portal")}</h1>
+          <p>{t("Sign in to manage your appointments and profile.")}</p>
 
           <div className="form-group">
-            <label className="form-label">Email</label>
+            <label className="form-label">{t("Email")}</label>
             <input
               type="email"
               className="form-control"
@@ -98,11 +100,11 @@ const Login = () => {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@domain.com"
             />
-            {touched.email && !email && <small>Email is required.</small>}
+            {touched.email && !email && <small>{t("Email is required.")}</small>}
           </div>
 
           <div className="form-group">
-            <label className="form-label">Password</label>
+            <label className="form-label">{t("Password")}</label>
             <div className="password-field">
               <FaLock />
               <input
@@ -110,14 +112,14 @@ const Login = () => {
                 value={password}
                 onBlur={() => setTouched((value) => ({ ...value, password: true }))}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
+                placeholder={t("Enter your password")}
               />
               <button type="button" onClick={() => setShowPassword((value) => !value)}>
                 {showPassword ? <FaEyeSlash /> : <FaEye />}
               </button>
             </div>
-            {touched.password && !password && <small>Password is required.</small>}
-            <small className="login-helper">Use your existing database password.</small>
+            {touched.password && !password && <small>{t("Password is required.")}</small>}
+            <small className="login-helper">{t("Use your existing database password.")}</small>
           </div>
 
           <div className="login-options">
@@ -127,27 +129,28 @@ const Login = () => {
                 checked={remember}
                 onChange={(e) => setRemember(e.target.checked)}
               />
-              Remember me
+              {t("Remember me")}
             </label>
             <button
               type="button"
               onClick={() => setIsForgotModalOpen(true)}
             >
-              Forgot password?
+              {t("Forgot password?")}
             </button>
           </div>
 
           <button className="btn btn-primary login-submit" onClick={handleSubmit} disabled={loading}>
-            {loading ? <span className="spinner" /> : "Login securely"}
+            {loading ? <span className="spinner" /> : t("Login securely")}
           </button>
 
           <div className="google-divider">
-            <span>or</span>
+            <span>{t("or")}</span>
           </div>
           <GoogleSignInButton />
 
           <p className="mt-3">
-            Not a patient ? <NavLink to="/register">Register here!</NavLink>
+            {t("Not a patient ?")}{" "}
+            <NavLink to="/register">{t("Register here!")}</NavLink>
           </p>
         </section>
       </main>

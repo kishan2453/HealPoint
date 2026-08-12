@@ -21,6 +21,8 @@ import { getDoctorPortrait } from "../../utils/doctorPortrait";
 import { imageSrc } from "../../utils/imageSrc";
 import FavoriteButton from "../../components/common/FavoriteButton";
 import PremiumEmptyState from "../../components/common/PremiumEmptyState";
+import HowToBookGuide from "../../components/common/HowToBookModal";
+import { useLanguage } from "../../i18n";
 import { DoctorCardSkeletonGrid } from "../../components/common/Skeletons";
 import "./AllDoctors.css";
 
@@ -44,6 +46,7 @@ const doctorImage = (doctor) =>
 
 const AllDoctors = () => {
   const dispatch = useDispatch();
+  const { t } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState(searchParams.get("q") || "");
   const [debouncedSearch, setDebouncedSearch] = useState(search);
@@ -185,29 +188,36 @@ const AllDoctors = () => {
       <section className="doctor-directory-hero">
         <div>
           <span className="directory-eyebrow">
-            <FaStethoscope /> Trusted care directory
+            <FaStethoscope /> {t("Trusted care directory")}
           </span>
-          <h1>Find the right doctor for your care.</h1>
+          <h1>{t("Find the right doctor for your care.")}</h1>
           <p>
-            Browse every available doctor in a hospital of your choice, then
-            search by name, specialty or department and book an appointment.
+            {t(
+              "Browse every available doctor in a hospital of your choice, then search by name, specialty or department and book an appointment.",
+            )}
           </p>
+          <div className="home-guide-row">
+            <HowToBookGuide />
+          </div>
         </div>
         <div className="directory-hero-stat">
           <FaUserMd />
           <strong>{doctors.length}</strong>
-          <span>doctors available</span>
+          <span>{t("doctors available")}</span>
         </div>
       </section>
 
-      <section className="doctor-directory-toolbar" aria-label="Doctor search">
+      <section
+        className="doctor-directory-toolbar"
+        aria-label={t("Doctor search")}
+      >
         <label className="doctor-search-field">
           <FaSearch />
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search by doctor name, specialization, or hospital"
-            aria-label="Search doctors"
+            placeholder={t("Search by doctor name, specialization, or hospital")}
+            aria-label={t("Search doctors")}
           />
           {search && (
             <button
@@ -224,9 +234,9 @@ const AllDoctors = () => {
           <select
             value={hospitalId}
             onChange={changeHospital}
-            aria-label="Change hospital"
+            aria-label={t("Change hospital")}
           >
-            <option value="">All hospitals</option>
+            <option value="">{t("All hospitals")}</option>
             {(hospitals || []).map((hospital) => (
               <option key={hospital._id} value={hospital._id}>
                 {hospital.name}
@@ -241,7 +251,7 @@ const AllDoctors = () => {
             onChange={changeDepartment}
             aria-label="Filter by department"
           >
-            <option value="">All departments</option>
+            <option value="">{t("All Departments")}</option>
             {departmentOptions.map((item) => (
               <option key={item} value={item}>
                 {item}
@@ -255,18 +265,21 @@ const AllDoctors = () => {
             className="doctor-clear-filters"
             onClick={clearFilters}
           >
-            <FaTimes /> Clear Filters
+            <FaTimes /> {t("Clear Filters")}
           </button>
         )}
         <span className="directory-result-count">
-          Showing {filteredDoctors.length} of {doctors.length} doctors
+          {t("Showing {count} of {total} doctors", {
+            count: filteredDoctors.length,
+            total: doctors.length,
+          })}
         </span>
       </section>
 
       {loading && <DoctorCardSkeletonGrid count={6} />}
       {!loading && error && (
         <div className="doctor-directory-state error">
-          Unable to load doctors. Please try again.
+          {t("Unable to load doctors. Please try again.")}
         </div>
       )}
 
@@ -284,7 +297,7 @@ const AllDoctors = () => {
                 <span
                   className={`doctor-availability ${doctor.available ? "available" : "unavailable"}`}
                 >
-                  {doctor.available ? "Available" : "Currently unavailable"}
+                  {doctor.available ? t("Available") : t("Currently unavailable")}
                 </span>
               </div>
               <div className="doctor-card-content">
@@ -297,7 +310,7 @@ const AllDoctors = () => {
                     {doctor.verificationStatus === "Verified" && (
                       <FaCheckCircle
                         className="doctor-verified-icon"
-                        title="Verified doctor"
+                        title={t("Verified doctor")}
                       />
                     )}
                     <FavoriteButton doctorId={doctor._id} variant="icon" />
@@ -308,20 +321,20 @@ const AllDoctors = () => {
                     <FaHospital /> {hospitalName(doctor)}
                   </span>
                   <span>
-                    <FaCalendarCheck /> {doctor.experience || 0}+ years
-                    experience
+                    <FaCalendarCheck /> {doctor.experience || 0}+{" "}
+                    {t("years experience")}
                   </span>
                   <span>
                     <FaStar /> {Number(doctor.rating || 0).toFixed(1)} (
-                    {doctor.reviewCount || 0} reviews)
+                    {doctor.reviewCount || 0} {t("reviews")})
                   </span>
                   <span>
-                    <FaRupeeSign /> {doctor.fees || 500} consultation fee
+                    <FaRupeeSign /> {doctor.fees || 500} {t("consultation fee")}
                   </span>
                 </div>
                 <div className="doctor-card-badges">
                   <span>
-                    <FaShieldAlt /> {doctor.verificationStatus || "Verified"}
+                    <FaShieldAlt /> {doctor.verificationStatus || t("Verified")}
                   </span>
                   {doctor.address && (
                     <span>
@@ -335,13 +348,13 @@ const AllDoctors = () => {
                     className="doctor-profile-button"
                     to={`/doctors/${doctor._id}`}
                   >
-                    View Profile
+                    {t("View Profile")}
                   </Link>
                   <Link
                     className="doctor-book-button"
                     to={`/doctors/${doctor._id}`}
                   >
-                    <FaCalendarCheck /> Book Appointment
+                    <FaCalendarCheck /> {t("Book Appointment")}
                   </Link>
                 </div>
               </div>

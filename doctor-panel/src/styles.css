@@ -378,3 +378,35 @@ body { font-family: Arial, sans-serif; margin: 0; padding: 0; }
     font-size: 9px;
   }
 }
+
+/* ---------- Report Print / PDF toolbar ---------- */
+.dp-report-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.dp-report-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border: 1px solid #0d9488;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #0d9488;
+  font-weight: 700;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.dp-report-btn:hover {
+  background: #effaf8;
+}
+
+@media print {
+  .dp-report-toolbar {
+    display: none !important;
+  }
+}
